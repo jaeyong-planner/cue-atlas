@@ -4,6 +4,14 @@ A token-lean reference atlas and pattern-first workflow protocol for AI agents
 
 Keep short keys and summaries in context. Find a Route for a recurring task, then Resolve the Cues its current step needs. Each change goes through the Version Gate and retains the earlier text and evidence.
 
+## How a work observation is handled
+
+The CLI and the stdio MCP server both call `Learning.observe`. Three rules define the path from an observation to a saved step.
+
+1. **Select the method.** The instruction and completion criterion identify the method. One exact current match reuses its Cue ID. Ambiguous or historical matches return candidates for review. Confirmed translations become searchable names on the same ID.
+2. **Record the observation.** Learning makes the selection inside a Version Gate transaction. The gate checks expected versions and commits the Cue and work trace together under one lock. Candidate review returns before any write.
+3. **Resume the work.** The trace records the selected Cue and version. A retry checks that pinned version. A new observation considers the current definitions.
+
 ## Task workflows
 
 Find a Task by its message reference, stable key, translated title, Hangul initials or English word initials. Assemble prerequisite Tasks and reusable Routes in order. At a decision step, the host receives the available paths, the recommended option and its reason. A saved checkpoint carries the selected path and evidence into a new session.

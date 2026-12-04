@@ -2,6 +2,10 @@
 
 The context-size fixture and historical verification below describe v0.1. The v0.2 checks are recorded in the task workflows section. Independent second review passed for the v0.1 candidate at `1da7719`. See the [second review](docs/review/second-review.ko.md). Public release remains pending.
 
+## Method-selection compatibility replay
+
+Compared the same observations before and after the method-selection refactor against commit `28d47ed`. The replay ran all three project fixtures, reinforced a Cue, retried its pinned observation, requested candidate review for its historical definition, and read the same work through CLI and MCP. The serialized results and SHA-256 digests of all 22 persisted files (excluding locks) matched. A snapshot regression also checks that a reader cannot retrieve a revision committed after its snapshot. The package and ledger format remain at v0.7.1.
+
 ## Grok-reviewed method revisions and alias lookup (v0.7.1)
 
 The [Korean review record](docs/review/v071-grok.ko.md) distinguishes Grok's code-excerpt review from locally reproduced behavior. Regression cases in `tests/test_grok_review.py` cover historical fingerprints, ambiguous current owners, pinned retries, and exact/initial lookup of aliases outside the 40-label response preview. An upgrade fixture written with the v0.7 wheel was read without migration or ledger writes.

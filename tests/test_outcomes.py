@@ -208,6 +208,9 @@ def test_cached_ledger_keeps_pinned_views_and_reads_external_changes(tmp_path):
     Learning(Atlas(tmp_path)).reinforce(key, 1, "A better check", "Reviewed")
     newer = atlas.documents()
     assert old[key].version == 1 and newer[key].version == 2
+    assert newer.at_version(key, 1) == old[key]
+    with pytest.raises(AtlasError, match="unknown document revision"):
+        old.at_version(key, 2)
     learn.reinforce(key, 2, "Check again", "Reviewed")
     assert newer.version(key) == 2 and atlas.documents().version(key) == 3
     atlas.revision(key, 3).write_bytes(b"damaged test fixture")

@@ -15,7 +15,14 @@ from pathlib import Path
 
 from filelock import FileLock
 
-from .discovery import card, method_terms, ranked, revision_card, workflow_index
+from .discovery import (
+    card,
+    indexed_method_fingerprint,
+    method_terms,
+    ranked,
+    revision_card,
+    workflow_index,
+)
 from .model import KEY, Cue, Resolve, Route, Task, dependencies, reference, safe, units
 from .sources import inspect
 from .tasks import assemble
@@ -83,8 +90,8 @@ class Documents(Mapping):
             row = event.get("card", {})
             if key.startswith("ACT-") and row.get("criterion") and key in self.latest:
                 old = self.latest[key].get("card", {})
-                prior = old.get("method_fingerprint", key[4:])
-                fingerprint = row.get("method_fingerprint", key[4:])
+                prior = indexed_method_fingerprint(key, old)
+                fingerprint = indexed_method_fingerprint(key, row)
                 if old.get("criterion") and prior != fingerprint:
                     if (
                         base is not None
@@ -125,6 +132,17 @@ class Documents(Mapping):
 
     def version(self, key):
         return self.latest[key]["version"]
+
+    def at_version(self, key, version):
+        """Read the immutable revision pinned by an observation."""
+        latest = self.version(key)
+        if version == latest:
+            return self[key]
+        if 1 <= version < latest:
+            for event in self.atlas.events():
+                if event["key"] == key and event["version"] == version:
+                    return self.atlas.read(event)
+        raise AtlasError("unknown document revision")
 
     def __getitem__(self, key):
         if key not in self.cache:

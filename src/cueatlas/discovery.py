@@ -109,6 +109,15 @@ def workflow_index(route, pins):
     }
 
 
+def method_fingerprint(instruction, criterion):
+    return digest([instruction, criterion])
+
+
+def indexed_method_fingerprint(key, card):
+    """Early learned Cue cards encoded the original fingerprint only in the key."""
+    return card.get("method_fingerprint", key[4:])
+
+
 def method_terms(instruction):
     # Compact, language-neutral lexical hints. Only a host can confirm equivalence.
     words = set(re.findall(r"[^\W_]+", fold(instruction)))
@@ -132,7 +141,7 @@ def revision_card(doc, current):
         step = doc.steps[-1]
         row["observed_label"] = [step.cues[0][2:-2], step.title]
     if doc.kind == "cue" and doc.learned_criterion:
-        row["method_fingerprint"] = digest([doc.body, doc.learned_criterion])
+        row["method_fingerprint"] = method_fingerprint(doc.body, doc.learned_criterion)
         row["method_terms"] = method_terms(doc.body)
     return row
 

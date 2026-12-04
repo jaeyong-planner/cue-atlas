@@ -10,6 +10,8 @@ from .atlas import AtlasError, VersionGate
 from .discovery import (
     digest,
     fold,
+    indexed_method_fingerprint,
+    method_fingerprint,
     method_terms,
     recipe_digest,
     trace_tokens,
@@ -81,10 +83,25 @@ def related_sequence(keys, other):
     )
 
 
-def method_match(current, title, fingerprint, criterion, instruction, review_unmatched):
-    terms = set(method_terms(instruction))
-    exact, related, inventory = [], [], []
+def select_method(
+    current,
+    title,
+    instruction,
+    criterion,
+    *,
+    distinct,
+    review_unmatched,
+    offset,
+) -> str | dict:
+    """Return a step key to use or a read-only review of candidates."""
+    fingerprint = method_fingerprint(instruction, criterion)
+    proposed = "ACT-" + fingerprint
     owners = current.revision_owners.get(fingerprint, ())
+    if proposed in current.latest and not owners:
+        return proposed
+
+    terms = set(method_terms(instruction))
+    exact, related, others = [], [], []
     for key, event in current.latest.items():
         row = event.get("card", {})
         if not key.startswith("ACT-") or not row.get("criterion"):
@@ -102,8 +119,7 @@ def method_match(current, title, fingerprint, criterion, instruction, review_unm
             "version": event["version"],
             "criterion": row["criterion"],
         }
-        inventory.append(info)
-        if row.get("method_fingerprint", key[4:]) == fingerprint:
+        if indexed_method_fingerprint(key, row) == fingerprint:
             exact.append(info)
         elif (
             key in owners
@@ -118,15 +134,33 @@ def method_match(current, title, fingerprint, criterion, instruction, review_unm
             )
         ):
             related.append(info)
-    exact.sort(key=lambda row: row["cue"])
-    related.sort(key=lambda row: (row["cue"] not in owners, row["cue"]))
-    inventory.sort(key=lambda row: row["cue"])
-    if review_unmatched:
-        known = {item["cue"] for item in related}
-        related.extend(item for item in inventory if item["cue"] not in known)
-    elif not related:
-        related = inventory
-    return exact, related
+        else:
+            others.append(info)
+
+    if len(exact) == 1:
+        return exact[0]["cue"]
+    if exact:
+        candidates = sorted(exact, key=lambda item: item["cue"])
+    else:
+        if distinct and not owners:
+            return proposed
+        candidates = sorted(
+            related, key=lambda item: (item["cue"] not in owners, item["cue"])
+        )
+        if review_unmatched or not candidates:
+            candidates.extend(sorted(others, key=lambda item: item["cue"]))
+        if not candidates:
+            return proposed
+    return {
+        "status": "review_existing",
+        "level": "step",
+        **({"reason": "previous_method_revision"} if owners and not exact else {}),
+        "candidates": candidates[offset : offset + 10],
+        "offset": offset,
+        "review_revision": current.revision,
+        "total": len(candidates),
+        "action": "reuse_or_reinforce",
+    }
 
 
 def published_workflows(current, starts=None):
@@ -411,10 +445,9 @@ class Learning:
             safe(criterion)
             if units(criterion) > 500:
                 raise AtlasError("completion criterion exceeds 500 UTF-8 bytes")
-            fingerprint = digest([instruction, criterion])
-            requested_key = "ACT-" + fingerprint
+            fingerprint = method_fingerprint(instruction, criterion)
         else:
-            requested_key = TypeAdapter(Key).validate_python(cue)
+            cue = TypeAdapter(Key).validate_python(cue)
 
         def prepare(current):
             if (
@@ -437,54 +470,28 @@ class Learning:
                 and current.revision != review_revision
             ):
                 raise AtlasError("stale review revision; read the candidates again")
-            key = requested_key
+            key = cue
             if instruction is not None and position <= len(steps):
                 key = steps[position - 1].cues[0][2:-2]
-                event = current.latest[key]
-                if event["version"] != pins[position - 1]:
-                    event = next(
-                        e
-                        for e in self.atlas.events()
-                        if e["key"] == key and e["version"] == pins[position - 1]
-                    )
-                pinned = self.atlas.read(event)
-                if digest([pinned.body, pinned.learned_criterion]) != fingerprint:
+                pinned = current.at_version(key, pins[position - 1])
+                if (
+                    method_fingerprint(pinned.body, pinned.learned_criterion)
+                    != fingerprint
+                ):
                     raise AtlasError("position already contains another observation")
-            elif instruction is not None and (
-                key not in current.latest or fingerprint in current.revision_owners
-            ):
-                exact, related = method_match(
+            elif instruction is not None:
+                decision = select_method(
                     current,
                     title,
-                    fingerprint,
-                    criterion,
                     instruction,
-                    review_unmatched,
+                    criterion,
+                    distinct=distinct,
+                    review_unmatched=review_unmatched,
+                    offset=candidate_offset,
                 )
-                if len(exact) == 1:
-                    key = exact[0]["cue"]
-                elif exact or (
-                    related and (not distinct or fingerprint in current.revision_owners)
-                ):
-                    candidates = exact or related
-                    return [], {
-                        "status": "review_existing",
-                        "level": "step",
-                        **(
-                            {"reason": "previous_method_revision"}
-                            if not exact and fingerprint in current.revision_owners
-                            else {}
-                        ),
-                        "candidates": candidates[
-                            candidate_offset : candidate_offset + 10
-                        ],
-                        "offset": candidate_offset,
-                        "review_revision": current.revision,
-                        "total": len(candidates),
-                        "action": "reuse_or_reinforce",
-                        "position": position,
-                        "work": work,
-                    }
+                if isinstance(decision, dict):
+                    return [], {**decision, "position": position, "work": work}
+                key = decision
             doc = current.get(key)
             saved = steps[position - 1].criterion if position <= len(steps) else None
             default = saved or (doc.learned_criterion if isinstance(doc, Cue) else None)
@@ -510,18 +517,7 @@ class Learning:
                 if steps[position - 1] != step:
                     raise AtlasError("position already contains another observation")
                 if required_outcome is not None:
-                    recorded = (
-                        trace
-                        if position == len(steps)
-                        else self.atlas.read(
-                            next(
-                                event
-                                for event in self.atlas.events()
-                                if event["key"] == trace.key
-                                and event["version"] == position
-                            )
-                        )
-                    )
+                    recorded = current.at_version(trace.key, position)
                     if recorded.trace.required_outcome != required_outcome:
                         raise AtlasError(
                             "position already contains another outcome requirement"
@@ -540,8 +536,7 @@ class Learning:
                 changes.append((doc, 0))
             elif not isinstance(doc, Cue) or (
                 instruction is not None
-                and digest([doc.body, doc.learned_criterion])
-                != digest([instruction, criterion])
+                and method_fingerprint(doc.body, doc.learned_criterion) != fingerprint
             ):
                 raise AtlasError("unknown, changed or conflicting step Cue")
             status = "created" if changes else "reused"
