@@ -1,0 +1,21 @@
+{
+  "protocol":"Final unseen continuation check. In two new projects the first action is observed. All remaining actions and criteria are retained. Compare compact representation against the same three fully specified alternatives, one 26B call per arm. Freeze cases before changing the formatter. Include all misses and abstentions.",
+  "cases":[
+    ["language-lessons","queue","Nimm die Anfrage mit der frühesten Eingangszeit, auch wenn andere dringender sind.","oldest_first"],
+    ["language-lessons","queue","Atenda agora ao pedido que chegou por último.","newest_first"],
+    ["language-lessons","queue","Take the translation request with the highest urgency score.","highest_priority"],
+    ["language-lessons","batch","Lehne die gesamte Datei ab, sobald eine Zeile ungültig ist.","reject_batch"],
+    ["language-lessons","batch","잘못된 수업 정보 행은 버리고 검사를 통과한 행만 저장해.","keep_valid_rows"],
+    ["language-lessons","batch","Retenha o lote inteiro para revisão humana se houver erro.","quarantine_batch"],
+    ["language-lessons","queue","Arbeite zuerst für die Kundin mit den meisten bisherigen Buchungen.",null],
+    ["language-lessons","batch","Fill in missing values, then accept the file.",null],
+    ["theater-bookings","queue","Dê a vez ao pedido de reserva que espera há mais tempo.","oldest_first"],
+    ["theater-bookings","queue","예약 신청 중 모두보다 나중에 도착한 것을 이번 담당자에게 넘겨.","newest_first"],
+    ["theater-bookings","queue","Bearbeite die Buchungsanfrage mit der höchsten Dringlichkeit zuerst.","highest_priority"],
+    ["theater-bookings","batch","Reject every part of the booking upload when any row fails validation.","reject_batch"],
+    ["theater-bookings","batch","Importe apenas os registros válidos e descarte os que falharam.","keep_valid_rows"],
+    ["theater-bookings","batch","오류가 섞인 예약 묶음은 전부 보관해 두고 담당자가 살핀 뒤 처리해.","quarantine_batch"],
+    ["theater-bookings","queue","I haven't decided between arrival time and urgency.",null],
+    ["theater-bookings","batch","Ordene as linhas por data antes de importar.",null]
+  ]
+}
