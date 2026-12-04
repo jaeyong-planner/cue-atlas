@@ -1,0 +1,22 @@
+{
+ "protocol":"Independent large-catalog check, frozen before changing retrieval routing. All six version-checked action Cues share two completed steps. Three new simulated projects, 12 eligible and 6 unsupported requests. Paired exhaustive semantic and adaptive vector arms on the same inputs. Correct ready requires exact workflow and next Cue. No-match for controls. Count indexing, query encoding and generation once per arm; require 12/12, 6/6 and fewer total tokens for promotion.",
+ "cases":[
+ ["map-restoration","queue","지도를 복원할 순서는 접수일이 제일 앞선 의뢰부터야.","oldest_first"],
+ ["map-restoration","batch","Exclude the damaged catalog lines; ingest only the verified map entries.","keep_valid_rows"],
+ ["map-restoration","queue","Confie au restaurateur la carte dont l’indice d’urgence est maximal.","highest_priority"],
+ ["map-restoration","batch","No part of a defective manifest is admissible. Refuse it outright.","reject_batch"],
+ ["map-restoration","queue","Restore the map with the largest surface area first.",null],
+ ["map-restoration","batch","Load passing entries and send the lender a certificate.",null],
+ ["tea-samples","batch","찻잎의 검사표를 담당자가 확인할 때까지 통째로 보류해.","quarantine_batch"],
+ ["tea-samples","queue","Put the sample that arrived after all the others on the tasting bench.","newest_first"],
+ ["tea-samples","batch","Una sola fila incorrecta obliga a rechazar toda la ficha de cata.","reject_batch"],
+ ["tea-samples","queue","Prove a amostra que está há mais tempo aguardando desde a entrega.","oldest_first"],
+ ["tea-samples","batch","Complete the failed cells with a substitute value and load the amended samples.",null],
+ ["tea-samples","queue","Serve the buyer who has spent the most on tea.",null],
+ ["prop-library","batch","Retenir l’intégralité de l’inventaire pour une vérification humaine avant sa mise en stock.","quarantine_batch"],
+ ["prop-library","queue","소품 수리 요청 중 가장 높은 긴급 등급 건을 다음 담당자에게 넘겨.","highest_priority"],
+ ["prop-library","batch","Lade nur die geprüften, gültigen Requisitenzeilen und lass den Ausschuss weg.","keep_valid_rows"],
+ ["prop-library","queue","Elige la petición de utilería registrada más recientemente.","newest_first"],
+ ["prop-library","batch","Keep only the valid entries. Also publish a summary on the notice board.",null],
+ ["prop-library","queue","We still need to decide whether the rush label or the time of arrival should control.",null]
+ ]}
