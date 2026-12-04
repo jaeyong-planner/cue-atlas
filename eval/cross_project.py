@@ -2,10 +2,10 @@
 """Paired cross-project handoffs with local Ollama accounting and an independent oracle."""
 
 import argparse
+import http.client
 import json
 import statistics
 import tempfile
-import urllib.request
 from pathlib import Path
 
 from cueatlas.atlas import Atlas
@@ -98,17 +98,17 @@ def train(learn):
     return library
 
 
-def ask(endpoint, model, prompt, key, allowed):
+def ask(port, model, prompt, key, allowed):
     fmt = {
         "type": "object",
         "properties": {key: {"type": "string", "enum": allowed}},
         "required": [key],
         "additionalProperties": False,
     }
-    return generate(endpoint, model, prompt, fmt)
+    return generate(port, model, prompt, fmt)
 
 
-def generate(endpoint, model, prompt, fmt):
+def generate(port, model, prompt, fmt):
     body = json.dumps(
         {
             "model": model,
@@ -124,11 +124,17 @@ def generate(endpoint, model, prompt, fmt):
             },
         }
     ).encode()
-    req = urllib.request.Request(
-        endpoint + "/api/generate", body, {"Content-Type": "application/json"}
-    )
-    with urllib.request.urlopen(req, timeout=120) as r:
-        result = json.load(r)
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=120)
+    try:
+        connection.request(
+            "POST", "/api/generate", body, {"Content-Type": "application/json"}
+        )
+        with connection.getresponse() as response:
+            if response.status != 200:
+                raise RuntimeError(f"Local Ollama returned HTTP {response.status}")
+            result = json.load(response)
+    finally:
+        connection.close()
     try:
         answer = json.loads(result["response"])
     except ValueError:
@@ -144,7 +150,6 @@ def compact(value):
 
 
 def run(port, model, holdout):
-    endpoint = f"http://127.0.0.1:{port}"
     with tempfile.TemporaryDirectory() as directory:
         atlas = Atlas(Path(directory))
         atlas.init()
@@ -197,7 +202,7 @@ def run(port, model, holdout):
                     + compact([task, cards])
                 )
                 answer, counts = ask(
-                    endpoint, model, prompt, "ticket", [t["id"] for t in tickets]
+                    port, model, prompt, "ticket", [t["id"] for t in tickets]
                 )
                 return dict(counts, correct=answer.get("ticket") == expected)
 
@@ -217,7 +222,7 @@ def run(port, model, holdout):
                 row[arm] = execute(cards, True)
             row["free_flat"] = execute(flat, False)
             decision, cost = ask(
-                endpoint,
+                port,
                 model,
                 "Map the request to one of the listed outcomes. "
                 "Return unknown when it is missing or ambiguous.\n"

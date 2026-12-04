@@ -49,7 +49,6 @@ def run(port, model):
             )
             assert result["pattern"]["workflow_cue"] == library[goal]["workflow"]
         assert len(atlas.documents().publication_pins) == len(RULES)
-        endpoint = f"http://127.0.0.1:{port}"
         rows = []
         for i, (goal, request) in enumerate(HOLDOUT):
             work = f"next-{i}"
@@ -88,7 +87,7 @@ def run(port, model):
                     + compact([{"request": request, "tickets": tickets}, arms[name]])
                 )
                 answer, counts = ask(
-                    endpoint, model, prompt, "ticket", [t["id"] for t in tickets]
+                    port, model, prompt, "ticket", [t["id"] for t in tickets]
                 )
                 row[name] = dict(counts, correct=answer.get("ticket") == expected_id)
             rows.append(row)

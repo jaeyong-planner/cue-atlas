@@ -44,7 +44,6 @@ RECEIPTS = [
 
 
 def run(port, model):
-    endpoint = f"http://127.0.0.1:{port}"
     costs = {"input": 0, "output": 0}
     owners, library, rows, published = {}, {}, [], {}
     with tempfile.TemporaryDirectory() as directory:
@@ -72,7 +71,7 @@ def run(port, model):
                 "Return a short English title, reusable instruction and criterion (under ten words each).\n"
                 + compact({"receipt": receipt, "methods": candidates})
             )
-            answer, used = generate(endpoint, model, prompt, schema)
+            answer, used = generate(port, model, prompt, schema)
             for key in costs:
                 costs[key] += used[key]
             result = {}
