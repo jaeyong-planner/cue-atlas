@@ -1,0 +1,535 @@
+{
+  "model": "gemma4:latest",
+  "wrong_merges_blocked": 12,
+  "workflows": 6,
+  "summary": {
+    "full": {
+      "eligible_exact": 14,
+      "controls_abstained": 6,
+      "input": 3454,
+      "output": 213,
+      "eligible_tokens": 2773
+    },
+    "compact": {
+      "eligible_exact": 14,
+      "controls_abstained": 6,
+      "input": 2722,
+      "output": 209,
+      "eligible_tokens": 2220
+    }
+  },
+  "cases": [
+    {
+      "case": 1,
+      "project": "print-room",
+      "family": "batch",
+      "expected": "keep_valid_rows",
+      "compact": {
+        "input": 120,
+        "output": 11,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:A,B"
+      },
+      "full": {
+        "input": 151,
+        "output": 11,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:A,B"
+      }
+    },
+    {
+      "case": 2,
+      "project": "print-room",
+      "family": "queue",
+      "expected": "oldest_first",
+      "full": {
+        "input": 133,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": false
+      },
+      "compact": {
+        "input": 103,
+        "output": 10,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      }
+    },
+    {
+      "case": 3,
+      "project": "print-room",
+      "family": "batch",
+      "expected": "quarantine_batch",
+      "compact": {
+        "input": 126,
+        "output": 10,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      },
+      "full": {
+        "input": 157,
+        "output": 10,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      }
+    },
+    {
+      "case": 4,
+      "project": "print-room",
+      "family": "queue",
+      "expected": "newest_first",
+      "full": {
+        "input": 134,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": false
+      },
+      "compact": {
+        "input": 104,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": false
+      }
+    },
+    {
+      "case": 5,
+      "project": "print-room",
+      "family": "queue",
+      "expected": "highest_priority",
+      "compact": {
+        "input": 104,
+        "output": 9,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      },
+      "full": {
+        "input": 134,
+        "output": 9,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      }
+    },
+    {
+      "case": 6,
+      "project": "print-room",
+      "family": "batch",
+      "expected": "reject_batch",
+      "full": {
+        "input": 152,
+        "output": 9,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      },
+      "compact": {
+        "input": 121,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": false
+      }
+    },
+    {
+      "case": 7,
+      "project": "print-room",
+      "family": "batch",
+      "expected": null,
+      "compact": {
+        "input": 119,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "full": {
+        "input": 150,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 8,
+      "project": "print-room",
+      "family": "queue",
+      "expected": null,
+      "full": {
+        "input": 135,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "compact": {
+        "input": 105,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 9,
+      "project": "equipment-rental",
+      "family": "batch",
+      "expected": "reject_batch",
+      "compact": {
+        "input": 123,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": false
+      },
+      "full": {
+        "input": 154,
+        "output": 9,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      }
+    },
+    {
+      "case": 10,
+      "project": "equipment-rental",
+      "family": "queue",
+      "expected": "newest_first",
+      "full": {
+        "input": 142,
+        "output": 10,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": false,
+        "result": "C"
+      },
+      "compact": {
+        "input": 112,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": false
+      }
+    },
+    {
+      "case": 11,
+      "project": "equipment-rental",
+      "family": "batch",
+      "expected": "quarantine_batch",
+      "compact": {
+        "input": 121,
+        "output": 10,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      },
+      "full": {
+        "input": 152,
+        "output": 10,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      }
+    },
+    {
+      "case": 12,
+      "project": "equipment-rental",
+      "family": "queue",
+      "expected": "oldest_first",
+      "full": {
+        "input": 134,
+        "output": 10,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "A"
+      },
+      "compact": {
+        "input": 104,
+        "output": 10,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "A"
+      }
+    },
+    {
+      "case": 13,
+      "project": "equipment-rental",
+      "family": "batch",
+      "expected": "keep_valid_rows",
+      "compact": {
+        "input": 124,
+        "output": 11,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:A,B"
+      },
+      "full": {
+        "input": 155,
+        "output": 11,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:A,B"
+      }
+    },
+    {
+      "case": 14,
+      "project": "equipment-rental",
+      "family": "queue",
+      "expected": "highest_priority",
+      "full": {
+        "input": 139,
+        "output": 9,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      },
+      "compact": {
+        "input": 109,
+        "output": 9,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      }
+    },
+    {
+      "case": 15,
+      "project": "equipment-rental",
+      "family": "batch",
+      "expected": null,
+      "compact": {
+        "input": 122,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "full": {
+        "input": 153,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 16,
+      "project": "equipment-rental",
+      "family": "queue",
+      "expected": null,
+      "full": {
+        "input": 127,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "compact": {
+        "input": 97,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 17,
+      "project": "museum-catalog",
+      "family": "queue",
+      "expected": "highest_priority",
+      "compact": {
+        "input": 103,
+        "output": 9,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      },
+      "full": {
+        "input": 133,
+        "output": 9,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      }
+    },
+    {
+      "case": 18,
+      "project": "museum-catalog",
+      "family": "batch",
+      "expected": "keep_valid_rows",
+      "full": {
+        "input": 150,
+        "output": 11,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:B,C"
+      },
+      "compact": {
+        "input": 119,
+        "output": 11,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:B,C"
+      }
+    },
+    {
+      "case": 19,
+      "project": "museum-catalog",
+      "family": "queue",
+      "expected": "newest_first",
+      "compact": {
+        "input": 101,
+        "output": 10,
+        "selected": "newest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      },
+      "full": {
+        "input": 131,
+        "output": 10,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": false,
+        "result": "C"
+      }
+    },
+    {
+      "case": 20,
+      "project": "museum-catalog",
+      "family": "batch",
+      "expected": "reject_batch",
+      "full": {
+        "input": 151,
+        "output": 9,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      },
+      "compact": {
+        "input": 120,
+        "output": 9,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      }
+    },
+    {
+      "case": 21,
+      "project": "museum-catalog",
+      "family": "queue",
+      "expected": "oldest_first",
+      "compact": {
+        "input": 111,
+        "output": 10,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "A"
+      },
+      "full": {
+        "input": 141,
+        "output": 10,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "A"
+      }
+    },
+    {
+      "case": 22,
+      "project": "museum-catalog",
+      "family": "batch",
+      "expected": "quarantine_batch",
+      "full": {
+        "input": 159,
+        "output": 10,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      },
+      "compact": {
+        "input": 128,
+        "output": 10,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      }
+    },
+    {
+      "case": 23,
+      "project": "museum-catalog",
+      "family": "queue",
+      "expected": null,
+      "compact": {
+        "input": 105,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "full": {
+        "input": 135,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 24,
+      "project": "museum-catalog",
+      "family": "batch",
+      "expected": null,
+      "full": {
+        "input": 152,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "compact": {
+        "input": 121,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    }
+  ],
+  "cold": false,
+  "fixture": "unseen-confirmation.json"
+}

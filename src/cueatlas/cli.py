@@ -10,12 +10,18 @@ from .atlas import Atlas, VersionGate
 from .learning import Learning
 from .model import Cue, Route, Task
 from .runs import Runs
+from .semantic import choose_local
 from .sources import locate
 
 
 def parser():
     p = argparse.ArgumentParser(prog="cueatlas")
     p.add_argument("--atlas", type=Path, default=Path("atlas"))
+    p.add_argument(
+        "--require-behavior",
+        action="store_true",
+        help="require checked behavior for observation and publication",
+    )
     p.add_argument(
         "--sources",
         type=Path,
@@ -32,6 +38,7 @@ def parser():
     reinforce.add_argument("--expected", type=int, required=True)
     reinforce.add_argument("--instruction", required=True)
     reinforce.add_argument("--criterion")
+    reinforce.add_argument("--behavior", type=json.loads)
     reinforce.add_argument("--evidence", required=True)
     observe.add_argument("--distinct", action="store_true")
     publish.add_argument("--distinct", action="store_true")
@@ -42,7 +49,15 @@ def parser():
     handoff.add_argument("work")
     handoff.add_argument("--required-outcome")
     handoff.add_argument("--workflow-query")
+    handoff.add_argument("--request", help="infer an eligible method from new wording")
+    handoff.add_argument("--local-model")
+    handoff.add_argument("--local-port", type=int, default=11434)
     observe.add_argument("--routine-label")
+    observe.add_argument(
+        "--behavior",
+        type=json.loads,
+        help="JSON receipt with a versioned suite and observed contrast-case results",
+    )
     observe.add_argument("--finish-routine", action="store_true")
     observe.add_argument("--compact-response", action="store_true")
     for command in (show_work, observe):
@@ -168,14 +183,33 @@ def execute(args):
         atlas.init()
         return {"initialized": True}
     if args.command == "work":
-        learning = Learning(atlas)
+        learning = Learning(atlas, require_behavior=args.require_behavior)
         if args.action == "handoff":
+            if args.request is not None:
+                if (
+                    args.required_outcome is not None
+                    or args.workflow_query is not None
+                    or not args.local_model
+                ):
+                    raise ValueError(
+                        "use --request with --local-model and without an outcome or alias"
+                    )
+                return learning.request_handoff(
+                    args.work,
+                    args.request,
+                    lambda q, m: choose_local(q, m, args.local_model, args.local_port),
+                )
             return learning.handoff(
                 args.work, args.required_outcome, args.workflow_query
             )
         if args.action == "reinforce":
             return learning.reinforce(
-                args.cue, args.expected, args.instruction, args.evidence, args.criterion
+                args.cue,
+                args.expected,
+                args.instruction,
+                args.evidence,
+                args.criterion,
+                args.behavior,
             )
         if args.action == "show":
             return learning.show(
@@ -215,6 +249,7 @@ def execute(args):
             finish_routine=args.finish_routine,
             compact_response=args.compact_response,
             routine_label=args.routine_label,
+            behavior=args.behavior,
         )
     if args.command == "lint":
         return {"documents": len(atlas.snapshot(history=True)), "valid": True}

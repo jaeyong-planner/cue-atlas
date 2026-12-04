@@ -100,3 +100,26 @@ the result to its declared outcome. A workflow query matches confirmed names,
 keys and supported initials. A collision, stale revision or unknown workflow
 returns a choice, review request or no match. The compact menu previews five
 entries; the paginated work context exposes the full candidate set.
+
+### New wording and protected method observations
+
+An optional natural-language `request` on `work_handoff` uses the launcher's
+local semantic model. Requests and candidate data go to the configured loopback
+port. Cold discovery compares up to 50 eligible published linear workflows.
+The compact cold menu groups identical initial sequences of instruction and
+criterion pairs and retains each final action and test. A known prefix narrows
+the candidate set. Its continuation menu retains both the instruction and the
+completion criterion in one text field per eligible choice.
+The schema restricts the reply to an enumerated choice or abstention. Ambiguous
+identical definitions and a catalog revision during inference require review.
+Reading a decision never registers a label, observation or workflow.
+
+A protected method Cue stores `behavior_digest` over a versioned probe suite
+and sorted case/output pairs. The host must execute these probes independently.
+Two or more named cases are required. Reuse checks pinned evidence, including
+on retries. Missing, conflicting or non-discriminating registered evidence
+returns review before writing. A method revision retains its protected behavior.
+Guarded publication checks the original step pins, including work created
+before the guard. Older clients that reject unknown fields must be upgraded
+before opening an atlas containing protected Cues. Passing finite probes
+establishes equivalence only to the extent the host's suite distinguishes methods.

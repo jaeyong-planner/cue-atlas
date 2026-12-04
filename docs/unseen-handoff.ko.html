@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>처음 보는 표현의 Cue 인계 시험</title>
+<style>
+body{font:1rem/1.75 system-ui,sans-serif;color:#182c27;background:#fafcf9;max-width:55rem;margin:auto;padding:clamp(1rem,4vw,3rem);word-break:keep-all;overflow-wrap:anywhere}header{border-bottom:3px solid #246048;padding-bottom:1rem}h1,h2{line-height:1.3}h2{margin-top:2rem}header small,caption{color:#4d6259}a{color:#165f48}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:.5rem;text-align:left;border-bottom:1px solid #cad8d0}thead,pre{background:#edf3ee}pre{padding:1rem;overflow:auto}section{overflow:auto}caption{caption-side:bottom;text-align:left;font-size:.92rem}@media(max-width:650px){th,td{padding:.3rem;font-size:.87rem}}
+</style><main>
+<header><small>2026년 12월 5일 · CueAtlas 검증 기록</small>
+<h1>같은 작업을 다르게 말해도 처음부터 찾을 수 있는가</h1>
+<p>의상 기록, 지도 변경, 음원 복원 프로젝트의 빈 작업 공간에서 처음 보는 문장만 입력했다. 기존 루틴이 정답인 18건 모두에서 워크플로와 첫 단계 Cue가 일치했다. 지원하지 않는 요청 6건을 포함한 전체 24건의 모델 토큰은 7,793개에서 6,765개로 13.2% 줄었다. 지원 범위 밖 요청 한 건을 기존 루틴으로 잘못 추천했다.</p></header>
+<section><h2>무엇을 정답으로 셌나</h2>
+<p>두 출처 프로젝트가 여섯 루틴을 등록했다. 대기열에서 가장 오래된 건·최근 건·긴급도가 높은 건을 고르는 세 가지와, 유효성 검사에 실패한 묶음을 반려·부분 수입·보류하는 세 가지다. 시험 문장은 한국어·영어·프랑스어·스페인어로 구성했다. 별칭, 정답 ID, 목표 코드, 프로젝트별 맞춤 지시를 조회에 주지 않았다. 빈 작업에서는 문장과 여섯 후보만 보였다. 진행 중 작업에서는 이미 수행한 첫 단계로 세 후보를 좁혔다.</p>
+<p>정답이 있는 요청은 워크플로 ID와 단계 Cue가 모두 맞아야 성공이다. 보류와 누락도 18건 분모에 포함했다. 정답이 없는 요청은 보류해야 성공이다. 두 방식에 동일한 로컬 Gemma 4 26B, 후보, 요청, 선택 스키마를 사용했다. 각 요청을 방식별로 한 번씩 실행해 Ollama가 보고한 입력과 출력을 더했다. 각 표의 같은 요청을 서로 독립적인 표본으로 합산하지 않는다.</p></section>
+<section><h2>빈 프로젝트에서의 인계</h2>
+<table><thead><tr><th>시험 묶음</th><th>정답 인계<br>전체 설명 → 공통 단계 묶기</th><th>올바른 보류</th><th>전체 24건 토큰</th></tr></thead><tbody>
+<tr><th>최종 미사용 프로젝트 3개</th><td>18/18 → 18/18</td><td>5/6 → 5/6</td><td>7,793 → 6,765</td></tr>
+<tr><th>이전 확인 세트 재시험</th><td>18/18 → 18/18</td><td>6/6 → 6/6</td><td>7,789 → 6,757</td></tr>
+</tbody><caption>최종 세트의 정답이 있는 18건만 계산해도 5,874 → 5,100토큰으로 13.2% 절감이다. 전체 요청에서 자동 선택의 정밀도는 18/19, 전체 판정은 23/24였다.</caption></table>
+<p>오답은 “유효하지 않은 항목을 빈칸으로 바꿔서 가져와”였다. 이 요청은 기존의 “오류 행을 버리고 나머지만 가져오기”와 실행 결과가 다르다. 전체 설명 방식과 공통 단계를 묶은 방식 모두 둘을 혼동했다. 조회 결과는 후보를 추천하며 스스로 사전을 변경하지 않는다. <a href="../eval/unseen-transfer.json">시험 문장과 정답</a> · <a href="../eval/grouped-transfer.json">최종 건별 결과</a> · <a href="../eval/grouped-confirmation.json">이전 세트 재시험</a></p></section>
+<section><h2>의미를 추론하는 단계와 사전에 쓰는 단계</h2>
+<p>빈 프로젝트에서는 동일한 선행 단계의 지시와 완료 기준을 한 번만 보여준다. 각 루틴의 마지막 지시와 완료 기준은 보존한다. 이 방식으로 첫 검증에서 누락됐던 최근 접수 우선 루틴도 이전 세트 재시험에서 찾았다. 기준을 짧게 요약했던 중간 버전은 같은 26B 모델에서 17/18이었다. 진행 중 작업은 관찰된 단계와 현재 개정을 먼저 대조한다. 후보가 달라지면 새로 판정해야 한다.</p>
+<p>사전에 쓰는 단계에서는 실행기가 독립적으로 수행한 대조 사례의 출력들을 기존 방법에 등록된 결과와 비교한다. 다른 실제 결과를 낸 Cue로 병합하려 하면 관찰·별칭·워크플로를 쓰기 전에 보류한다. 이미 등록된 두 방법이 같은 대조 결과를 내어 구분할 수 없어도 보류한다. 결과를 지어낸 실행기나 차이를 드러내지 못하는 시험까지 판별할 수는 없다.</p>
+<p>이전에 저장한 모델 판단 12개를 그대로 재생했다. 보호 기능 없이 올바른 기록 6건과 잘못된 병합 6건이 나왔다. 독립 합성 대조 결과를 추가한 뒤에는 올바른 기록 6건, 잘못된 병합 0건, 보류 6건이었다. 별도의 여섯 정책 시험에서 서로 다른 방법을 일부러 짝지은 12건도 모두 쓰기 전에 차단했다. 원래 자유 서술 기록에 실행 증거가 있었다고 가정한 재생 시험이며, 보류 건을 자동 복구 성공으로 세지 않았다. <a href="../eval/replayed-merge-results.json">동일 판단 재생</a> · <a href="../eval/replay_behavior.py">재생 코드</a></p></section>
+<section><h2>진행 중인 작업에서 다음 단계 찾기</h2>
+<p>후보 세 개의 지시와 완료 기준을 모두 유지하고 후보당 한 텍스트 필드로 전달하는 최종 방식을 시험했다. 언어 수업과 극장 예약을 본뜬 새 프로젝트에서 영어·한국어·독일어·포르투갈어 요청을 사용했다. 재사용 가능한 12건 중 11건을 맞혔고 미지원 4건은 모두 보류했다. “긴급도 점수가 가장 높은 번역 의뢰” 한 건에서 정답이 있었는데도 보류했다. 전체 설명과 최종 방식 모두 같은 건을 놓쳤다. 총 16건의 토큰은 2,516개에서 2,452개로 2.5% 절감됐다. 처음부터 후보가 세 개로 좁혀져 있어 줄일 수 있는 중복이 적었다. <a href="../eval/complete-next-continuations.json">새 진행 구간의 결과</a></p>
+<p>앞선 두 세트를 같은 최종 방식으로 재생하면 각각 18/18이었고 미지원 요청의 보류는 각각 6/6과 5/6이었다. 이 두 수치는 개발 과정에서 이미 본 요청의 회귀 시험이다. <a href="../eval/complete-next-transfer.json">전이 세트의 진행 구간 재생</a> · <a href="../eval/complete-next-confirmation.json">확인 세트의 진행 구간 재생</a></p></section>
+<section><h2>중간 버전의 모델 비교와 적용 범위</h2>
+<p>진행 중 작업의 이전 확인 세트에서 26B 간략 인계는 17/18, 보류 6/6, 3,772 → 3,034토큰이었다. 8B의 같은 시험은 14/18, 보류 6/6이었다. 처음 탐색한 세트에서도 번호만 고르는 방식은 26B에서 14/18, 8B에서 6/18이었다. 모델, 문장, 이전 단계의 유무에 따라 결과가 달라진다. <a href="../eval/semantic-26b-continue.json">26B 진행 중 인계</a> · <a href="../eval/semantic-latest-continue.json">8B 진행 중 인계</a> · <a href="../eval/unseen-handoff-26b.json">초기 탐색 결과</a></p>
+<p>절감률의 범위는 인계 요청을 해석해 Cue를 반환하는 모델 호출 한 번이다. 최초 업무 정의, 대조 사례 작성, 실제 서비스에서의 전체 수행 시간과 비용은 별도다. 실제 당근 DESK 사용자 작업이나 운영 배포로 얻은 수치는 없다.</p></section>
+<section><h2>재현</h2><p>최종 시험 문장과 채점 기준을 구현 변경 전에 커밋했다. 로컬 Ollama에서 Gemma 4 26B를 준비한 뒤 저장소 루트에서 아래 명령을 실행한다. 측정 모델 digest 앞 12자리는 <code>5571076f3d70</code>, 온도는 0, 시드는 17이다. 각 결과 파일에 입력·출력 토큰과 선택을 보관했다.</p>
+<pre><code>uv sync --frozen --extra test
+uv run python eval/unseen_handoff.py --model gemma4:26b --cold --cases eval/unseen-transfer.json --out result.json
+uv run python eval/unseen_handoff.py --model gemma4:26b --cases eval/unseen-continuations.json --out next.json
+uv run python eval/replay_behavior.py</code></pre></section>
+</main></html>

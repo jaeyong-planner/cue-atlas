@@ -1,0 +1,12 @@
+{
+  "unprotected": {
+    "correct": 6,
+    "wrong_merge": 6,
+    "held": 0
+  },
+  "protected": {
+    "correct": 6,
+    "wrong_merge": 0,
+    "held": 6
+  }
+}

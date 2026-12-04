@@ -75,6 +75,24 @@ includes measured model tokens, first-use errors, witnessed phrase reuse,
 and independently scored ticket choices. Recurring verified labels are indexed
 from the workflow's version history and keep the same workflow ID.
 
+To resolve new wording, run `cueatlas work handoff NEW-JOB --request "Start with the most urgent order" --local-model gemma4:26b`
+with a local Ollama server. An empty target work searches the published workflows and
+returns the selected workflow and its first step. A work in progress searches its
+eligible continuations. Responses include the model's actual input and output usage.
+The decision is read-only. An unsupported request can return `no_match`.
+For MCP, configure `cueatlas-mcp --local-model gemma4:26b` at launch and pass
+`request` to `work_handoff`. An operator can change the loopback port with `--local-port`.
+
+For autonomous observation run `cueatlas --require-behavior work observe ...`
+and pass a host-executed `--behavior` receipt such as
+`{"suite":"queue-v1","results":{"reverse-order":"B","priority-conflict":"C"}}`.
+Use versioned, discriminating cases and normalized test results. The service running
+the tests supplies this evidence. A model guess alone cannot certify a merge.
+In the semantic MCP launch mode, all observation, reinforcement and publication writes
+use this guard. To bring an older method into scope, verify its current behavior and
+supply the receipt to `work reinforce` at its expected version. Re-observe existing
+workflows after the revision. See the [new-wording evaluation (Korean)](docs/unseen-handoff.ko.html).
+
 After the first matching observation, `observe_step` and `work_context` return `continuations` from workflows already published in the atlas. For example, two workflows might begin with “check the unit” and then offer “record the unit” or “request a second check.” Each option names the workflow, the consecutive observations it matched, the next Cue and its completion criterion. The host presents the choices or selects one that fits the current task. After performing it, the host calls `observe_step` with that Cue, criterion and new evidence.
 
 Use `cueatlas work show JOB-2 --offset 0 --limit 5` for the same options in the CLI. Longer matches come first. `remaining_steps` includes the proposed next step and `as_of_position` identifies the latest observation used for matching.

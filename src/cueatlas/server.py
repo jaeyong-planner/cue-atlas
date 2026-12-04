@@ -9,18 +9,23 @@ from mcp.server.fastmcp import FastMCP
 
 from .atlas import Atlas, VersionGate
 from .learning import Learning
-from .model import Cue, Route, Step
+from .model import BehaviorReceipt, Cue, Route, Step
 from .runs import Runs
+from .semantic import choose_local
 
 
 def create_server(
-    atlas: Atlas, allow_writes: bool = False, sources: Path | None = None
+    atlas: Atlas,
+    allow_writes: bool = False,
+    sources: Path | None = None,
+    local_model: str | None = None,
+    local_port: int = 11434,
 ) -> FastMCP:
     server = FastMCP("Cue Atlas")
 
     runs = Runs(atlas, sources)
 
-    learning = Learning(atlas)
+    learning = Learning(atlas, require_behavior=local_model is not None)
 
     @server.tool()
     def work_context(
@@ -38,8 +43,21 @@ def create_server(
         work: str,
         required_outcome: str | None = None,
         workflow_query: str | None = None,
+        request: str | None = None,
     ) -> dict[str, Any]:
         """Read just the next method, its Cue and criterion, or an explicit decision state."""
+        if request is not None:
+            if (
+                not local_model
+                or required_outcome is not None
+                or workflow_query is not None
+            ):
+                raise ValueError(
+                    "use request alone with a launcher-configured local model"
+                )
+            return learning.request_handoff(
+                work, request, lambda q, m: choose_local(q, m, local_model, local_port)
+            )
         return learning.handoff(work, required_outcome, workflow_query)
 
     @server.tool()
@@ -60,6 +78,7 @@ def create_server(
         finish_routine: bool = False,
         compact_response: bool = False,
         routine_label: str | None = None,
+        behavior: BehaviorReceipt | None = None,
     ) -> dict[str, Any]:
         """After doing a novel step, extract a reusable instruction and success criterion.
         Set finish_routine at a verified boundary to store an exact recurring segment
@@ -87,6 +106,7 @@ def create_server(
             finish_routine=finish_routine,
             compact_response=compact_response,
             routine_label=routine_label,
+            behavior=behavior,
         )
 
     @server.tool()
@@ -96,11 +116,14 @@ def create_server(
         instruction: str,
         evidence: str,
         criterion: str | None = None,
+        behavior: BehaviorReceipt | None = None,
     ) -> dict[str, Any]:
         """Refine a learned step in place with concise reusable text and evidence."""
         if not allow_writes:
             raise ValueError("writes disabled by launcher")
-        return learning.reinforce(cue, expected, instruction, evidence, criterion)
+        return learning.reinforce(
+            cue, expected, instruction, evidence, criterion, behavior
+        )
 
     @server.tool()
     def publish_workflow(
@@ -266,7 +289,13 @@ def main():
     parser.add_argument("--atlas", type=Path, default=Path("atlas"))
     parser.add_argument("--allow-writes", action="store_true")
     parser.add_argument("--sources", type=Path)
+    parser.add_argument("--local-model")
+    parser.add_argument("--local-port", type=int, default=11434)
     args = parser.parse_args()
-    create_server(Atlas(args.atlas), args.allow_writes, args.sources).run(
-        transport="stdio"
-    )
+    create_server(
+        Atlas(args.atlas),
+        args.allow_writes,
+        args.sources,
+        args.local_model,
+        args.local_port,
+    ).run(transport="stdio")

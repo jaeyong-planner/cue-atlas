@@ -58,6 +58,21 @@ class Model(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
 
 
+ProbeValue = Annotated[str, Field(min_length=1, max_length=96), AfterValidator(safe)]
+
+
+class BehaviorReceipt(Model):
+    """Versioned, host-executed contrast cases and their normalized outputs."""
+
+    suite: ProbeValue
+    results: dict[ProbeValue, ProbeValue] = Field(min_length=2, max_length=64)
+
+    def fingerprint(self):
+        from .discovery import digest
+
+        return digest([self.suite, sorted(self.results.items())])
+
+
 class Anchor(Model):
     path: str
     marker: str
@@ -156,11 +171,15 @@ class Document(Model):
 
 
 class Cue(Document):
+    behavior_digest: str | None = Field(default=None, pattern=r"^[A-F0-9]{32}$")
+    verified_outcome: Outcome | None = None
     learned_criterion: str | None = None
     verified_workflow_label: str | None = None
 
     @model_validator(mode="after")
     def check_workflow_label(self):
+        if self.verified_outcome is not None and not self.behavior_digest:
+            raise ValueError("a verified method outcome requires checked behavior")
         if self.verified_workflow_label is not None:
             if not re.fullmatch(r"WF-[A-F0-9]{32}", self.key):
                 raise ValueError("a verified workflow label requires a workflow Cue")

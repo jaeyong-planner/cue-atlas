@@ -100,6 +100,9 @@ class Documents(Mapping):
             dict(base.routes_by_first_cue) if base is not None else {}
         )
         self.observed_labels = dict(base.observed_labels) if base is not None else {}
+        self.methods_by_behavior = (
+            dict(base.methods_by_behavior) if base is not None else {}
+        )
         self.works_by_token = dict(base.works_by_token) if base is not None else {}
         self.workflows_by_alias = (
             dict(base.workflows_by_alias) if base is not None else {}
@@ -111,6 +114,15 @@ class Documents(Mapping):
             key = event["key"]
             row = event.get("card", {})
             previous = self.latest.get(key, {}).get("card", {})
+            if "behavior_digest" in row or "behavior_digest" in previous:
+                update_postings(
+                    self.methods_by_behavior,
+                    key,
+                    [previous["behavior_digest"]]
+                    if "behavior_digest" in previous
+                    else (),
+                    [row["behavior_digest"]] if "behavior_digest" in row else (),
+                )
             if key.startswith("PT-"):
                 update_postings(
                     self.routes_by_first_cue,
@@ -321,6 +333,16 @@ class Atlas:
     @staticmethod
     def validate(doc, current):
         old = current.get(doc.key)
+        if (
+            isinstance(old, Cue)
+            and old.behavior_digest
+            and (
+                not isinstance(doc, Cue)
+                or old.behavior_digest != doc.behavior_digest
+                or old.verified_outcome != doc.verified_outcome
+            )
+        ):
+            raise AtlasError("a protected method must retain its verified behavior")
         if old and type(old) is not type(doc):
             raise AtlasError("cannot change document kind")
         if (

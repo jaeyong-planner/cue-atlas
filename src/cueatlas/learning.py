@@ -18,7 +18,18 @@ from .discovery import (
     trace_tokens,
     workflow_index,
 )
-from .model import Cue, Key, ObservationTrace, Outcome, Route, Step, Task, safe, units
+from .model import (
+    BehaviorReceipt,
+    Cue,
+    Key,
+    ObservationTrace,
+    Outcome,
+    Route,
+    Step,
+    Task,
+    safe,
+    units,
+)
 
 
 def compact(title):
@@ -206,9 +217,10 @@ def published_workflows(current, starts=None):
 
 
 class Learning:
-    def __init__(self, atlas):
+    def __init__(self, atlas, *, require_behavior=False):
         self.atlas = atlas
         self.gate = VersionGate(atlas)
+        self.require_behavior = require_behavior
 
     @staticmethod
     def suggestion(current, trace, position):
@@ -470,6 +482,101 @@ class Learning:
             "instruction": current[step["cue"]].body,
         }
 
+    def request_handoff(self, work, request, decide):
+        """Select from verified continuations; inference cannot write or add aliases."""
+        safe(request)
+        current = self.atlas.documents()
+        trace = get_trace(current, work)
+        if trace is None:
+            return self._request_start(current, request, decide)
+        page = self.continuations(current, trace, limit=50)
+        if page["review_total"]:
+            return {"status": "review_required"}
+        options = page.get("exploratory_options", page["options"])
+        total = page.get("exploratory_total", page["total"])
+        if not total:
+            return {"status": "no_match"}
+        if total > len(options):
+            return {
+                "status": "choose_workflow",
+                "reason": "candidate_limit",
+                "total": total,
+            }
+        methods = {}
+        for i, option in enumerate(options, 1):
+            step = option["next_step"]
+            methods[str(i)] = {
+                **step,
+                "workflow": option["workflow_cue"],
+                "instruction": current[step["cue"]].body,
+            }
+        return self._decide_handoff(current, request, methods, methods, decide)
+
+    def _request_start(self, current, request, decide):
+        """A new project has no observed step; compare complete published routines."""
+        catalog = list(published_workflows(current))
+        if not catalog:
+            return {"status": "no_match"}
+        if len(catalog) > 50:
+            return {
+                "status": "choose_workflow",
+                "reason": "candidate_limit",
+                "total": len(catalog),
+            }
+        methods, starts = {}, {}
+        for i, (route_key, workflow, refs, pins, index) in enumerate(catalog, 1):
+            if any(current.version(ref) != pins[ref] for ref in refs):
+                return {"status": "review_required"}
+            route = current[route_key]
+            if workflow_index(route, pins) != index:
+                raise AtlasError("published workflow metadata mismatch")
+            first = route.steps[0]
+            key = str(i)
+            evidence = [
+                (current[ref].body, step.criterion)
+                for step, ref in zip(route.steps, index["keys"], strict=True)
+            ]
+            methods[key] = {
+                "instruction": " → ".join(action for action, _ in evidence),
+                "criterion": " → ".join(test for _, test in evidence),
+                "outcome": route.steps[-1].outcome,
+                "steps": evidence,
+            }
+            starts[key] = {
+                "workflow": workflow,
+                "cue": refs[0],
+                "title": first.title,
+                "instruction": current[refs[0]].body,
+                "criterion": first.criterion,
+            }
+            if first.outcome:
+                starts[key]["outcome"] = first.outcome
+        return self._decide_handoff(current, request, methods, starts, decide)
+
+    def _decide_handoff(self, current, request, methods, cards, decide):
+        key, usage = decide(request, methods)
+        if self.atlas.documents().revision != current.revision:
+            return {
+                "status": "review_required",
+                "reason": "revision_changed",
+                "usage": usage,
+            }
+        if key not in methods:
+            return {"status": "no_match", "usage": usage}
+        chosen = methods[key]
+        duplicate = sum(
+            (m["instruction"], m["criterion"])
+            == (chosen["instruction"], chosen["criterion"])
+            for m in methods.values()
+        )
+        if duplicate > 1:
+            return {
+                "status": "choose_workflow",
+                "reason": "indistinguishable_methods",
+                "usage": usage,
+            }
+        return {"status": "ready", **cards[key], "usage": usage}
+
     def show(
         self, work, offset=0, limit=5, required_outcome=None, expected_revision=None
     ):
@@ -514,9 +621,21 @@ class Learning:
         finish_routine=False,
         compact_response=False,
         routine_label=None,
+        behavior=None,
     ):
         """Append an observed action; an identical position may be retried."""
         summary = compact(title)
+        if self.require_behavior and behavior is None:
+            return {
+                "status": "review_existing",
+                "reason": "behavior_required",
+                "work": work,
+                "position": position,
+            }
+        behavior_digest = None
+        if behavior is not None:
+            receipt = BehaviorReceipt.model_validate(behavior)
+            behavior_digest = receipt.fingerprint()
         if routine_label is not None:
             compact(routine_label)
             if not finish_routine:
@@ -587,6 +706,42 @@ class Learning:
                     return [], {**decision, "position": position, "work": work}
                 key = decision
             doc = current.get(key)
+            pinned_doc = (
+                current.at_version(key, pins[position - 1])
+                if position <= len(steps) and key == steps[position - 1].cues[0][2:-2]
+                else doc
+            )
+            candidates = current.methods_by_behavior.get(behavior_digest, ())
+            if doc is None and candidates:
+                return [], {
+                    "status": "review_existing",
+                    "reason": "behavior_already_registered",
+                    "work": work,
+                    "position": position,
+                    "candidates": sorted(candidates),
+                }
+            pinned_outcome = (
+                pinned_doc.verified_outcome if isinstance(pinned_doc, Cue) else None
+            )
+            observed_outcome = outcome if outcome is not None else pinned_outcome
+            if isinstance(pinned_doc, Cue) and (
+                pinned_doc.behavior_digest != behavior_digest
+                or (pinned_outcome is not None and observed_outcome != pinned_outcome)
+                or (position > len(steps) and len(candidates) > 1)
+                or (
+                    pinned_doc.behavior_digest
+                    and criterion is not None
+                    and criterion != pinned_doc.learned_criterion
+                )
+            ):
+                return [], {
+                    "status": "review_existing",
+                    "reason": "behavior_unverified",
+                    "work": work,
+                    "position": position,
+                    "cue": key,
+                    "candidates": sorted(candidates),
+                }
             saved = steps[position - 1].criterion if position <= len(steps) else None
             default = saved or (doc.learned_criterion if isinstance(doc, Cue) else None)
             resolved = criterion if criterion is not None else default
@@ -597,7 +752,7 @@ class Learning:
             step = Step(
                 title=title,
                 criterion=resolved,
-                outcome=outcome,
+                outcome=observed_outcome,
                 cues=["[[" + key + "]]"],
             )
 
@@ -626,6 +781,8 @@ class Learning:
                     summary=summary,
                     body=instruction,
                     learned_criterion=criterion,
+                    behavior_digest=behavior_digest,
+                    verified_outcome=observed_outcome if behavior_digest else None,
                 )
                 changes.append((doc, 0))
             elif not isinstance(doc, Cue) or (
@@ -636,7 +793,7 @@ class Learning:
             status = "created" if changes else "reused"
             version = trace.version if trace else 0
             pending = trace.trace.required_outcome if trace is not None else None
-            if outcome == pending:
+            if observed_outcome == pending:
                 pending = None
             updated = Route(
                 key=answer["trace"],
@@ -695,8 +852,14 @@ class Learning:
         result["continuations"] = self.continuations(current, trace)
         return result
 
-    def reinforce(self, cue, expected, instruction, evidence, criterion=None):
+    def reinforce(
+        self, cue, expected, instruction, evidence, criterion=None, behavior=None
+    ):
         """Replace the canonical method in place without creating a work trace."""
+        if self.require_behavior and behavior is None:
+            raise AtlasError(
+                "a verified behavior receipt is required to reinforce a method"
+            )
 
         def prepare(current):
             old = current.get(cue)
@@ -714,13 +877,27 @@ class Learning:
                 raise AtlasError("completion criterion exceeds 500 UTF-8 bytes")
             if old.version != expected:
                 raise AtlasError("Cue version conflict; read the current method")
-            if (old.body, old.learned_criterion) == (instruction, resolved):
+            signature = (
+                BehaviorReceipt.model_validate(behavior).fingerprint()
+                if behavior is not None
+                else None
+            )
+            if old.behavior_digest and old.behavior_digest != signature:
+                raise AtlasError(
+                    "reinforcing this method requires its verified behavior"
+                )
+            if (old.body, old.learned_criterion, old.behavior_digest) == (
+                instruction,
+                resolved,
+                signature,
+            ):
                 return [], {"status": "unchanged", "cue": cue, "version": old.version}
             updated = Cue(
                 **{
                     **old.model_dump(),
                     "body": instruction,
                     "learned_criterion": resolved,
+                    "behavior_digest": signature,
                     "version": expected + 1,
                 }
             )
@@ -761,6 +938,15 @@ class Learning:
             versions = trace.trace.versions[first - 1 : end]
             for step, version in zip(steps, versions, strict=True):
                 key = step.cues[0][2:-2]
+                if (
+                    self.require_behavior
+                    and not current.at_version(key, version).behavior_digest
+                ):
+                    return [], {
+                        "status": "review_existing",
+                        "reason": "unverified_method",
+                        "cue": key,
+                    }
                 if current[key].version != version:
                     raise AtlasError(
                         "observed Cue changed; recheck it in a new work trace"

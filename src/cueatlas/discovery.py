@@ -63,6 +63,8 @@ def card(doc):
     }
     if isinstance(doc, Cue) and doc.learned_criterion:
         row["criterion"] = doc.learned_criterion
+        if doc.behavior_digest:
+            row["behavior_digest"] = doc.behavior_digest
     if isinstance(doc, Cue) and doc.anchor:
         row["source"] = doc.anchor.model_dump()
     elif doc.kind == "route":
