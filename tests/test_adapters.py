@@ -65,6 +65,7 @@ def test_stdio_and_cli_share_a_portable_atlas(tmp_path):
             assert {t.name for t in (await session.list_tools()).tools} == {
                 "find_tasks",
                 "work_context",
+                "work_handoff",
                 "observe_step",
                 "reinforce_cue",
                 "publish_workflow",

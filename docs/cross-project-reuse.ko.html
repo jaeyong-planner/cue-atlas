@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CueAtlas 교차 프로젝트 인계 검증</title>
+<style>
+:root{color-scheme:light;--ink:#192a26;--muted:#475d55;--green:#125341;--line:#ccd9d2}*{box-sizing:border-box}body{max-width:57rem;margin:auto;padding:clamp(1rem,4vw,3rem);color:var(--ink);background:#fafcf9;font:1rem/1.75 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}h1,h2{line-height:1.28}h1{font-size:clamp(1.9rem,5vw,2.8rem);margin:.3em 0}h2{font-size:1.4rem;margin:2em 0 .55em}p{margin:.6em 0}header{border-bottom:3px solid var(--green);padding-bottom:1em}header small,caption{color:var(--muted)}a{color:var(--green);text-underline-offset:.16em}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid var(--line);padding:.55rem;text-align:left}thead{background:#ecf3ed}caption{caption-side:bottom;text-align:left;padding-top:.55em}section{overflow-x:auto}pre{overflow-x:auto;background:#edf3ed;padding:1em}li{margin:.45rem 0}footer{margin-top:2rem;border-top:1px solid var(--line);padding-top:1em}@media(max-width:600px){table{font-size:.85rem}th,td{padding:.35rem}}@media print{body{max-width:none;background:white}h2{break-after:avoid}tr{break-inside:avoid}}
+</style>
+<main>
+<header><small>2026년 12월 5일 · 로컬 비교 실험</small>
+<h1>다음 프로젝트에서 같은 루틴을 다시 찾는 비용</h1>
+<p>앞선 작업 결과로 뜻을 확인한 표현 12개를 다른 작업에 그대로 쓰자 CueAtlas가 12건 모두 같은 워크플로와 다음 단계로 연결했다. 모델이 쓴 토큰은 2,109개에서 1,437개로 줄었고, 실제로 올바른 티켓을 선택한 경우는 8건에서 10건으로 늘었다.</p></header>
+<section><h2>입력에 따라 달라지는 인계 성적</h2>
+<table><thead><tr><th scope="col">새 작업에서 받은 정보</th><th scope="col">정확한 Cue</th><th scope="col">모델 토큰<br>기본 → 색인</th><th scope="col">증감</th><th scope="col">정답 건수<br>기본 → 색인</th></tr></thead>
+<tbody><tr><th scope="row">앞선 결과로 뜻을 확인한 표현</th><td>12/12</td><td>2,109 → 1,437</td><td>31.9% 절감</td><td>8 → 10</td></tr>
+<tr><th scope="row">작업 카드에 명시된 목표</th><td>12/12</td><td>2,205 → 1,521</td><td>31.0% 절감</td><td>8 → 9</td></tr>
+<tr><th scope="row">처음 보는 자연어 요청</th><td>10/12</td><td>2,089 → 3,003</td><td>43.8% 증가</td><td>6 → 8*</td></tr></tbody>
+<caption>각 행에서 같은 모델과 동일한 12개 과제를 짝지어 비교했다. 행들은 서로 다른 조건이므로 합산하지 않는다. 기본 방식은 후보 세 개의 지시와 완료 기준을 제공했다. *처음 보는 요청에서 색인 방식은 올바른 Cue와 티켓을 모두 맞혀야 정답으로 집계했다. 기본 방식은 티켓을 채점했다.</caption></table>
+<p>창고·정비 작업의 두 단계 루틴에서 선착순, 최근 접수 우선, 긴급도 우선을 학습했다. 같은 첫 단계 다음에 서로 다른 티켓을 골라야 한다. 도움 요청, 반품, 예약을 본뜬 데이터에서 한국어·영어·스페인어·프랑스어 요청을 사용했다. 표현 반복 시험에서는 앞서 채택된 티켓으로 정책 하나를 식별할 수 있을 때만 표현을 등록한 뒤, 새 티켓으로 시험했다. 이 경우 워크플로 수는 3개로 유지됐다.</p>
+<p>Ollama의 Gemma 4가 보고한 실제 입력·출력 토큰을 더했다. 처음 보는 요청은 의도 분류 호출까지 포함한다. 표현 반복 시험의 기본 방식은 입력 2,025개와 출력 84개, 색인 방식은 입력 1,353개와 출력 84개를 썼다. 정답 한 건당 토큰은 264개에서 144개로 줄었다. 이미 관찰된 작업을 저장하는 로컬 연산과 검증기 작성에 든 사람 시간은 토큰 합계 밖에 있다. <a href="../eval/repeated-request-results.json">표현 반복 원자료</a> · <a href="../eval/cross-project-holdout.json">처음 보는 요청 원자료</a></p></section>
+<section><h2>빈 사전에서 무엇을 자동으로 저장할 수 있나</h2>
+<p>예를 들어 가장 오래 기다린 티켓과 가장 긴급한 티켓이 다를 때, 실제 채택된 티켓은 두 방법을 구분하는 증거가 된다. 둘이 같은 티켓이라면 그 관찰 한 번으로는 구분할 수 없다.</p>
+<ul><li><strong>행동과 결과를 비교할 수 있을 때.</strong> 미리 구현한 세 검증기로 입출력을 대조해 두 프로젝트의 반복 구간 3개를 자동 저장했다. 새 데이터 네 묶음에서 검증된 영문 약자와 한글 초성으로 찾은 Cue와 실행 결과가 모두 맞은 경우는 12/12였다. 이 조회와 실행에는 모델 호출이 없었다. 세 검증기의 개발 비용과 적용 범위를 함께 고려해야 한다. <a href="../eval/verified-routine-results.json">검증기 시험</a></li>
+<li><strong>자연어 작업 기록만 있을 때.</strong> 한국어와 영어로 쓴 단계 기록 12개에서 모델이 방법을 맞게 구분한 경우는 6개였다. 실제로는 네 방법인데 Cue가 두 개만 생겼고, 세 루틴 중 하나만 올바르게 학습했다. 이 과정에서 2,082토큰을 썼다. 기록은 미리 단계별로 나누어 둔 예시다. <a href="../eval/raw-routine-results.json">빈 사전 학습 원자료</a></li></ul>
+<p>실행기는 작업의 완료 경계와 근거를 전달한다. CueAtlas는 다른 작업 기록과 연속 두 단계 이상이 일치하면 순서·방법 버전·완료 기준·목표를 대조한다. 같은 루틴은 기존 ID를 보강하고, 새 구간은 워크플로 Cue로 저장한다. 검증된 표현은 같은 ID의 색인에 누적한다. 다른 프로젝트임을 증명하려면 실행기가 출처를 함께 관리해야 한다.</p>
+<p>조회 시 관찰된 단계와 첫 단계가 맞는 워크플로만 찾고, 검증된 표현이나 목표로 좁힌다. 후보가 겹치면 선택지를 돌려주고, 관련 단계가 개정됐으면 재검토를 요청한다. 작업 전체 대화 대신 다음 단계의 Cue·지시·완료 기준을 인계한다.</p></section>
+<section><h2>외부 검수자가 확인할 항목</h2>
+<ol><li>개발자가 보지 않은 프로젝트에서 같은 루틴, 같은 초성에 다른 목표인 루틴, 처음 보는 루틴을 섞는다. 검수자가 정답과 허용 가능한 보류를 먼저 고정한다.</li>
+<li>재사용 가능한 전체 구간 중 올바르게 찾은 비율과, 자동 확정한 구간 중 올바른 비율을 모두 낸다. 잘못 합친 방법, 중복 생성, 누락, 보류, 실행 오류를 개별 기록한다.</li>
+<li>같은 과제와 모델로 전체 작업 이력 방식과 색인 방식을 비교한다. 모델이 저장·분류·조회·확인·재시도에 사용한 입력과 출력, 완료 건수, 재작업, 사람 개입 시간을 기록한다. 실제 토큰 기록이 누락되면 미측정으로 둔다.</li>
+<li>외부 사용자가 결과를 확인한 뒤 과제를 다시 맡길 의향과 편의성을 직접 평정한다. 이번 측정의 외부 평가 참여자는 0명이다.</li></ol></section>
+<section><h2>재현 방법과 적용 범위</h2>
+<p>로컬 Ollama에 실험 모델을 준비하고 저장소 루트에서 실행한다. 실험 모델 식별자는 <code>gemma4:latest</code>, 측정 시점 digest 앞 12자리는 <code>c6eb396dbd59</code>였다. 샘플링 온도는 0, 시드는 17이었다.</p>
+<pre><code>uv sync --frozen --extra test
+uv run python eval/cross_project.py --holdout --model gemma4:latest --out holdout.json
+uv run python eval/repeated_requests.py --model gemma4:latest --out repeated.json
+uv run python eval/raw_routines.py --model gemma4:latest --out raw.json
+uv run python eval/verified_routines.py</code></pre>
+<p>모델에 따라서도 결과가 달랐다. Llama 3.2 탐색 시험에서는 명시된 목표로 12/12 Cue를 찾았고 토큰은 28.9% 줄었지만, 실제 정답은 6/12에서 4/12로 떨어졌다. 이 시험들은 같은 배정 문제를 재사용한 소규모 실험이다. 다른 업종의 실작업, 운영 비용 절감률, 외부 만족도는 별도 검증 대상이다. <a href="../eval/cross-project-lean.json">Llama 측정값</a></p></section>
+</main></html>

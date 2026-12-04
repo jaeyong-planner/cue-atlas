@@ -54,6 +54,27 @@ cueatlas guide "단위 검토"
 
 ## Choose a next step during work
 
+At the end of a verified routine, the host can pass `--finish-routine` to
+`work observe` (MCP `finish_routine`). If at least two consecutive pinned
+steps recur in another work trace, CueAtlas can publish that segment from
+evidence automatically. Known sequences retain their workflow IDs. Conflicting
+same-level methods return a review decision. Work IDs identify traces; hosts
+that require distinct projects must supply that provenance. Pass an optional
+`--routine-label` for a verified reusable name and `--compact-response` for
+the handoff without the work history.
+
+`cueatlas work handoff JOB-3 --required-outcome reject_file` or the MCP
+`work_handoff` tool reads the index for the observed step keys and returns
+the matching workflow, next step, instruction and criterion. Hosts may pass
+`--workflow-query` for a verified name, workflow key or initials. Collisions
+return choices. Unknown names and incompatible outcomes yield no match.
+Pass free-text guesses only after establishing the intended outcome.
+
+The [cross-project evaluation report (Korean)](docs/cross-project-reuse.ko.html)
+includes measured model tokens, first-use errors, witnessed phrase reuse,
+and independently scored ticket choices. Recurring verified labels are indexed
+from the workflow's version history and keep the same workflow ID.
+
 After the first matching observation, `observe_step` and `work_context` return `continuations` from workflows already published in the atlas. For example, two workflows might begin with “check the unit” and then offer “record the unit” or “request a second check.” Each option names the workflow, the consecutive observations it matched, the next Cue and its completion criterion. The host presents the choices or selects one that fits the current task. After performing it, the host calls `observe_step` with that Cue, criterion and new evidence.
 
 Use `cueatlas work show JOB-2 --offset 0 --limit 5` for the same options in the CLI. Longer matches come first. `remaining_steps` includes the proposed next step and `as_of_position` identifies the latest observation used for matching.

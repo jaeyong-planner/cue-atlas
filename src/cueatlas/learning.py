@@ -11,6 +11,7 @@ from .discovery import (
     digest,
     fold,
     indexed_method_fingerprint,
+    initials,
     method_fingerprint,
     method_terms,
     recipe_digest,
@@ -164,7 +165,20 @@ def select_method(
 
 
 def published_workflows(current, starts=None):
-    for key, pins in current.publication_pins.items():
+    keys = (
+        current.publication_pins
+        if starts is None
+        else sorted(
+            {
+                key
+                for cue in starts
+                for key in current.routes_by_first_cue.get(cue, ())
+                if key in current.publication_pins
+            }
+        )
+    )
+    for key in keys:
+        pins = current.publication_pins[key]
         row = current.latest[key]["card"]
         refs = row.get("references", [])
         if not refs or (starts is not None and refs[0] not in starts):
@@ -203,10 +217,10 @@ class Learning:
             return None
         tokens = trace_tokens(trace)[:position]
         longest, support = 1, 0
-        for key, event in current.latest.items():
+        for key in current.works_by_token.get(tokens[-1], ()):
             if key == trace.key:
                 continue
-            other = event.get("card", {}).get("observations", [])
+            other = current.latest[key]["card"]["observations"]
             best = 0
             for end, token in enumerate(other):
                 if token != tokens[-1]:
@@ -255,7 +269,9 @@ class Learning:
         }
 
     @staticmethod
-    def continuations(current, trace, offset=0, limit=5, required_outcome=None):
+    def continuations(
+        current, trace, offset=0, limit=5, required_outcome=None, workflow_query=None
+    ):
         """Page eligible next steps and matching workflows that need rechecking."""
         if offset < 0 or not 1 <= limit <= 50:
             raise AtlasError("use offset >= 0 and limit between 1 and 50")
@@ -286,6 +302,18 @@ class Learning:
         eligible, outdated = [], []
         live_recipes = set()
         for key, workflow, refs, pins, index in published_workflows(current, starts):
+            if (
+                workflow_query is not None
+                and workflow not in current.workflows_by_alias.get(workflow_query, ())
+            ):
+                card = current.latest[workflow]["card"]
+                names = [workflow, *card["labels"]]
+                if not any(
+                    workflow_query == fold(name)
+                    or (len(workflow_query) >= 2 and workflow_query in initials(name))
+                    for name in names
+                ):
+                    continue
             changed = {
                 ref for ref in refs if ref in pins and current.version(ref) != pins[ref]
             }
@@ -360,7 +388,7 @@ class Learning:
                 page[names].append(item)
         if required_outcome is not None and eligible:
             page["status"] = "matched"
-        elif required_outcome is None:
+        elif required_outcome is None and workflow_query is None:
             # Even one known result may contradict a new task's intent.
             outcomes = sorted(
                 {
@@ -382,6 +410,65 @@ class Learning:
                     total=0,
                 )
         return page
+
+    def handoff(self, work, required_outcome=None, workflow_query=None):
+        """Return the minimum executable reference from one verified snapshot."""
+        current = self.atlas.documents()
+        trace = get_trace(current, work)
+        page = self.continuations(
+            current,
+            trace,
+            limit=5,
+            required_outcome=required_outcome,
+            workflow_query=fold(safe(workflow_query))
+            if workflow_query is not None
+            else None,
+        )
+        if page["review_total"]:
+            return {"status": "review_required"}
+        if page.get("status") == "choose_outcome":
+            methods = []
+            options = list(page["exploratory_options"])
+            shown = {item["next_step"].get("outcome") for item in options}
+            # The sorted outcome menu and the ranked workflow page can differ.
+            for outcome in page["outcome_choices"]:
+                if outcome not in shown:
+                    match = self.continuations(
+                        current, trace, limit=1, required_outcome=outcome
+                    )
+                    options.extend(match["options"])
+            for option in options:
+                step = option["next_step"]
+                if step.get("outcome") in page["outcome_choices"]:
+                    methods.append(
+                        {
+                            "outcome": step["outcome"],
+                            "instruction": current[step["cue"]].body,
+                            "criterion": step["criterion"],
+                        }
+                    )
+            return {
+                "status": "choose_outcome",
+                "choices": page["outcome_choices"],
+                "methods": methods,
+                "total": page["outcome_total"],
+            }
+        if not page["total"]:
+            return {"status": "no_match"}
+        if page["total"] > 1:
+            return {
+                "status": "choose_workflow",
+                "total": page["total"],
+                "choices": [item["workflow_cue"] for item in page["options"]],
+            }
+        item = page["options"][0]
+        step = item["next_step"]
+        return {
+            "status": "ready",
+            "workflow": item["workflow_cue"],
+            **step,
+            "instruction": current[step["cue"]].body,
+        }
 
     def show(
         self, work, offset=0, limit=5, required_outcome=None, expected_revision=None
@@ -424,9 +511,16 @@ class Learning:
         review_unmatched=False,
         candidate_offset=0,
         review_revision=None,
+        finish_routine=False,
+        compact_response=False,
+        routine_label=None,
     ):
         """Append an observed action; an identical position may be retried."""
         summary = compact(title)
+        if routine_label is not None:
+            compact(routine_label)
+            if not finish_routine:
+                raise AtlasError("a routine label requires a verified routine boundary")
         for tag in (outcome, required_outcome):
             if tag is not None:
                 TypeAdapter(Outcome).validate_python(tag)
@@ -564,6 +658,40 @@ class Learning:
         current = self.atlas.documents()
         trace = get_trace(current, work)
         result["suggestion"] = self.suggestion(current, trace, position)
+        suggestion = result["suggestion"]
+        if (
+            finish_routine
+            and suggestion
+            and (
+                suggestion["action"] == "review_pattern"
+                or (routine_label and suggestion["action"] == "reuse_workflow")
+            )
+        ):
+            # publish() rechecks the work version, Cue pins, and same-level
+            # candidates inside the write lock. Replaying an observation is safe.
+            first = suggestion["first"]
+            name = trace.steps[position - 1].title
+            result["pattern"] = self.publish(
+                work,
+                trace.version,
+                name,
+                evidence,
+                verified_label=routine_label,
+                first=first,
+                last=position,
+            )
+        if compact_response:
+            compact_result = {
+                key: result[key]
+                for key in ("status", "cue", "pattern")
+                if key in result
+            }
+            if suggestion and suggestion["action"] != "review_pattern":
+                compact_result["suggestion"] = suggestion
+            compact_result["handoff"] = self.handoff(work)
+            return compact_result
+        if "pattern" in result:
+            current = self.atlas.documents()
         result["continuations"] = self.continuations(current, trace)
         return result
 
@@ -616,6 +744,7 @@ class Learning:
         target=None,
         expected_route=None,
         distinct=False,
+        verified_label=None,
     ):
         """Name a reusable workflow from the exact observed sequence at a milestone."""
         summary = compact(title)
@@ -689,6 +818,7 @@ class Learning:
                             key=cue,
                             summary=summary,
                             labels=aliases,
+                            verified_workflow_label=verified_label,
                             body=ordered,
                             version=1,
                         ),
@@ -749,13 +879,30 @@ class Learning:
                     changes.append((updated_route, pattern.version))
                     status = "reinforced"
                 for doc in (existing, previous):
-                    merged = list(dict.fromkeys([*doc.labels, *aliases]))
+                    # A recurring request adds one witnessed alias to the ledger.
+                    # Keep the fixed display labels and stable route compact.
+                    merged = (
+                        doc.labels
+                        if verified_label
+                        else list(dict.fromkeys([*doc.labels, *aliases]))
+                    )
+                    new_alias = (
+                        isinstance(doc, Cue)
+                        and verified_label
+                        and verified_label not in doc.labels
+                        and verified_label not in current.observed_labels.get(cue, ())
+                    )
                     body_change = isinstance(doc, Cue) and doc.body != ordered
-                    if merged != doc.labels or body_change:
+                    if merged != doc.labels or body_change or new_alias:
                         updated = type(doc)(
                             **{
                                 **doc.model_dump(),
                                 "labels": merged,
+                                **(
+                                    {"verified_workflow_label": verified_label}
+                                    if new_alias
+                                    else {}
+                                ),
                                 **({"body": ordered} if body_change else {}),
                                 "version": doc.version + 1,
                             }

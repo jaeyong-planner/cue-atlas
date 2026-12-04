@@ -79,3 +79,24 @@ On a new method fingerprint, an empty inventory creates the first method. Otherw
 Replaying learned Cue revisions indexes their retired instruction/criterion fingerprints. On a new observation, a current exact match takes priority. If only historical owners match, `review_existing` includes `reason=previous_method_revision` and puts those owners first, even when the caller suggests `distinct`. The candidate reports the current version and criterion. Confirm with the current key and review revision after checking the method; describe a materially different method with its own instruction or criterion. An identical retry of an old work position checks the version pinned at that position.
 
 Discovery ranks all distinct confirmed titles in observation order, including titles beyond the former 40-alias indexing limit. Search matches exact text, initials, prefixes and substrings using the same ranking as other labels. Results with more than 40 merged labels expose a preview of the first 40, the full `label_total`, and the `matched_label` when the matching alias is outside the preview. Duplicate observed titles count once. The canonical document label limit remains 40. Both indexes rebuild locally from committed events without migrating the ledger.
+## Cross-project handoff
+
+The optional `finish_routine` observation flag identifies a host-verified end
+of a routine. Two or more consecutive pinned steps shared with a different work
+trace can be published through the normal version gate. The ordered Cue
+versions, completion criteria and declared outcomes determine identity. A
+related workflow can require review. A work ID identifies one trace; project
+identity and behavioral evidence are host inputs.
+
+An optional `routine_label` attaches a witnessed name to the stable workflow.
+Its Cue revision stores `verified_workflow_label`; replay indexes that event's
+`observed_label` alongside earlier witnessed names. The display label list
+remains bounded. Older readers that reject unknown document fields need an
+upgrade before opening an atlas containing the new optional field.
+
+`work_handoff` reads one snapshot. A unique current match returns `ready`,
+the workflow, next step, instruction and criterion. A known goal restricts
+the result to its declared outcome. A workflow query matches confirmed names,
+keys and supported initials. A collision, stale revision or unknown workflow
+returns a choice, review request or no match. The compact menu previews five
+entries; the paginated work context exposes the full candidate set.

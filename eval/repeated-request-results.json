@@ -1,0 +1,188 @@
+{
+  "model": "gemma4:latest",
+  "seen_phrases": 12,
+  "stored_workflows": 3,
+  "exact": 12,
+  "summary": {
+    "flat": {
+      "input": 2025,
+      "output": 84,
+      "correct": 8
+    },
+    "indexed": {
+      "input": 1353,
+      "output": 84,
+      "correct": 10
+    }
+  },
+  "rows": [
+    {
+      "case": 1,
+      "cue_exact": true,
+      "indexed": {
+        "input": 118,
+        "output": 7,
+        "correct": true
+      },
+      "flat": {
+        "input": 174,
+        "output": 7,
+        "correct": false
+      }
+    },
+    {
+      "case": 2,
+      "cue_exact": true,
+      "flat": {
+        "input": 165,
+        "output": 7,
+        "correct": true
+      },
+      "indexed": {
+        "input": 109,
+        "output": 7,
+        "correct": true
+      }
+    },
+    {
+      "case": 3,
+      "cue_exact": true,
+      "indexed": {
+        "input": 111,
+        "output": 7,
+        "correct": true
+      },
+      "flat": {
+        "input": 167,
+        "output": 7,
+        "correct": true
+      }
+    },
+    {
+      "case": 4,
+      "cue_exact": true,
+      "flat": {
+        "input": 171,
+        "output": 7,
+        "correct": true
+      },
+      "indexed": {
+        "input": 115,
+        "output": 7,
+        "correct": true
+      }
+    },
+    {
+      "case": 5,
+      "cue_exact": true,
+      "indexed": {
+        "input": 111,
+        "output": 7,
+        "correct": true
+      },
+      "flat": {
+        "input": 167,
+        "output": 7,
+        "correct": false
+      }
+    },
+    {
+      "case": 6,
+      "cue_exact": true,
+      "flat": {
+        "input": 171,
+        "output": 7,
+        "correct": true
+      },
+      "indexed": {
+        "input": 115,
+        "output": 7,
+        "correct": true
+      }
+    },
+    {
+      "case": 7,
+      "cue_exact": true,
+      "indexed": {
+        "input": 111,
+        "output": 7,
+        "correct": true
+      },
+      "flat": {
+        "input": 167,
+        "output": 7,
+        "correct": true
+      }
+    },
+    {
+      "case": 8,
+      "cue_exact": true,
+      "flat": {
+        "input": 173,
+        "output": 7,
+        "correct": true
+      },
+      "indexed": {
+        "input": 117,
+        "output": 7,
+        "correct": true
+      }
+    },
+    {
+      "case": 9,
+      "cue_exact": true,
+      "indexed": {
+        "input": 112,
+        "output": 7,
+        "correct": false
+      },
+      "flat": {
+        "input": 168,
+        "output": 7,
+        "correct": true
+      }
+    },
+    {
+      "case": 10,
+      "cue_exact": true,
+      "flat": {
+        "input": 168,
+        "output": 7,
+        "correct": false
+      },
+      "indexed": {
+        "input": 112,
+        "output": 7,
+        "correct": true
+      }
+    },
+    {
+      "case": 11,
+      "cue_exact": true,
+      "indexed": {
+        "input": 110,
+        "output": 7,
+        "correct": true
+      },
+      "flat": {
+        "input": 166,
+        "output": 7,
+        "correct": true
+      }
+    },
+    {
+      "case": 12,
+      "cue_exact": true,
+      "flat": {
+        "input": 168,
+        "output": 7,
+        "correct": false
+      },
+      "indexed": {
+        "input": 112,
+        "output": 7,
+        "correct": false
+      }
+    }
+  ]
+}

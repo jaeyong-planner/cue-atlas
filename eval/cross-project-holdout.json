@@ -1,0 +1,350 @@
+{
+  "model": "gemma4:latest",
+  "holdout": true,
+  "projects_trained": 2,
+  "projects_held_out": 3,
+  "patterns_created": 3,
+  "rows": [
+    {
+      "project": "helpdesk",
+      "case": 1,
+      "cue_exact": true,
+      "indexed": {
+        "input": 126,
+        "output": 7,
+        "correct": true
+      },
+      "flat": {
+        "input": 183,
+        "output": 7,
+        "correct": false
+      },
+      "free_flat": {
+        "input": 173,
+        "output": 7,
+        "correct": false
+      },
+      "free_indexed": {
+        "input": 245,
+        "output": 17,
+        "cue_exact": true,
+        "correct": true
+      }
+    },
+    {
+      "project": "returns",
+      "case": 2,
+      "cue_exact": true,
+      "flat": {
+        "input": 173,
+        "output": 7,
+        "correct": true
+      },
+      "indexed": {
+        "input": 116,
+        "output": 7,
+        "correct": true
+      },
+      "free_flat": {
+        "input": 163,
+        "output": 7,
+        "correct": true
+      },
+      "free_indexed": {
+        "input": 226,
+        "output": 17,
+        "cue_exact": true,
+        "correct": true
+      }
+    },
+    {
+      "project": "appointments",
+      "case": 3,
+      "cue_exact": true,
+      "indexed": {
+        "input": 117,
+        "output": 7,
+        "correct": false
+      },
+      "flat": {
+        "input": 174,
+        "output": 7,
+        "correct": false
+      },
+      "free_flat": {
+        "input": 165,
+        "output": 7,
+        "correct": false
+      },
+      "free_indexed": {
+        "input": 230,
+        "output": 16,
+        "cue_exact": true,
+        "correct": false
+      }
+    },
+    {
+      "project": "helpdesk",
+      "case": 4,
+      "cue_exact": true,
+      "flat": {
+        "input": 179,
+        "output": 7,
+        "correct": true
+      },
+      "indexed": {
+        "input": 122,
+        "output": 7,
+        "correct": true
+      },
+      "free_flat": {
+        "input": 170,
+        "output": 7,
+        "correct": true
+      },
+      "free_indexed": {
+        "input": 239,
+        "output": 16,
+        "cue_exact": true,
+        "correct": true
+      }
+    },
+    {
+      "project": "returns",
+      "case": 5,
+      "cue_exact": true,
+      "indexed": {
+        "input": 118,
+        "output": 7,
+        "correct": true
+      },
+      "flat": {
+        "input": 175,
+        "output": 7,
+        "correct": true
+      },
+      "free_flat": {
+        "input": 165,
+        "output": 7,
+        "correct": false
+      },
+      "free_indexed": {
+        "input": 230,
+        "output": 17,
+        "cue_exact": true,
+        "correct": true
+      }
+    },
+    {
+      "project": "appointments",
+      "case": 6,
+      "cue_exact": true,
+      "flat": {
+        "input": 179,
+        "output": 7,
+        "correct": true
+      },
+      "indexed": {
+        "input": 122,
+        "output": 7,
+        "correct": true
+      },
+      "free_flat": {
+        "input": 169,
+        "output": 7,
+        "correct": true
+      },
+      "free_indexed": {
+        "input": 238,
+        "output": 16,
+        "cue_exact": true,
+        "correct": true
+      }
+    },
+    {
+      "project": "helpdesk",
+      "case": 7,
+      "cue_exact": true,
+      "indexed": {
+        "input": 119,
+        "output": 7,
+        "correct": true
+      },
+      "flat": {
+        "input": 176,
+        "output": 7,
+        "correct": true
+      },
+      "free_flat": {
+        "input": 166,
+        "output": 7,
+        "correct": true
+      },
+      "free_indexed": {
+        "input": 231,
+        "output": 16,
+        "cue_exact": true,
+        "correct": true
+      }
+    },
+    {
+      "project": "returns",
+      "case": 8,
+      "cue_exact": true,
+      "flat": {
+        "input": 180,
+        "output": 7,
+        "correct": false
+      },
+      "indexed": {
+        "input": 123,
+        "output": 7,
+        "correct": false
+      },
+      "free_flat": {
+        "input": 171,
+        "output": 7,
+        "correct": false
+      },
+      "free_indexed": {
+        "input": 242,
+        "output": 16,
+        "cue_exact": true,
+        "correct": false
+      }
+    },
+    {
+      "project": "appointments",
+      "case": 9,
+      "cue_exact": true,
+      "indexed": {
+        "input": 119,
+        "output": 7,
+        "correct": true
+      },
+      "flat": {
+        "input": 176,
+        "output": 7,
+        "correct": true
+      },
+      "free_flat": {
+        "input": 166,
+        "output": 7,
+        "correct": true
+      },
+      "free_indexed": {
+        "input": 232,
+        "output": 16,
+        "cue_exact": false,
+        "correct": false
+      }
+    },
+    {
+      "project": "helpdesk",
+      "case": 10,
+      "cue_exact": true,
+      "flat": {
+        "input": 176,
+        "output": 7,
+        "correct": false
+      },
+      "indexed": {
+        "input": 119,
+        "output": 7,
+        "correct": false
+      },
+      "free_flat": {
+        "input": 167,
+        "output": 7,
+        "correct": false
+      },
+      "free_indexed": {
+        "input": 233,
+        "output": 16,
+        "cue_exact": false,
+        "correct": false
+      }
+    },
+    {
+      "project": "returns",
+      "case": 11,
+      "cue_exact": true,
+      "indexed": {
+        "input": 117,
+        "output": 7,
+        "correct": true
+      },
+      "flat": {
+        "input": 174,
+        "output": 7,
+        "correct": true
+      },
+      "free_flat": {
+        "input": 164,
+        "output": 7,
+        "correct": true
+      },
+      "free_indexed": {
+        "input": 228,
+        "output": 17,
+        "cue_exact": true,
+        "correct": true
+      }
+    },
+    {
+      "project": "appointments",
+      "case": 12,
+      "cue_exact": true,
+      "flat": {
+        "input": 176,
+        "output": 7,
+        "correct": true
+      },
+      "indexed": {
+        "input": 119,
+        "output": 7,
+        "correct": true
+      },
+      "free_flat": {
+        "input": 166,
+        "output": 7,
+        "correct": false
+      },
+      "free_indexed": {
+        "input": 232,
+        "output": 17,
+        "cue_exact": true,
+        "correct": true
+      }
+    }
+  ],
+  "summary": {
+    "flat": {
+      "input": 2121,
+      "output": 84,
+      "correct": 8,
+      "total": 2205
+    },
+    "indexed": {
+      "input": 1437,
+      "output": 84,
+      "correct": 9,
+      "total": 1521
+    },
+    "free_flat": {
+      "input": 2005,
+      "output": 84,
+      "correct": 6,
+      "total": 2089
+    },
+    "free_indexed": {
+      "input": 2806,
+      "output": 197,
+      "correct": 8,
+      "total": 3003
+    }
+  },
+  "structured_exact": 12,
+  "free_exact": 10,
+  "median_indexed_tokens": 126.0
+}

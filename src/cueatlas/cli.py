@@ -38,6 +38,13 @@ def parser():
     publish.add_argument("--target")
     publish.add_argument("--expected-route", type=int)
     show_work = work.add_parser("show")
+    handoff = work.add_parser("handoff")
+    handoff.add_argument("work")
+    handoff.add_argument("--required-outcome")
+    handoff.add_argument("--workflow-query")
+    observe.add_argument("--routine-label")
+    observe.add_argument("--finish-routine", action="store_true")
+    observe.add_argument("--compact-response", action="store_true")
     for command in (show_work, observe):
         command.add_argument(
             "--required-outcome",
@@ -162,6 +169,10 @@ def execute(args):
         return {"initialized": True}
     if args.command == "work":
         learning = Learning(atlas)
+        if args.action == "handoff":
+            return learning.handoff(
+                args.work, args.required_outcome, args.workflow_query
+            )
         if args.action == "reinforce":
             return learning.reinforce(
                 args.cue, args.expected, args.instruction, args.evidence, args.criterion
@@ -201,6 +212,9 @@ def execute(args):
             review_unmatched=args.review_unmatched,
             candidate_offset=args.candidate_offset,
             review_revision=args.review_revision,
+            finish_routine=args.finish_routine,
+            compact_response=args.compact_response,
+            routine_label=args.routine_label,
         )
     if args.command == "lint":
         return {"documents": len(atlas.snapshot(history=True)), "valid": True}

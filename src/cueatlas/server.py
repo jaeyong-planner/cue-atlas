@@ -34,6 +34,15 @@ def create_server(
         return learning.show(work, offset, limit, required_outcome, expected_revision)
 
     @server.tool()
+    def work_handoff(
+        work: str,
+        required_outcome: str | None = None,
+        workflow_query: str | None = None,
+    ) -> dict[str, Any]:
+        """Read just the next method, its Cue and criterion, or an explicit decision state."""
+        return learning.handoff(work, required_outcome, workflow_query)
+
+    @server.tool()
     def observe_step(
         work: str,
         position: int,
@@ -48,8 +57,13 @@ def create_server(
         review_unmatched: bool = False,
         candidate_offset: int = 0,
         review_revision: int | None = None,
+        finish_routine: bool = False,
+        compact_response: bool = False,
+        routine_label: str | None = None,
     ) -> dict[str, Any]:
         """After doing a novel step, extract a reusable instruction and success criterion.
+        Set finish_routine at a verified boundary to store an exact recurring segment
+        automatically. compact_response returns the handoff without the trace.
         Supply an existing Cue key instead of an instruction when appropriate. Record only
         a short observation. Declare outcome on the observed step and required_outcome for the next step.
         Unmatched methods return candidates in every language. Use review_unmatched to include additional candidates even with lexical matches; pass the review_revision to page or confirm. For review_existing, reuse a candidate or refine it with reinforce_cue. Set distinct only for a different method.
@@ -70,6 +84,9 @@ def create_server(
             review_unmatched=review_unmatched,
             candidate_offset=candidate_offset,
             review_revision=review_revision,
+            finish_routine=finish_routine,
+            compact_response=compact_response,
+            routine_label=routine_label,
         )
 
     @server.tool()

@@ -157,6 +157,15 @@ class Document(Model):
 
 class Cue(Document):
     learned_criterion: str | None = None
+    verified_workflow_label: str | None = None
+
+    @model_validator(mode="after")
+    def check_workflow_label(self):
+        if self.verified_workflow_label is not None:
+            if not re.fullmatch(r"WF-[A-F0-9]{32}", self.key):
+                raise ValueError("a verified workflow label requires a workflow Cue")
+            self.check_labels([self.verified_workflow_label])
+        return self
 
     @field_validator("learned_criterion")
     @classmethod
