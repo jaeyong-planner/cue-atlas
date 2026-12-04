@@ -3,7 +3,6 @@
 
 import argparse
 import json
-from itertools import pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -15,10 +14,12 @@ from resumed_effects import (
     measured_handoff,
     record_prefix,
 )
+from task_evidence import actual_tasks, expected_tasks
 
 
 def measure(fixtures, port, model, embedding_model=None, shared=False):
-    cases = json.loads(fixtures.read_text(encoding="utf8"))["cases"]
+    dataset = json.loads(fixtures.read_text(encoding="utf8"))
+    cases = dataset["cases"]
     rows = []
     with TemporaryDirectory() as directory:
         atlas = Atlas(Path(directory))
@@ -40,15 +41,9 @@ def measure(fixtures, port, model, embedding_model=None, shared=False):
                 ranked=bool(embedding_model),
             )
             assert revision == atlas.documents().revision
-            tasks = card.get("tasks", [card])
-            predicted = [
-                names.get((task.get("workflow"), task.get("cue"))) for task in tasks
-            ]
-            if "tasks" in card:
-                spans = [span for task in tasks for span in task["source_spans"]]
-                assert spans[0][0] == 0 and spans[-1][1] == len(request)
-                assert all(0 <= a < b <= len(request) for a, b in spans)
-                assert all(a[1] == b[0] for a, b in pairwise(spans))
+            tasks = actual_tasks(card, request, names)
+            predicted = [t["selected"] for t in tasks]
+            boundaries = dataset.get("task_boundaries")
             expected_status = (
                 "no_match"
                 if None in expected
@@ -56,17 +51,22 @@ def measure(fixtures, port, model, embedding_model=None, shared=False):
                 if len(expected) == 1
                 else "split_required"
             )
-            states = [t["status"] for t in tasks]
             exact = (
-                predicted == expected
-                and card["status"] == expected_status
-                and states == ["ready" if goal else "no_match" for goal in expected]
+                card["status"] == expected_status
+                and predicted == expected
+                and [t["status"] for t in tasks]
+                == ["ready" if op else "no_match" for op in expected]
             )
+            if boundaries is not None:
+                exact = exact and tasks == expected_tasks(
+                    request, expected, boundaries.get(str(i), [])
+                )
             rows.append(
                 {
                     "case": i,
                     "expected": expected,
                     "actual": predicted,
+                    "tasks": tasks,
                     "status": card["status"],
                     "exact": exact,
                     **card["usage"],
@@ -75,6 +75,7 @@ def measure(fixtures, port, model, embedding_model=None, shared=False):
     return {
         "fixture": fixtures.name,
         "model": model,
+        "embedding_model": embedding_model,
         "exact": sum(r["exact"] for r in rows),
         "total": len(rows),
         "rows": rows,

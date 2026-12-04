@@ -15,6 +15,10 @@ TOP_K = 3
 MIN_SCORE = 0.30
 JUDGE_WEIGHT = 0.10
 MIN_MARGIN = 0.02
+REMAINDER = re.compile(
+    r"\b(?:the rest|the remaining ones|el resto|le reste|o resto|den rest|die übrigen)\b|나머지",
+    re.IGNORECASE,
+)
 
 
 def local_json(port, path, payload=None):
@@ -102,10 +106,7 @@ def retrieve(port, model, clauses, documents, supported):
         # References such as "the rest" borrow the preceding phrase’s subject.
         # Other clauses keep their own query vector, including additional duties.
         fragment = clauses[position].casefold()
-        if position and re.search(
-            r"\b(?:the rest|the remaining ones|el resto|le reste|o resto|den rest)\b|나머지",
-            fragment,
-        ):
+        if position and REMAINDER.search(fragment):
             previous = queries[position - 1]
             combined = [
                 0.75 * a + 0.25 * b for a, b in zip(query, previous, strict=True)
@@ -116,17 +117,10 @@ def retrieve(port, model, clauses, documents, supported):
         shortlist = []
         # A counterexample is a veto candidate; it never displaces an executable Cue.
         for executable, k in ((True, TOP_K), (False, 2)):
-            initial = sorted(
-                (
-                    (label, cosine(query, action))
-                    for label, (action, _) in documents.items()
-                    if (label in supported) == executable
-                ),
-                key=lambda x: (-x[1], x[0]),
-            )[: 2 * k]
             ranked = [
-                (label, 0.65 * similarity + 0.35 * cosine(query, documents[label][1]))
-                for label, similarity in initial
+                (label, 0.65 * cosine(query, action) + 0.35 * cosine(query, criterion))
+                for label, (action, criterion) in documents.items()
+                if (label in supported) == executable
             ]
             ranked.sort(key=lambda x: (-x[1], x[0]))
             shortlist.extend(ranked[:k])

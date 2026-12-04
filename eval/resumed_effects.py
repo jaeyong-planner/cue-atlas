@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 
 from next_effects import checked_effect
+from task_evidence import actual_tasks, handoff_gold
 from unseen_handoff import METHODS, START, receipt
 
 from cueatlas.atlas import Atlas
@@ -106,7 +107,8 @@ def measured_handoff(learn, work, request, decide, ranked):
 
 
 def measure(fixtures, model, port, protected, embedding_model=None, shared=False):
-    cases = json.loads(fixtures.read_text(encoding="utf8"))["cases"]
+    dataset = json.loads(fixtures.read_text(encoding="utf8"))
+    cases = dataset["cases"]
     rows = []
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
@@ -115,6 +117,7 @@ def measure(fixtures, model, port, protected, embedding_model=None, shared=False
         learn = Learning(atlas)
         known = catalog(learn, protected, shared)
         accepted = {wf: goal for goal, (wf, _) in known.items()}
+        names = {pair: goal for goal, pair in known.items()}
         for n, (project, family, request, expected) in enumerate(cases, 1):
             work = f"{project}-{n}"
             depth = record_prefix(learn, work, family, shared)
@@ -132,11 +135,14 @@ def measure(fixtures, model, port, protected, embedding_model=None, shared=False
                 reader, work, request, decide, bool(embedding_model)
             )
             assert reader.atlas.documents().revision == rev
+            tasks = actual_tasks(card, request, names)
             exact = (
                 (card.get("workflow"), card.get("cue")) == known[expected]
                 if expected
                 else card["status"] == "no_match"
             )
+            if "task_boundaries" in dataset:
+                exact = exact and tasks == handoff_gold(dataset, n, request, expected)
             rows.append(
                 {
                     "case": n,
@@ -146,6 +152,7 @@ def measure(fixtures, model, port, protected, embedding_model=None, shared=False
                     "selected": accepted.get(card.get("workflow")),
                     "status": card["status"],
                     "exact": exact,
+                    "tasks": tasks,
                     **card["usage"],
                     **({"retrieval": card["retrieval"]} if "retrieval" in card else {}),
                 }
@@ -153,6 +160,7 @@ def measure(fixtures, model, port, protected, embedding_model=None, shared=False
     return {
         "fixture": fixtures.name,
         "model": model,
+        "embedding_model": embedding_model,
         "checked_effects": protected,
         "rows": rows,
         "eligible_exact": sum(r["exact"] for r in rows if r["expected"]),

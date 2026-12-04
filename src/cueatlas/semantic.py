@@ -6,8 +6,12 @@ import json
 from collections import Counter
 
 from .model import safe, units
-from .retrieval import TOP_K, decision_gate, retrieve
-from .task_plan import group_parts, parts
+from .retrieval import JUDGE_WEIGHT, REMAINDER, TOP_K, decision_gate, retrieve
+from .task_plan import ADDITIVE, group_parts, parts
+
+SINGLE_INSTRUCTION = (
+    "Name the requested operation. ? for a different, partial or undecided rule."
+)
 
 
 class SemanticResponseError(ValueError):
@@ -33,6 +37,106 @@ def grouped_workflows(identifiers, methods, effects=None):
         {"shared_steps": prefix, "final_steps": finals}
         for prefix, finals in groups.items()
     ]
+
+
+def _chat(model, port, prompt, content, schema, max_output):
+    body = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": prompt},
+            {"role": "user", "content": content},
+        ],
+        "format": schema,
+        "stream": False,
+        "think": False,
+        "options": {
+            "temperature": 0,
+            "seed": 17,
+            "num_ctx": 8192,
+            "num_predict": max_output,
+        },
+    }
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=180)
+    try:
+        conn.request(
+            "POST",
+            "/api/chat",
+            json.dumps(body).encode(),
+            {"Content-Type": "application/json"},
+        )
+        with conn.getresponse() as response:
+            if response.status != 200:
+                raise ValueError(
+                    f"local semantic matcher returned HTTP {response.status}"
+                )
+            result = json.load(response)
+    finally:
+        conn.close()
+    try:
+        usage = {"input": result["prompt_eval_count"], "output": result["eval_count"]}
+    except (KeyError, TypeError) as exc:
+        raise ValueError("missing local semantic token usage") from exc
+    if any(type(count) is not int or count < 0 for count in usage.values()):
+        raise ValueError("invalid local semantic token usage")
+    return result, usage
+
+
+def _decision(usage, model, port, prompt, content, schema, max_output):
+    result, spent = _chat(model, port, prompt, content, schema, max_output)
+    usage["input"] += spent["input"]
+    usage["output"] += spent["output"]
+    if "llm_input" in usage:
+        usage["llm_input"] += spent["input"]
+    try:
+        return json.loads(result["message"]["content"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise SemanticResponseError("invalid local semantic response", usage) from exc
+
+
+def _verify(model, port, usage, rule, fields):
+    content = json.dumps(fields, ensure_ascii=False, separators=(",", ":"))
+    if units(content) + units(rule) > 7500:
+        return False
+    answer = _decision(usage, model, port, rule, content, {"type": "boolean"}, 8)
+    if type(answer) is not bool:
+        raise SemanticResponseError("invalid contract check", usage)
+    return answer
+
+
+def _same_task(model, port, usage, method, previous, fragment):
+    if previous.strip() == fragment.strip():
+        return True
+    return _verify(
+        model,
+        port,
+        usage,
+        "Would performing this operation alone on the original target also fulfill the "
+        "last phrase? Conditions and exclusions can be covered. New outputs, recipients, "
+        "actions or targets require separate work. Answer false when uncertain.",
+        {
+            "operation": method["instruction"],
+            "criterion": method["criterion"],
+            "previous": previous.strip(),
+            "last_phrase": fragment.strip(),
+        },
+    )
+
+
+def _partition_covers(groups, choices, count):
+    cursor = 0
+    if not isinstance(groups, list):
+        return False
+    for group in groups:
+        if (
+            not isinstance(group, dict)
+            or set(group) != {"end", "op"}
+            or type(group["end"]) is not int
+            or not cursor < group["end"] <= count
+            or group["op"] not in choices
+        ):
+            return False
+        cursor = group["end"]
+    return cursor == count
 
 
 def choose_local(
@@ -75,7 +179,7 @@ def choose_local(
     rankings = None
     vector_usage = {}
     digest = None
-    if embedding_model and not full and len(methods) > TOP_K:
+    if embedding_model and not full and (len(methods) > TOP_K or count > 1):
         documents = {
             label: (
                 effects.get(key) or methods[key]["instruction"],
@@ -100,7 +204,18 @@ def choose_local(
             identifiers.keys(),
         )
         allowed_labels = {label for ranking in rankings for label, _ in ranking}
-        alternatives = [label for label in alternatives if label in allowed_labels]
+        if (
+            count > 1
+            and len(methods) <= 2 * TOP_K
+            and sum(
+                units(documents[label][0]) + units(documents[label][1])
+                for label in identifiers
+            )
+            <= 1500
+        ):
+            allowed_labels.update(identifiers)
+        if len(methods) > TOP_K:
+            alternatives = [label for label in alternatives if label in allowed_labels]
     displayed = {
         k: v for k, v in identifiers.items() if rankings is None or k in allowed_labels
     }
@@ -145,9 +260,7 @@ def choose_local(
         "?",
     ]
     if count == 1:
-        lines.append(
-            "Name the requested operation. ? for a different, partial or undecided rule."
-        )
+        lines.append(SINGLE_INSTRUCTION)
         content = request
         schema = {"type": "string", "enum": choices}
     else:
@@ -174,69 +287,44 @@ def choose_local(
     prompt = "\n".join(" ".join(line.splitlines()) for line in lines)
     if units(prompt) + units(content) > 7500:
         raise ValueError("semantic candidate menu exceeds the local context budget")
-    body = {
-        "model": model,
-        "messages": [
-            {"role": "system", "content": prompt},
-            {"role": "user", "content": content},
-        ],
-        "format": schema,
-        "stream": False,
-        "think": False,
-        "options": {
-            "temperature": 0,
-            "seed": 17,
-            "num_ctx": 8192,
-            "num_predict": max(48, min(2048, 24 * count + 24)),
-        },
-    }
-    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=180)
-    try:
-        conn.request(
-            "POST",
-            "/api/chat",
-            json.dumps(body).encode(),
-            {"Content-Type": "application/json"},
-        )
-        with conn.getresponse() as response:
-            if response.status != 200:
-                raise ValueError(
-                    f"local semantic matcher returned HTTP {response.status}"
-                )
-            result = json.load(response)
-    finally:
-        conn.close()
-    try:
-        usage = {"input": result["prompt_eval_count"], "output": result["eval_count"]}
-    except (KeyError, TypeError) as exc:
-        raise ValueError("missing local semantic token usage") from exc
-    if any(type(count) is not int or count < 0 for count in usage.values()):
-        raise ValueError("invalid local semantic token usage")
+    usage = {"input": sum(vector_usage.values()), "output": 0}
     if vector_usage:
-        usage["llm_input"] = usage["input"]
-        usage.update(vector_usage)
-        usage["input"] += sum(vector_usage.values())
-    try:
-        answer = json.loads(result["message"]["content"])
-    except (KeyError, TypeError, ValueError) as exc:
-        raise SemanticResponseError("invalid local semantic response", usage) from exc
+        usage.update(llm_input=0, **vector_usage)
+    answer = _decision(
+        usage, model, port, prompt, content, schema, max(48, min(2048, 24 * count + 24))
+    )
     groups = [{"end": 1, "op": answer}] if count == 1 else answer
-    cursor = 0
-    if not isinstance(groups, list) or not groups:
-        raise SemanticResponseError("invalid local semantic decision", usage)
-    for group in groups:
-        if (
-            not isinstance(group, dict)
-            or set(group) != {"end", "op"}
-            or type(group["end"]) is not int
-            or not cursor < group["end"] <= count
-            or not isinstance(group["op"], str)
-            or group["op"] not in choices
-        ):
+    if not _partition_covers(groups, choices, count):
+        if rankings is None or count == 1:
             raise SemanticResponseError("invalid local semantic decision", usage)
-        cursor = group["end"]
-    if cursor != count:
-        raise SemanticResponseError("incomplete local semantic task partition", usage)
+        # Recover once using one independent label per original phrase. Never
+        # infer the missing tail from a partial or overlapping partition.
+        repair_prompt = "\n".join(
+            lines[:-1] + ["Label every line independently. ? for unsupported."]
+        )
+        operations = _decision(
+            usage,
+            model,
+            port,
+            repair_prompt,
+            content,
+            {
+                "type": "array",
+                "minItems": count,
+                "maxItems": count,
+                "items": {"type": "string", "enum": choices},
+            },
+            max(48, min(2048, 12 * count)),
+        )
+        if (
+            not isinstance(operations, list)
+            or len(operations) != count
+            or any(op not in choices for op in operations)
+        ):
+            raise SemanticResponseError(
+                "incomplete local semantic task partition", usage
+            )
+        groups = [{"end": i, "op": op} for i, op in enumerate(operations, 1)]
     collisions = {
         sig
         for sig in signatures.values()
@@ -254,40 +342,190 @@ def choose_local(
     }
     selections = []
     evidence = []
+    group_index = 0
     start = 0
-    for group in groups:
-        label = group["op"]
-        end = group["end"]
+    label = groups[0]["op"]
+    for pos, span in enumerate(spans):
+        new_group = pos == 0 or pos == groups[group_index]["end"]
+        if new_group and pos:
+            group_index += 1
+            label = groups[group_index]["op"]
+        fragment = request[span.start : span.end].strip()
+        additive = (
+            pos > 0 and rankings is not None and ADDITIVE.match(fragment) is not None
+        )
+        if additive and not new_group:
+            # Resolve an explicitly added duty without letting the preceding task
+            # supply either its meaning or its Cue. Reuse this phrase's ranking.
+            menu = {name for name, _ in rankings[pos]}
+            executable = [name for name in displayed if name in menu]
+            contrasts = sorted(menu - identifiers.keys())
+            options = [*executable, *contrasts, "?"]
+            prompt_lines = [f"{name}. {signatures[name][1]}" for name in executable]
+            if contrasts:
+                prompt_lines.append(", ".join(contrasts))
+            prompt_lines.append(SINGLE_INSTRUCTION)
+            local_prompt = "\n".join(prompt_lines)
+            label = "?"
+            if units(local_prompt) + units(fragment) <= 7500:
+                label = _decision(
+                    usage,
+                    model,
+                    port,
+                    local_prompt,
+                    fragment,
+                    {"type": "string", "enum": options},
+                    48,
+                )
+                if label not in options:
+                    raise SemanticResponseError(
+                        "invalid independent phrase decision", usage
+                    )
+            new_group = True
         key = (
-            identifiers[label]
+            identifiers.get(label)
             if label in displayed and signatures[label] not in collisions
             else None
         )
-        for pos in range(start, end):
-            passed = key is not None
-            if rankings is not None:
-                ranked = rankings[pos]
-                reason, margin = decision_gate(label, ranked, supported=key is not None)
-                passed = reason == "accepted"
-                evidence.append(
-                    {
-                        "span": [spans[pos].start, spans[pos].end],
-                        "candidates": [
-                            {
-                                "operation": name,
-                                "executable": name in identifiers,
-                                "score": round(score, 4),
-                            }
-                            for name, score in ranked
-                        ],
-                        "decision": label,
-                        "accepted": passed,
-                        "reason": reason,
-                        "margin": round(margin, 4) if margin is not None else None,
-                    }
+        continuation = not new_group
+        preceding_key = selections[-1][0] if pos else None
+        same = None
+        if (
+            new_group
+            and preceding_key is not None
+            and rankings is not None
+            and (
+                key == preceding_key
+                or (
+                    not additive
+                    and rankings[pos]
+                    and identifiers.get(rankings[pos][0][0]) == preceding_key
                 )
-            selections.append((key if passed else None, pos > start))
-        start = end
+            )
+        ):
+            same = _same_task(
+                model,
+                port,
+                usage,
+                methods[preceding_key],
+                request[spans[start].start : span.start],
+                request[span.start : span.end],
+            )
+            continuation = same
+            if continuation:
+                label = evidence[-1]["decision"]
+                key = preceding_key
+        if not continuation:
+            start = pos
+        passed = key is not None
+        if rankings is not None:
+            ranked = rankings[pos]
+            reason, margin = decision_gate(label, ranked, supported=passed)
+            if passed and reason == "accepted" and ranked[0][0] not in identifiers:
+                reason = "leading_counterexample"
+            trace = {
+                "span": [span.start, span.end],
+                "candidates": [
+                    {
+                        "operation": name,
+                        "executable": name in identifiers,
+                        "score": round(score, 4),
+                    }
+                    for name, score in ranked
+                ],
+                "decision": label,
+                "continuation": continuation,
+                "phrase_reason": reason,
+                "retrieval_margin": round(margin - JUDGE_WEIGHT, 4)
+                if margin is not None
+                else None,
+                "judge_weight": JUDGE_WEIGHT,
+                "margin": round(margin, 4) if margin is not None else None,
+            }
+            if continuation and key is not None:
+                if selections[-1][0] != key:
+                    reason = "unverified_preceding_task"
+                elif (
+                    request[span.start : span.end].strip()
+                    == request[spans[pos - 1].start : spans[pos - 1].end].strip()
+                ):
+                    reason = "accepted_in_context"
+                elif (
+                    reason != "accepted"
+                    and ranked
+                    and (
+                        ranked[0][0] in identifiers
+                        or REMAINDER.search(request[span.start : span.end])
+                    )
+                ):
+                    # Score the entire proposed task only after the model explicitly
+                    # linked this phrase. The joint vector alone cannot authorize it.
+                    joined = request[spans[start].start : span.end].strip()
+                    joint, extra, joint_digest = retrieve(
+                        port, embedding_model, [joined], documents, identifiers.keys()
+                    )
+                    for field, tokens in extra.items():
+                        usage[field] += tokens
+                        usage["input"] += tokens
+                    if joint_digest != digest:
+                        raise SemanticResponseError(
+                            "embedding model changed during decision", usage
+                        )
+                    joint_reason, joint_margin = decision_gate(
+                        label, joint[0], supported=True
+                    )
+                    trace["joint_reason"] = joint_reason
+                    trace["joint_margin"] = (
+                        round(joint_margin, 4) if joint_margin is not None else None
+                    )
+                    if joint_reason == "accepted":
+                        reason = "accepted_in_context"
+                if reason in {"accepted", "accepted_in_context"}:
+                    if same is None:
+                        same = _same_task(
+                            model,
+                            port,
+                            usage,
+                            methods[key],
+                            request[spans[start].start : span.start],
+                            request[span.start : span.end],
+                        )
+                    trace["same_task"] = same
+                    if not same:
+                        reason = "separate_obligation"
+                        continuation = False
+                        start = pos
+            if (
+                key is not None
+                and not continuation
+                and reason != "accepted"
+                and (
+                    reason != "separate_obligation"
+                    or (trace["phrase_reason"] == "accepted")
+                )
+            ):
+                verified = _verify(
+                    model,
+                    port,
+                    usage,
+                    "Does this phrase request exactly this operation, with its selection "
+                    "rule and no extra deliverable? Uncertain, partial or incompatible means false.",
+                    {
+                        "phrase": request[span.start : span.end].strip(),
+                        "operation": methods[key]["instruction"],
+                        "criterion": methods[key]["criterion"],
+                    },
+                )
+                trace["contract_confirmed"] = verified
+                if verified:
+                    reason = "confirmed_by_contract"
+            passed = reason in {
+                "accepted",
+                "accepted_in_context",
+                "confirmed_by_contract",
+            }
+            evidence.append({**trace, "accepted": passed, "reason": reason})
+        selections.append((key if passed else None, continuation))
     if rankings is not None:
         return group_parts(
             request,

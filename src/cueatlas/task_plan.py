@@ -6,10 +6,13 @@ from dataclasses import dataclass
 
 # Split at evidence boundaries, leaving all punctuation and connectors in the source.
 # A phrase is only a candidate boundary: it may refine the preceding task.
+CONNECTOR_WORD = (
+    r"and|then|also|ensuite|puis|et|und|danach|luego|después(?!\s+de)|y|"
+    r"depois(?!\s+d[aeo]s?\b)|그리고|그다음|이어서"
+)
 BOUNDARY = re.compile(
     r"(?<=[。！？；;])(?=\S)|(?<=[。！？；;.!?])\s+|\n+"
-    r"|\s+(?=(?:and(?:\s+then)?|then|also|ensuite|puis|et|und|danach|"
-    r"luego|después(?!\s+de)|y|depois(?!\s+d[aeo]s?\b)|그리고|그다음|이어서)\b)"
+    rf"|\s+(?=(?:{CONNECTOR_WORD})\b)"
     r"|(?:(?<=하고)|(?<=오고)|(?<=리고)|(?<=찾고)|(?<=넣고)|(?<=한 뒤)|(?<=한 후))\s+",
     re.IGNORECASE,
 )
@@ -29,7 +32,16 @@ class TaskPlan:
 
 
 QUOTED = re.compile(r'`[^`]*`|"[^"]*"|“[^”]*”|「[^」]*」|『[^』]*』')
-CONNECTOR = re.compile(r"(?:and|et|und|y|그리고)", re.IGNORECASE)
+CONNECTOR = re.compile(
+    rf"(?:{CONNECTOR_WORD})(?:\s+(?:{CONNECTOR_WORD}))*", re.IGNORECASE
+)
+
+
+ADDITIVE = re.compile(
+    r"^(?:(?:and|then|and then|et|puis|y|und|그리고)\s+)?"
+    r"(?:also|additionally|in addition|en plus|également|además|zusätzlich|auch|또한|추가로)\b",
+    re.IGNORECASE,
+)
 
 
 def parts(text):
@@ -43,9 +55,13 @@ def parts(text):
         left = masked[starts[-1] : end].strip()
         if end >= last or not left or CONNECTOR.fullmatch(left):
             continue
-        if re.search(r"\b(?:between|entre|zwischen)\b", left, re.IGNORECASE) and re.match(
-            r"(?:and|et|und|y)\b", masked[end:], re.IGNORECASE
+        if re.match(r"(?:if|when)\b", left, re.IGNORECASE) and re.match(
+            r"then\b", masked[end:], re.IGNORECASE
         ):
+            continue
+        if re.search(
+            r"\b(?:between|entre|zwischen)\b", left, re.IGNORECASE
+        ) and re.match(r"(?:and|et|und|y)\b", masked[end:], re.IGNORECASE):
             continue
         if re.search(r"\b(?:e\.g|i\.e|Dr|Mr|Ms)\.$", left, re.IGNORECASE):
             continue

@@ -1,5 +1,6 @@
 {
  "protocol":"Independent evaluation of read-only task plans in the resumed queue or batch catalog. Each ordered row expects one task per distinct deliverable, a null for an unresolved task, and a single ready card only for a fully covered single task. All sources must remain represented. Freeze before implementation.",
+ "task_boundaries":{"1":["Email the acceptance"],"2":["담당자에게"],"6":["From list B"],"7":["Then choose"],"9":["Record a note"],"10":["Ensuite,"],"11":["다른 관점에서"]},
  "cases":[
  ["batch","Import the valid rows. Email the acceptance notice.",["keep_valid_rows",null]],
  ["batch","정상 행만 가져오고 담당자에게 메일을 보내줘.",["keep_valid_rows",null]],

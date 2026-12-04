@@ -1,5 +1,7 @@
 {
  "protocol":"Independent large-catalog check, frozen before changing retrieval routing. All six version-checked action Cues share two completed steps. Three new simulated projects, 12 eligible and 6 unsupported requests. Paired exhaustive semantic and adaptive vector arms on the same inputs. Correct ready requires exact workflow and next Cue. No-match for controls. Count indexing, query encoding and generation once per arm; require 12/12, 6/6 and fewer total tokens for promotion.",
+ "task_boundaries":{"6":["and send"],"17":["Also publish"]},
+ "task_labels":{"6":["keep_valid_rows",null],"17":["keep_valid_rows",null]},
  "cases":[
  ["map-restoration","queue","지도를 복원할 순서는 접수일이 제일 앞선 의뢰부터야.","oldest_first"],
  ["map-restoration","batch","Exclude the damaged catalog lines; ingest only the verified map entries.","keep_valid_rows"],

@@ -1,0 +1,14 @@
+{
+  "protocol": "Second prospective cohort after inspecting the first nine synthetic requests. Six Cue catalog, same completed prefix. Judge each task range, Cue and state. Compare fresh processes and sum all model-reported tokens.",
+  "cases": [
+    ["batch", "온실의 발아 기록은 검사를 통과한 행만 저장해. 재배 일지를 종이로 출력해.", ["keep_valid_rows", null]],
+    ["batch", "Invalid entries stay out; take in only the compliant seed records.", ["keep_valid_rows"]],
+    ["queue", "Give the next microscope slot to the slide that came in last.", ["newest_first"]],
+    ["batch", "Mets le relevé complet en attente de validation humaine. Puis réserve un créneau pour le technicien.", ["quarantine_batch", null]],
+    ["queue", "In drawer A take the longest-waiting slide. In drawer B take the longest-waiting slide.", ["oldest_first", "oldest_first"]],
+    ["queue", "Schedule the specimen with the greatest mass.", [null]],
+    ["batch", "Una sola lectura inválida obliga a rechazar el registro completo.", ["reject_batch"]],
+    ["queue", "가장 긴급한 정비 신청을 먼저 골라. 부품 견적서도 만들어.", ["highest_priority", null]]
+  ],
+  "task_boundaries": {"1":["재배 일지를"],"4":["Puis réserve"],"5":["In drawer B"],"8":["부품 견적서도"]}
+}
