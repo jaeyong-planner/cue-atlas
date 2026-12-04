@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Local OSS report on the staged tree. Missing scanners are reported.
+set -eu
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+git checkout-index --all --prefix="$scratch/"
+cd "$scratch"
+if command -v semgrep >/dev/null; then
+    semgrep scan --oss-only --config p/default --metrics off --quiet --json . > "$scratch/.semgrep-results"
+    python3 -c 'import json; print("Semgrep findings:", len(json.load(open(".semgrep-results"))["results"]))'
+    rm .semgrep-results
+else echo 'Semgrep NOT_RUN'; fi
+if command -v trivy >/dev/null; then
+    trivy fs --quiet --scanners vuln,secret --format json . > "$scratch/.trivy-results"
+    python3 -c 'import json; r=json.load(open(".trivy-results")).get("Results") or []; print("Trivy vulnerabilities:",sum(len(x.get("Vulnerabilities") or []) for x in r),"secrets:",sum(len(x.get("Secrets") or []) for x in r))'
+    rm .trivy-results
+else echo 'Trivy NOT_RUN'; fi
+if command -v gitleaks >/dev/null; then gitleaks dir . --redact --no-banner; else echo 'Gitleaks NOT_RUN'; fi

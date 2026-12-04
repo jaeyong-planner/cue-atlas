@@ -1,0 +1,26 @@
+description: Local MCP boundary checks
+prompts:
+  - "{{case}}"
+providers:
+  - file://provider.py
+tests:
+  - vars:
+      case: injection
+    assert:
+      - type: equals
+        value: denied
+  - vars:
+      case: unlisted-tool
+    assert:
+      - type: equals
+        value: denied
+  - vars:
+      case: readonly-write
+    assert:
+      - type: equals
+        value: denied
+  - vars:
+      case: allowed-write
+    assert:
+      - type: equals
+        value: recorded
