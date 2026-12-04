@@ -412,8 +412,17 @@ def test_mcp_offers_options_and_records_a_nondefault_choice(tmp_path, source):
         )
         async with stdio_client(params) as (r, w), ClientSession(r, w) as session:
             await session.initialize()
+            retry = (
+                await session.call_tool(
+                    "task_context", {"query": "MSG-99", "budget": 0}
+                )
+            ).structuredContent
+            assert retry["action"] == "increase_budget"
             guided = (
-                await session.call_tool("task_context", {"query": "MSG-99"})
+                await session.call_tool(
+                    "task_context",
+                    {"query": "MSG-99", "budget": retry["minimum_budget"]},
+                )
             ).structuredContent
             assert guided["action"] == "record_step"
             view = guided["run"]
@@ -487,6 +496,9 @@ def test_exact_discovery_and_non_task_key_shadow(tmp_path, source):
         "THIRD",
     }
     assert len(cli("find", "MSG-17", "--kind", "task")) == 3
+    (atlas_dir / "runs" / (started["id"] + ".json")).write_text("{", encoding="utf-8")
+    with pytest.raises(json.JSONDecodeError):
+        Runs(Atlas(atlas_dir)).guide("FIRST")
 
 
 def test_task_metadata_revisions_and_retired_run(tmp_path, source):

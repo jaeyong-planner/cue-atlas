@@ -1,6 +1,6 @@
 # Reference implementation validation
 
-These checks exercise the v0.1 review candidate. Independent second review passed for the v0.1 candidate at `1da7719`. See the [second review](docs/review/second-review.ko.md). Public release remains pending.
+The context-size fixture and historical verification below describe v0.1. The v0.2 checks are recorded in the task workflows section. Independent second review passed for the v0.1 candidate at `1da7719`. See the [second review](docs/review/second-review.ko.md). Public release remains pending.
 
 ## Context size
 
@@ -31,4 +31,10 @@ The documentation-only change from `0cc5600` to `d412b71` recorded this historic
 
 The navigation suite creates a Git source fixture and crosses CLI and stdio MCP process boundaries. It checks Hangul and English initials, Spanish and Japanese labels, collisions, message origins, prerequisite ordering, shared prerequisites, cycle rejection, source relocation and drift, expired retry budgets, checkpoint conflicts and resuming a saved failure. A decision test selects a nonrecommended path explicitly; another exercises the after-failure recommendation. The discovery test forbids the reader from opening revision bodies while searching modern ledger metadata.
 
-Run the README tests and the local Promptfoo suite for this version. The v0.1 independent verdict and token figures above apply to the earlier candidate. They do not measure navigation latency, production task success, or independently certify v0.2.
+The [initial Claude review](docs/review/v02-initial.ko.md) identified four corrections at `4a4d41b`. The [follow-up review](docs/review/v02-followup.ko.md) confirmed all four at `da714c6`. The maintainer subsequently confirmed 29 passing pytest cases for that revision and addressed the five additional nonblocking findings in `52dfcca`.
+
+The [final Claude review](docs/review/v02-final.ko.md) passed all five follow-up corrections at `52dfcca`. Additional regression assertions subsequently exercised a small budget through stdio MCP and a corrupt, correctly named checkpoint.
+
+A fresh Windows clone of `52dfcca` installed with Python 3.12 and `uv sync --locked --extra test` passed all 29 pytest cases, Ruff and five local Promptfoo scenarios. The staged Semgrep OSS, Trivy and Gitleaks checks reported zero findings. The tests also cover exact message references, ambiguous matches, checkpoints after a label edit, local retirement with evidence and guide retries using the reported minimum byte budget.
+
+For an efficiency comparison, the maintainer ran the same two-marker fixture against `4a4d41b` and `52dfcca`, counting actual Git subprocesses while recording one successful step. Both markers were in one file. Calls fell from 16 to 4. The regression test asserts the four operations and checks that both markers are returned. Service latency, LLM task success, and very large run histories have not been benchmarked.
