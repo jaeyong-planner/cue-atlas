@@ -50,6 +50,12 @@ After the first matching observation, `observe_step` and `work_context` return `
 
 Use `cueatlas work show JOB-2 --offset 0 --limit 5` for the same options in the CLI. Longer matches come first. `remaining_steps` includes the proposed next step and `as_of_position` identifies the latest observation used for matching.
 
+### Require a specific next outcome
+
+When a host knows the required result, pass its project-defined ID on every recommendation request, including after resuming a session. For example, a log importer may require `preserve_valid_rows` while a checklist validator requires `reject_file`. Record a verified step with `work observe ... --outcome preserve_valid_rows` before publishing. Query another work with `work show JOB --required-outcome preserve_valid_rows`, or supply that requirement when observing its preceding step. The stdio tools accept the same fields, `outcome` and `required_outcome`. IDs use lowercase ASCII letters, digits and underscores and start with a letter.
+
+Only a published next step carrying the exact ID is eligible. An empty required set returns `no_match`; the host can perform and verify the new method. The requirement is a constraint on this query. IDs describe host-verified outcomes and do not infer intent from free text. For subsequent pages, pass the returned `revision` as `--expected-revision`. To label an existing untagged workflow in place, re-observe the sequence with the outcome and publish with its original `--target` and `--expected-route`.
+
 ## Strengthen a method you already know
 
 A step Cue represents one method. A workflow Cue represents an ordered sequence of methods. When an observation resembles an existing step or a proposed workflow resembles an existing workflow, Cue Atlas can return `review_existing` before writing anything. Compare its level, purpose and completion criterion. Exact known instructions and criteria reuse the step automatically. The host decides whether different wording expresses the same method, including translations.
@@ -57,6 +63,8 @@ A step Cue represents one method. A workflow Cue represents an ordered sequence 
 - To record actual work using the same method, send the existing step key to `observe_step`. A new observed title becomes a searchable alias. The work trace carries its own evidence.
 - To improve the method itself, send its current version, a consolidated instruction and a short evidence summary to `reinforce_cue`, or use `cueatlas work reinforce ACT-KEY --expected 1 --instruction "Revised reusable instruction" --evidence "Checked on a second case"`. The Cue keeps its ID. Identical content at the current version produces no write. This operation needs no new work trace.
 - To revise a workflow, verify the sequence in a work trace. An unambiguous match of the ordered steps and criteria upgrades that workflow when its Cue versions have changed. For a related variant, choose the existing workflow explicitly with `work publish WORK --expected N --title TITLE --evidence NOTE --target WF-KEY --expected-route R` or the corresponding MCP arguments. Its workflow, Route and Task identifiers persist. Use `--distinct` only after determining that the candidate represents a different method.
+
+When a new title has no lexical match and uses a different writing system from an existing method, observation offers same-level candidates before creating a Cue. Use `--review-unmatched` when you suspect a translation or paraphrase in any writing system. The host compares instructions and completion criteria and selects `--cue KEY`, or passes `--distinct` after confirming a separate method. Include the returned `--review-revision N` when confirming or requesting the next ten candidates with `--candidate-offset 10`. A concurrent write expires the review; an identical recorded-position retry remains idempotent. A confirmed observed title is a searchable alias under the existing observation-label limit.
 
 When a Cue version changes, `work show` and `work_context` return `review_required` alongside normal next-step options. Each entry identifies the changed positions, old and current Cue versions, and the target for rechecking. Both lists use the requested pagination and have separate totals. Work IDs and evidence should be short references and observations; the canonical instruction contains the reusable method.
 

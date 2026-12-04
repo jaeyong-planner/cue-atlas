@@ -9,6 +9,7 @@ import tempfile
 import time
 from collections import ChainMap
 from collections.abc import Mapping
+from copy import copy
 from functools import lru_cache
 from pathlib import Path
 
@@ -69,19 +70,20 @@ def decode(raw: bytes) -> Cue | Route | Task:
 class Documents(Mapping):
     """Read immutable documents on demand from one ledger snapshot."""
 
-    def __init__(self, atlas):
+    def __init__(self, atlas, events, base=None):
         self.atlas = atlas
-        self.latest = {}
-        self.publication_pins = {}
-        self.observed_labels = {}
-        for event in atlas.events():
+        self.latest = dict(base.latest) if base is not None else {}
+        self.publication_pins = dict(base.publication_pins) if base is not None else {}
+        self.observed_labels = dict(base.observed_labels) if base is not None else {}
+        self.revision = (base.revision if base is not None else 0) + len(events)
+        for event in events:
             key = event["key"]
             row = event.get("card", {})
             if "observed_label" in row:
                 cue_key, label = row["observed_label"]
-                labels = self.observed_labels.setdefault(cue_key, {})
-                if len(labels) < 40:
-                    labels[label] = None
+                labels = self.observed_labels.get(cue_key, {})
+                if len(labels) < 40 and label not in labels:
+                    self.observed_labels[cue_key] = {**labels, label: None}
             if (
                 (event["version"] == 1 or "workflow" in row)
                 and row.get("kind") == "route"
@@ -112,8 +114,22 @@ class Documents(Mapping):
 
 
 class Atlas:
+    def _ledger_signature(self):
+        stat = self.path("gate.log").stat()
+        return stat.st_size, stat.st_mtime_ns, stat.st_ino
+
     def documents(self):
-        return Documents(self)
+        signature = self._ledger_signature()
+        cached = self._document_index
+        if cached is None or cached[0] != signature:
+            index = Documents(self, self.events())
+            if signature == self._ledger_signature():
+                self._document_index = signature, index
+        else:
+            index = cached[1]
+        view = copy(index)
+        view.cache = {}  # Verify selected document bytes independently on every request.
+        return view
 
     def plan(self, key, offset=0, limit=20):
         if offset < 0 or not 1 <= limit <= 100:
@@ -131,6 +147,7 @@ class Atlas:
     def __init__(self, root: Path):
         self.root = root.resolve()
         self._catalog_cache = None
+        self._document_index = None
         self.legacy_method_terms = lru_cache(maxsize=512)(self._read_method_terms)
         self.legacy_workflow_index = lru_cache(maxsize=512)(self._read_workflow_index)
 
@@ -276,8 +293,7 @@ class Atlas:
         return ranked((card(d) for d in current.values()), query, kind)
 
     def discover(self, query="", kind=None, *, prefer_exact=False):
-        stat = self.path("gate.log").stat()
-        signature = (stat.st_size, stat.st_mtime_ns, stat.st_ino)
+        signature = self._ledger_signature()
         cached = self._catalog_cache
         if cached is None or cached[0] != signature:
             snapshot = self.documents()
@@ -398,11 +414,14 @@ class VersionGate:
                     "card": revision_card(doc, current),
                     "evidence": evidence,
                 }
-                rows.append(json.dumps(row, ensure_ascii=True) + "\n")
+                rows.append(row)
                 pending.append((atlas.revision(doc.key, doc.version), raw))
                 current[doc.key] = doc
             for path, raw in pending:
                 atomic(path, raw)
             log = atlas.path("gate.log")
-            atomic(log, log.read_bytes() + "".join(rows).encode())
+            encoded = "".join(json.dumps(row, ensure_ascii=True) + "\n" for row in rows)
+            index = Documents(atlas, rows, base=snapshot)
+            atomic(log, log.read_bytes() + encoded.encode())
+            atlas._document_index = atlas._ledger_signature(), index
             return result

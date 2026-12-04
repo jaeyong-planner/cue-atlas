@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cue-atlas"
-version = "0.5.0"
+version = "0.6.0"
 description = "A token-lean reference atlas and pattern-first workflow protocol for AI agents"
 readme = "README.md"
 license = "MIT"

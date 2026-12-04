@@ -38,7 +38,23 @@ def parser():
     publish.add_argument("--target")
     publish.add_argument("--expected-route", type=int)
     show_work = work.add_parser("show")
+    for command in (show_work, observe):
+        command.add_argument(
+            "--required-outcome",
+            help="Only offer next steps with this exact declared outcome ID",
+        )
+    observe.add_argument(
+        "--outcome", help="Outcome ID established by this observed step"
+    )
+    observe.add_argument(
+        "--review-unmatched",
+        action="store_true",
+        help="Include other learned step Cues for host review",
+    )
+    observe.add_argument("--candidate-offset", type=int, default=0)
+    observe.add_argument("--review-revision", type=int)
     show_work.add_argument("--offset", type=int, default=0)
+    show_work.add_argument("--expected-revision", type=int)
     show_work.add_argument("--limit", type=int, default=5)
     for command in (observe, publish, show_work):
         command.add_argument("work")
@@ -151,7 +167,13 @@ def execute(args):
                 args.cue, args.expected, args.instruction, args.evidence, args.criterion
             )
         if args.action == "show":
-            return learning.show(args.work, args.offset, args.limit)
+            return learning.show(
+                args.work,
+                args.offset,
+                args.limit,
+                args.required_outcome,
+                args.expected_revision,
+            )
         if args.action == "publish":
             return learning.publish(
                 args.work,
@@ -174,6 +196,11 @@ def execute(args):
             args.instruction,
             args.cue,
             args.distinct,
+            outcome=args.outcome,
+            required_outcome=args.required_outcome,
+            review_unmatched=args.review_unmatched,
+            candidate_offset=args.candidate_offset,
+            review_revision=args.review_revision,
         )
     if args.command == "lint":
         return {"documents": len(atlas.snapshot(history=True)), "valid": True}

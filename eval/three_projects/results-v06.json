@@ -1,0 +1,233 @@
+{
+  "python": "3.12.13",
+  "platform": "Windows",
+  "pairs": [
+    {
+      "off": 831.299,
+      "on": 919.83
+    },
+    {
+      "on": 955.984,
+      "off": 881.639
+    },
+    {
+      "off": 708.529,
+      "on": 865.675
+    },
+    {
+      "on": 951.232,
+      "off": 745.316
+    },
+    {
+      "off": 661.64,
+      "on": 866.105
+    },
+    {
+      "on": 852.274,
+      "off": 680.904
+    },
+    {
+      "off": 817.769,
+      "on": 902.001
+    },
+    {
+      "on": 872.868,
+      "off": 1054.665
+    },
+    {
+      "off": 660.847,
+      "on": 930.675
+    },
+    {
+      "on": 966.035,
+      "off": 702.576
+    },
+    {
+      "off": 689.138,
+      "on": 924.08
+    },
+    {
+      "on": 858.77,
+      "off": 680.575
+    },
+    {
+      "off": 749.718,
+      "on": 803.666
+    },
+    {
+      "on": 869.532,
+      "off": 773.754
+    },
+    {
+      "off": 661.648,
+      "on": 902.789
+    },
+    {
+      "on": 895.257,
+      "off": 663.974
+    },
+    {
+      "off": 628.098,
+      "on": 814.309
+    },
+    {
+      "on": 841.324,
+      "off": 646.025
+    },
+    {
+      "off": 752.658,
+      "on": 924.201
+    },
+    {
+      "on": 824.732,
+      "off": 697.959
+    }
+  ],
+  "elapsed_ms": {
+    "off": {
+      "median": 700.267,
+      "p95": 881.639
+    },
+    "on": {
+      "median": 884.062,
+      "p95": 955.984
+    }
+  },
+  "paired_overhead_ms": {
+    "median": 174.869,
+    "p95": 263.459
+  },
+  "context_read_100_ms": {
+    "median": 1.003,
+    "p95": 1.522
+  },
+  "details": {
+    "fixtures": {
+      "restock": {
+        "normal": [
+          "quoted and sorted",
+          "header only"
+        ],
+        "invalid": [
+          "duplicate after valid row",
+          "negative stock"
+        ]
+      },
+      "checklist": {
+        "normal": [
+          "fenced examples and mixed markers",
+          "empty document"
+        ],
+        "invalid": [
+          "bad marker after valid row",
+          "missing task text"
+        ]
+      },
+      "latency": {
+        "normal": [
+          "nearest rank descending",
+          "empty stream"
+        ],
+        "invalid": [
+          "mixed rows",
+          "only malformed rows"
+        ]
+      }
+    },
+    "checks": {
+      "candidate_review_no_write": true,
+      "stale_route_withheld": true,
+      "revision_1_to_2": true,
+      "retry_no_write": true,
+      "korean_initials_resolve": true,
+      "incompatible_next_step_withheld": true,
+      "different_criterion_flagged": true,
+      "workflow_identity_after_reinforcement": true,
+      "distinct_workflow": true,
+      "reload_preserves_observations": true
+    },
+    "steps": [
+      {
+        "cue": "ACT-B9B561BC6A01378C5E1BF8CEE07F06D8",
+        "status": "created"
+      },
+      {
+        "cue": "ACT-D236778D5EF744B39572464A480C43CD",
+        "status": "created"
+      },
+      {
+        "cue": "ACT-B9B561BC6A01378C5E1BF8CEE07F06D8",
+        "status": "reused"
+      },
+      {
+        "cue": "ACT-D236778D5EF744B39572464A480C43CD",
+        "status": "reused"
+      },
+      {
+        "cue": "ACT-B9B561BC6A01378C5E1BF8CEE07F06D8",
+        "status": "reused"
+      },
+      {
+        "cue": "ACT-7B875BB0DBCBAA6461357B5C79E471D8",
+        "status": "created"
+      }
+    ],
+    "workflows": [
+      {
+        "workflow_cue": "WF-48DD66DE7847D71B60125459C17C8FD0",
+        "route": "PT-48DD66DE7847D71B60125459C17C8FD0",
+        "task": "TASK-48DD66DE7847D71B60125459C17C8FD0",
+        "status": "created",
+        "steps": 2
+      },
+      {
+        "workflow_cue": "WF-48DD66DE7847D71B60125459C17C8FD0",
+        "route": "PT-48DD66DE7847D71B60125459C17C8FD0",
+        "task": "TASK-48DD66DE7847D71B60125459C17C8FD0",
+        "status": "reinforced",
+        "steps": 2
+      },
+      {
+        "workflow_cue": "WF-612FDBA66F2BCE5CC3E479708D3F4D62",
+        "route": "PT-612FDBA66F2BCE5CC3E479708D3F4D62",
+        "task": "TASK-612FDBA66F2BCE5CC3E479708D3F4D62",
+        "status": "created",
+        "steps": 2
+      }
+    ],
+    "choices": [
+      {
+        "project": "restock",
+        "required": "Invalid input returns an error and empty stdout.",
+        "options": 0,
+        "offered": null,
+        "top1_correct": null
+      },
+      {
+        "project": "checklist",
+        "required": "Invalid input returns an error and empty stdout.",
+        "options": 1,
+        "offered": "ACT-D236778D5EF744B39572464A480C43CD",
+        "top1_correct": true
+      },
+      {
+        "project": "latency",
+        "required": "Good rows survive and the rejected-row count is exact.",
+        "options": 0,
+        "offered": null,
+        "top1_correct": null
+      }
+    ],
+    "canonical_steps": 3,
+    "canonical_workflows": 2,
+    "ledger_events": 17,
+    "ledger_bytes": 10251,
+    "history_bytes": 6904,
+    "identical_ids_across_runs": true,
+    "options_after_learning_both": 2,
+    "both_outcomes_resolve_after_learning": true,
+    "cli_agrees_after_restart": true,
+    "unregistered_korean_method": "review_existing",
+    "confirmed_alias_reuses_original": true
+  }
+}

@@ -5,7 +5,14 @@ import re
 import unicodedata
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 KEY = r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*"
 REF = re.compile(r"\[\[(" + KEY + r")\]\]")
@@ -73,7 +80,13 @@ class Choice(Model):
         return safe(value)
 
 
+Outcome = Annotated[
+    str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$", max_length=64), AfterValidator(safe)
+]
+
+
 class Step(Model):
+    outcome: Outcome | None = None
     choices: list[Choice] = Field(default_factory=list, max_length=12)
 
     @model_validator(mode="after")

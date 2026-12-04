@@ -31,9 +31,26 @@ def digest(parts):
     return hashlib.sha256(canonical.encode()).hexdigest()[:32].upper()
 
 
+def outcome_suffix(step):
+    return [step.outcome] if step.outcome is not None else []
+
+
+def recipe_digest(steps):
+    return digest([[s.cues[0], s.criterion, *outcome_suffix(s)] for s in steps])
+
+
+def scripts(text):
+    """Coarse script hint for unseen writing systems; never proves equivalence."""
+    return {
+        unicodedata.name(c, "").split(" ")[0]
+        for c in unicodedata.normalize("NFKC", text)
+        if c.isalpha()
+    }
+
+
 def step_tokens(steps, versions):
     return [
-        digest([step.cues[0], version, step.criterion])
+        digest([step.cues[0], version, step.criterion, *outcome_suffix(step)])
         for step, version in zip(steps, versions, strict=True)
     ]
 
@@ -92,7 +109,12 @@ def workflow_index(route, pins):
         "keys": keys,
         "versions": versions,
         "tokens": tokens,
-        "recipe": digest([[s.cues[0], s.criterion] for s in route.steps]),
+        "recipe": recipe_digest(route.steps),
+        **(
+            {"outcomes": [s.outcome for s in route.steps]}
+            if any(s.outcome for s in route.steps)
+            else {}
+        ),
     }
 
 

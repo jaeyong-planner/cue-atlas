@@ -23,9 +23,15 @@ def create_server(
     learning = Learning(atlas)
 
     @server.tool()
-    def work_context(work: str, offset: int = 0, limit: int = 5) -> dict[str, Any]:
-        """Read observations, paged next steps, and Cue revision changes requiring recheck and republication."""
-        return learning.show(work, offset, limit)
+    def work_context(
+        work: str,
+        offset: int = 0,
+        limit: int = 5,
+        required_outcome: str | None = None,
+        expected_revision: int | None = None,
+    ) -> dict[str, Any]:
+        """Read observations and revision notices. Pass required_outcome to filter next steps by exact outcome ID before paging."""
+        return learning.show(work, offset, limit, required_outcome, expected_revision)
 
     @server.tool()
     def observe_step(
@@ -37,15 +43,33 @@ def create_server(
         instruction: str | None = None,
         cue: str | None = None,
         distinct: bool = False,
+        outcome: str | None = None,
+        required_outcome: str | None = None,
+        review_unmatched: bool = False,
+        candidate_offset: int = 0,
+        review_revision: int | None = None,
     ) -> dict[str, Any]:
         """After doing a novel step, extract a reusable instruction and success criterion.
         Supply an existing Cue key instead of an instruction when appropriate. Record only
-        a short observation. For review_existing, reuse a candidate or refine it with reinforce_cue. Set distinct only for a different method.
+        a short observation. Declare outcome on the observed step and required_outcome for the next step.
+        Use review_unmatched for possible translations; pass the review_revision to page or confirm. For review_existing, reuse a candidate or refine it with reinforce_cue. Set distinct only for a different method.
         """
         if not allow_writes:
             raise ValueError("writes disabled by launcher")
         return learning.observe(
-            work, position, title, criterion, evidence, instruction, cue, distinct
+            work,
+            position,
+            title,
+            criterion,
+            evidence,
+            instruction,
+            cue,
+            distinct,
+            outcome=outcome,
+            required_outcome=required_outcome,
+            review_unmatched=review_unmatched,
+            candidate_offset=candidate_offset,
+            review_revision=review_revision,
         )
 
     @server.tool()

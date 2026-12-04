@@ -70,6 +70,7 @@ def record_step(
     cue=None,
     distinct=False,
 ):
+    required = "preserve_valid_rows" if project == "latency" else "reject_file"
     phase = "normal" if position == 1 else "invalid"
     return learn.observe(
         project,
@@ -80,6 +81,8 @@ def record_step(
         instruction,
         cue,
         distinct,
+        required_outcome=required if position == 1 else None,
+        outcome=required if position == 2 else None,
     )
 
 
@@ -124,6 +127,10 @@ def run_projects(root):
                 if offered
                 else None
             )
+            if project == "latency":
+                checks["incompatible_next_step_withheld"] = (
+                    not options and first["continuations"]["status"] == "no_match"
+                )
             choices.append(
                 {
                     "project": project,
@@ -284,6 +291,15 @@ def main():
             context["continuations"]["options"]
         )
         assert details["options_after_learning_both"] == 2
+        for tag in ("reject_file", "preserve_valid_rows"):
+            filtered = learner.show("shared-prefix", limit=1, required_outcome=tag)[
+                "continuations"
+            ]
+            assert (
+                filtered["total"] == 1
+                and filtered["options"][0]["next_step"]["outcome"] == tag
+            )
+        details["both_outcomes_resolve_after_learning"] = True
         # Launch the installed CLI in a new interpreter to check durable IDs and ranking.
 
         exe = which("cueatlas", path=str(Path(sys.executable).parent))
@@ -303,6 +319,7 @@ def main():
             learner.show("shared-prefix")
             timings.append(ms(start))
         # Performed after all canonical counts and timings, for an unseen alias.
+        before = (last / "gate.log").read_bytes()
         probe = learner.observe(
             "language-probe",
             1,
@@ -312,6 +329,28 @@ def main():
             "미리 구한 값과 실제 출력이 일치하는지 대조한다",
         )
         details["unregistered_korean_method"] = probe["status"]
+        assert (
+            probe["status"] == "review_existing"
+            and before == (last / "gate.log").read_bytes()
+        )
+        selected = next(
+            item for item in probe["candidates"] if item["criterion"] == VERIFIED
+        )
+        confirmed = learner.observe(
+            "language-probe",
+            1,
+            "정답 비교",
+            None,
+            "Verified equivalence",
+            cue=selected["cue"],
+            review_revision=probe["review_revision"],
+        )
+        assert (
+            confirmed["status"] == "reused"
+            and confirmed["cue"] == details["steps"][0]["cue"]
+        )
+        assert learner.atlas.discover("ㅈㄷㅂㄱ", "cue")[0]["key"] == confirmed["cue"]
+        details["confirmed_alias_reuses_original"] = True
     output = {
         "python": platform.python_version(),
         "platform": platform.system(),

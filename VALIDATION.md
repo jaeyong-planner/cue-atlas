@@ -2,6 +2,12 @@
 
 The context-size fixture and historical verification below describe v0.1. The v0.2 checks are recorded in the task workflows section. Independent second review passed for the v0.1 candidate at `1da7719`. See the [second review](docs/review/second-review.ko.md). Public release remains pending.
 
+## Required outcomes and ledger growth (v0.6)
+
+See the [Claude review and before/after history measurements](docs/review/v06-claude.ko.md) and the [twenty-pair replay](eval/three_projects/results-v06.json). Reproduce with `uv run --locked python eval/three_projects/trial.py --pairs 20` and `uv run --locked python eval/history_load.py --samples 10`. The CLI and MCP share the outcome filter. A separate-process test warms the reader, writes a revision from a CLI child, rejects the pinned page and confirms the stale workflow has left the actionable set.
+
+The v0.6.0 wheel and its source distribution passed all 41 packaged tests on native Windows (Python 3.12) and Ubuntu under WSL (Python 3.12). The cross-process cache regression ran in both suites. The local MCP Promptfoo suite passed 9/9. Semgrep reported zero findings or errors, Trivy reported zero vulnerabilities and secrets, and Gitleaks reported no leaks in the staged source. A separate upgrade check used the actual v0.5 wheel to write a published workflow and v0.6 to open it, verify identical unconstrained context, explicitly reinforce the original workflow ID with an outcome, and lint the full history.
+
 ## Distribution verification (v0.5.0, 2026-12-04)
 
 A clean build of commit `b0a26b2` installed successfully, but its source distribution omitted `BRIEF_ECHO.md` and the examples used by the shipped tests. The acceptance test failed with a missing-file error. The source manifest now includes these inputs, the protocol and evaluation materials, and the lockfile.
@@ -10,7 +16,7 @@ Built the source distribution and its wheel with `uv build`. Installed the wheel
 
 ## Three-project trial (v0.5)
 
-The [Korean evaluation report](docs/three-projects.ko.html) covers three working CLI tools, twelve fixed acceptance cases, twenty paired runs and one incorrect continuation. The [measurements](eval/three_projects/results.json) include per-run timings. Reproduce with `uv run --locked python eval/three_projects/trial.py --pairs 20`.
+The [Korean evaluation report](docs/three-projects.ko.html) covers three working CLI tools, twelve fixed acceptance cases, twenty paired runs and one incorrect continuation. The [measurements](eval/three_projects/results.json) include per-run timings. Reproduce the historical v0.5 behavior at commit `b0a26b2` with `uv run --locked python eval/three_projects/trial.py --pairs 20`.
 
 ## Context size
 

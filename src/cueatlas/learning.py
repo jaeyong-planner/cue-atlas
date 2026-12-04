@@ -7,8 +7,16 @@ from difflib import SequenceMatcher
 from pydantic import TypeAdapter
 
 from .atlas import AtlasError, VersionGate
-from .discovery import digest, fold, method_terms, trace_tokens, workflow_index
-from .model import Cue, Key, ObservationTrace, Route, Step, Task, safe, units
+from .discovery import (
+    digest,
+    fold,
+    method_terms,
+    recipe_digest,
+    scripts,
+    trace_tokens,
+    workflow_index,
+)
+from .model import Cue, Key, ObservationTrace, Outcome, Route, Step, Task, safe, units
 
 
 def compact(title):
@@ -74,9 +82,11 @@ def related_sequence(keys, other):
     )
 
 
-def method_match(current, title, fingerprint, criterion, instruction):
+def method_match(current, title, fingerprint, criterion, instruction, review_unmatched):
     terms = set(method_terms(instruction))
-    exact, related = [], []
+    exact, related, inventory = [], [], []
+    proposed_scripts = scripts(title)
+    cross_script = False
     for key, event in current.latest.items():
         row = event.get("card", {})
         if not key.startswith("ACT-") or not row.get("criterion"):
@@ -94,6 +104,9 @@ def method_match(current, title, fingerprint, criterion, instruction):
             "version": event["version"],
             "criterion": row["criterion"],
         }
+        inventory.append(info)
+        if proposed_scripts and scripts(row["summary"]).isdisjoint(proposed_scripts):
+            cross_script = True
         if row.get("method_fingerprint", key[4:]) == fingerprint:
             exact.append(info)
         elif (
@@ -108,6 +121,13 @@ def method_match(current, title, fingerprint, criterion, instruction):
             )
         ):
             related.append(info)
+    related.sort(key=lambda row: row["cue"])
+    inventory.sort(key=lambda row: row["cue"])
+    if review_unmatched:
+        known = {item["cue"] for item in related}
+        related.extend(item for item in inventory if item["cue"] not in known)
+    elif not related and cross_script:
+        related = inventory
     return exact, related
 
 
@@ -173,7 +193,7 @@ class Learning:
             return None
         segment = tokens[-longest:]
         steps = trace.steps[position - longest : position]
-        recipe = digest([[s.cues[0], s.criterion] for s in steps])
+        recipe = recipe_digest(steps)
         result = {
             "first": position - longest + 1,
             "last": position,
@@ -203,7 +223,7 @@ class Learning:
         }
 
     @staticmethod
-    def continuations(current, trace, offset=0, limit=5):
+    def continuations(current, trace, offset=0, limit=5, required_outcome=None):
         """Page eligible next steps and matching workflows that need rechecking."""
         if offset < 0 or not 1 <= limit <= 50:
             raise AtlasError("use offset >= 0 and limit between 1 and 50")
@@ -216,6 +236,13 @@ class Learning:
             "review_total": 0,
             "review_required": [],
         }
+        if required_outcome is not None:
+            TypeAdapter(Outcome).validate_python(required_outcome)
+            page.update(
+                required_outcome=required_outcome,
+                status="no_match",
+                revision=current.revision,
+            )
         if not trace:
             return page
         observed = trace_tokens(trace)
@@ -232,6 +259,11 @@ class Learning:
             if start is None:
                 continue
             matched = length - start
+            if required_outcome is not None and (
+                not index.get("outcomes")
+                or index["outcomes"][matched] != required_outcome
+            ):
+                continue
             record = (-matched, workflow, key, index)
             if changed:
                 outdated.append(record)
@@ -286,25 +318,39 @@ class Learning:
                 else:
                     step = route.steps[matched]
                     item["next_step"] = {
+                        **({"outcome": step.outcome} if step.outcome else {}),
                         "cue": step.cues[0][2:-2],
                         "title": step.title,
                         "criterion": step.criterion,
                     }
                 page[names].append(item)
+        if required_outcome is not None and eligible:
+            page["status"] = "matched"
         return page
 
-    def show(self, work, offset=0, limit=5):
+    def show(
+        self, work, offset=0, limit=5, required_outcome=None, expected_revision=None
+    ):
         current = self.atlas.documents()
+        if expected_revision is not None and expected_revision != current.revision:
+            raise AtlasError("stale context revision; read the first page again")
         trace = get_trace(current, work)
         return {
             "work": work,
-            "continuations": self.continuations(current, trace, offset, limit),
+            "continuations": self.continuations(
+                current, trace, offset, limit, required_outcome
+            ),
             "suggestion": self.suggestion(current, trace, len(trace.steps))
             if trace
             else None,
             "version": trace.version if trace else 0,
             "next_position": len(trace.steps) + 1 if trace else 1,
-            "steps": [step.model_dump() for step in trace.steps] if trace else [],
+            "steps": [
+                step.model_dump(exclude={"outcome"} if step.outcome is None else set())
+                for step in trace.steps
+            ]
+            if trace
+            else [],
         }
 
     def observe(
@@ -317,9 +363,22 @@ class Learning:
         instruction=None,
         cue=None,
         distinct=False,
+        *,
+        outcome=None,
+        required_outcome=None,
+        review_unmatched=False,
+        candidate_offset=0,
+        review_revision=None,
     ):
         """Append an observed action; an identical position may be retried."""
         summary = compact(title)
+        for tag in (outcome, required_outcome):
+            if tag is not None:
+                TypeAdapter(Outcome).validate_python(tag)
+        if candidate_offset < 0 or (candidate_offset and review_revision is None):
+            raise AtlasError(
+                "a later candidate page requires the review revision and a nonnegative offset"
+            )
         if not 1 <= position <= 128 or (instruction is None) == (cue is None):
             raise AtlasError(
                 "provide position 1..128 and exactly one instruction or Cue key"
@@ -351,6 +410,12 @@ class Learning:
             pins = list(trace.trace.versions) if trace else []
             if position > len(steps) + 1:
                 raise AtlasError("use the next consecutive position")
+            if (
+                review_revision is not None
+                and position > len(steps)
+                and current.revision != review_revision
+            ):
+                raise AtlasError("stale review revision; read the candidates again")
             key = requested_key
             if instruction is not None and position <= len(steps):
                 key = steps[position - 1].cues[0][2:-2]
@@ -366,7 +431,12 @@ class Learning:
                     raise AtlasError("position already contains another observation")
             elif instruction is not None and key not in current.latest:
                 exact, related = method_match(
-                    current, title, fingerprint, criterion, instruction
+                    current,
+                    title,
+                    fingerprint,
+                    criterion,
+                    instruction,
+                    review_unmatched,
                 )
                 if len(exact) == 1:
                     key = exact[0]["cue"]
@@ -375,7 +445,11 @@ class Learning:
                     return [], {
                         "status": "review_existing",
                         "level": "step",
-                        "candidates": candidates[:10],
+                        "candidates": candidates[
+                            candidate_offset : candidate_offset + 10
+                        ],
+                        "offset": candidate_offset,
+                        "review_revision": current.revision,
                         "total": len(candidates),
                         "action": "reuse_or_reinforce",
                         "position": position,
@@ -389,7 +463,12 @@ class Learning:
                 raise AtlasError(
                     "provide a completion criterion within 500 UTF-8 bytes"
                 )
-            step = Step(title=title, criterion=resolved, cues=["[[" + key + "]]"])
+            step = Step(
+                title=title,
+                criterion=resolved,
+                outcome=outcome,
+                cues=["[[" + key + "]]"],
+            )
 
             answer = {
                 "work": work,
@@ -436,7 +515,9 @@ class Learning:
         current = self.atlas.documents()
         trace = get_trace(current, work)
         result["suggestion"] = self.suggestion(current, trace, position)
-        result["continuations"] = self.continuations(current, trace)
+        result["continuations"] = self.continuations(
+            current, trace, required_outcome=required_outcome
+        )
         return result
 
     def reinforce(self, cue, expected, instruction, evidence, criterion=None):
@@ -509,7 +590,7 @@ class Learning:
                         "observed Cue changed; recheck it in a new work trace"
                     )
             token = digest(trace_tokens(trace)[first - 1 : end])
-            recipe = digest([[s.cues[0], s.criterion] for s in steps])
+            recipe = recipe_digest(steps)
             matches, related = [], []
             selected = None
             keys = [s.cues[0][2:-2] for s in steps]
