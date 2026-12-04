@@ -64,7 +64,7 @@ def embed(port, model, texts):
     return normalized, count
 
 
-def retrieve(port, model, clauses, documents):
+def retrieve(port, model, clauses, documents, supported):
     """Retrieve by operation, rerank against its checked completion criterion.
 
     Documents maps a menu label to (operation, criterion). Negative examples are
@@ -93,6 +93,10 @@ def retrieve(port, model, clauses, documents):
         else:
             _cache.move_to_end(index_key)
     queries, query_tokens = embed(port, resolved, clauses)
+
+    def cosine(query, text):
+        return math.fsum(a * b for a, b in zip(query, index[text], strict=True))
+
     rankings = []
     for position, query in enumerate(queries):
         # References such as "the rest" borrow the preceding phrase’s subject.
@@ -109,19 +113,24 @@ def retrieve(port, model, clauses, documents):
             norm = math.sqrt(math.fsum(x * x for x in combined))
             query = tuple(x / norm for x in combined)
 
-        def cosine(text):
-            return math.fsum(a * b for a, b in zip(query, index[text], strict=True))
-
-        initial = sorted(
-            ((label, cosine(action)) for label, (action, _) in documents.items()),
-            key=lambda x: (-x[1], x[0]),
-        )[: 2 * TOP_K]
-        ranked = [
-            (label, 0.65 * similarity + 0.35 * cosine(documents[label][1]))
-            for label, similarity in initial
-        ]
-        ranked.sort(key=lambda x: (-x[1], x[0]))
-        rankings.append(ranked[:TOP_K])
+        shortlist = []
+        # A counterexample is a veto candidate; it never displaces an executable Cue.
+        for executable, k in ((True, TOP_K), (False, 2)):
+            initial = sorted(
+                (
+                    (label, cosine(query, action))
+                    for label, (action, _) in documents.items()
+                    if (label in supported) == executable
+                ),
+                key=lambda x: (-x[1], x[0]),
+            )[: 2 * k]
+            ranked = [
+                (label, 0.65 * similarity + 0.35 * cosine(query, documents[label][1]))
+                for label, similarity in initial
+            ]
+            ranked.sort(key=lambda x: (-x[1], x[0]))
+            shortlist.extend(ranked[:k])
+        rankings.append(sorted(shortlist, key=lambda x: (-x[1], x[0])))
     return (
         rankings,
         {"embedding_query_input": query_tokens, "embedding_index_input": index_tokens},

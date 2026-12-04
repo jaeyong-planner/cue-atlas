@@ -14,9 +14,9 @@ from cueatlas.learning import Learning
 from cueatlas.semantic import choose_local
 
 
-def record_prefix(learn, work, family):
+def record_prefix(learn, work, family, shared=False):
     steps = [("Register job", "Open a work record.", "The work record exists.")]
-    if family == "batch":
+    if family == "batch" and not shared:
         steps.append(
             (
                 "Check envelope",
@@ -24,7 +24,11 @@ def record_prefix(learn, work, family):
                 "Manifest is readable.",
             )
         )
-    steps.append(START[family])
+    steps.append(
+        ("Inspect service request", "Inspect its input data.", "Input is ready.")
+        if shared
+        else START[family]
+    )
     for pos, (title, instruction, criterion) in enumerate(steps, 1):
         learn.observe(
             work, pos, title, criterion, "Service check", instruction, distinct=True
@@ -32,14 +36,14 @@ def record_prefix(learn, work, family):
     return len(steps)
 
 
-def catalog(learn, protected):
+def catalog(learn, protected, shared=False):
     known = {}
     for family, rules in METHODS.items():
         for goal, (title, instruction, criterion) in rules.items():
             proof = receipt(family, goal)
             for phase in ("learn", "recheck"):
                 work = f"{phase}-{goal}"
-                depth = record_prefix(learn, work, family)
+                depth = record_prefix(learn, work, family, shared)
                 method = learn.observe(
                     work,
                     depth + 1,
@@ -90,7 +94,7 @@ def catalog(learn, protected):
     return known
 
 
-def measure(fixtures, model, port, protected, embedding_model=None):
+def measure(fixtures, model, port, protected, embedding_model=None, shared=False):
     cases = json.loads(fixtures.read_text(encoding="utf8"))["cases"]
     rows = []
     with tempfile.TemporaryDirectory() as directory:
@@ -98,16 +102,16 @@ def measure(fixtures, model, port, protected, embedding_model=None):
         atlas = Atlas(root)
         atlas.init()
         learn = Learning(atlas)
-        known = catalog(learn, protected)
+        known = catalog(learn, protected, shared)
         accepted = {wf: goal for goal, (wf, _) in known.items()}
         for n, (project, family, request, expected) in enumerate(cases, 1):
             work = f"{project}-{n}"
-            depth = record_prefix(learn, work, family)
+            depth = record_prefix(learn, work, family, shared)
             reader = Learning(Atlas(root))
             assert reader.handoff(work, workflow_query=request)["status"] == "no_match"
 
             def decide(text, methods):
-                assert len(methods) == 3
+                assert len(methods) == (6 if shared else 3)
                 return choose_local(
                     text, methods, model, port, embedding_model=embedding_model
                 )
@@ -154,8 +158,11 @@ if __name__ == "__main__":
     p.add_argument("--port", type=int, default=11434)
     p.add_argument("--checked-effects", action="store_true")
     p.add_argument("--embedding-model")
+    p.add_argument("--shared-prefix", action="store_true")
     a = p.parse_args()
-    result = measure(a.cases, a.model, a.port, a.checked_effects, a.embedding_model)
+    result = measure(
+        a.cases, a.model, a.port, a.checked_effects, a.embedding_model, a.shared_prefix
+    )
     a.out.write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8"
     )

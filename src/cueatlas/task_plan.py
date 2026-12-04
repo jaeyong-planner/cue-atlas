@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Source-preserving task proposals for read-only handoff."""
 
-from dataclasses import dataclass
 import re
-
+from dataclasses import dataclass
 
 # Split at evidence boundaries, leaving all punctuation and connectors in the source.
 # A phrase is only a candidate boundary: it may refine the preceding task.
@@ -30,7 +29,7 @@ class TaskPlan:
 
 
 QUOTED = re.compile(r'`[^`]*`|"[^"]*"|“[^”]*”|「[^」]*」|『[^』]*』')
-CONNECTOR = re.compile(r"(?:and|et|und|y|그리고)", re.I)
+CONNECTOR = re.compile(r"(?:and|et|und|y|그리고)", re.IGNORECASE)
 
 
 def parts(text):
@@ -44,11 +43,11 @@ def parts(text):
         left = masked[starts[-1] : end].strip()
         if end >= last or not left or CONNECTOR.fullmatch(left):
             continue
-        if re.search(r"\b(?:between|entre|zwischen)\b", left, re.I) and re.match(
-            r"(?:and|et|und|y)\b", masked[end:], re.I
+        if re.search(r"\b(?:between|entre|zwischen)\b", left, re.IGNORECASE) and re.match(
+            r"(?:and|et|und|y)\b", masked[end:], re.IGNORECASE
         ):
             continue
-        if re.search(r"\b(?:e\.g|i\.e|Dr|Mr|Ms)\.$", left, re.I):
+        if re.search(r"\b(?:e\.g|i\.e|Dr|Mr|Ms)\.$", left, re.IGNORECASE):
             continue
         starts.append(end)
     return [Part(a, b) for a, b in zip(starts, starts[1:] + [len(text)], strict=True)]

@@ -6,8 +6,8 @@ import json
 from collections import Counter
 
 from .model import safe, units
+from .retrieval import TOP_K, decision_gate, retrieve
 from .task_plan import group_parts, parts
-from .retrieval import decision_gate, retrieve
 
 
 class SemanticResponseError(ValueError):
@@ -75,7 +75,7 @@ def choose_local(
     rankings = None
     vector_usage = {}
     digest = None
-    if embedding_model and not full:
+    if embedding_model and not full and len(methods) > TOP_K:
         documents = {
             label: (
                 effects.get(key) or methods[key]["instruction"],
@@ -97,6 +97,7 @@ def choose_local(
             embedding_model,
             [request[p.start : p.end].strip() for p in spans],
             documents,
+            identifiers.keys(),
         )
         allowed_labels = {label for ranking in rankings for label, _ in ranking}
         alternatives = [label for label in alternatives if label in allowed_labels]
@@ -272,7 +273,11 @@ def choose_local(
                     {
                         "span": [spans[pos].start, spans[pos].end],
                         "candidates": [
-                            {"operation": name, "score": round(score, 4)}
+                            {
+                                "operation": name,
+                                "executable": name in identifiers,
+                                "score": round(score, 4),
+                            }
                             for name, score in ranked
                         ],
                         "decision": label,
@@ -288,7 +293,17 @@ def choose_local(
             request,
             spans,
             selections,
-            {"model": embedding_model, "digest": digest, "spans": evidence},
+            {
+                "mode": "vector",
+                "eligible": len(methods),
+                "model": embedding_model,
+                "digest": digest,
+                "spans": evidence,
+            },
+        ), usage
+    if embedding_model and not full:
+        return group_parts(
+            request, spans, selections, {"mode": "exhaustive", "eligible": len(methods)}
         ), usage
     return (
         selections[0][0] if count == 1 else group_parts(request, spans, selections)

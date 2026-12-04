@@ -7,7 +7,6 @@ from difflib import SequenceMatcher
 from pydantic import TypeAdapter
 
 from .atlas import AtlasError, VersionGate
-from .task_plan import TaskPlan, group_parts, parts
 from .discovery import (
     digest,
     fold,
@@ -32,6 +31,7 @@ from .model import (
     safe,
     units,
 )
+from .task_plan import TaskPlan, group_parts, parts
 
 
 def compact(title):

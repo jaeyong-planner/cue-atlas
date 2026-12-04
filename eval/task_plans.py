@@ -3,24 +3,25 @@
 
 import argparse
 import json
+from itertools import pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from resumed_effects import Atlas, Learning, catalog, choose_local, record_prefix
 
 
-def measure(fixtures, port, model, embedding_model=None):
+def measure(fixtures, port, model, embedding_model=None, shared=False):
     cases = json.loads(fixtures.read_text(encoding="utf8"))["cases"]
     rows = []
     with TemporaryDirectory() as directory:
         atlas = Atlas(Path(directory))
         atlas.init()
         learn = Learning(atlas)
-        known = catalog(learn, True)
+        known = catalog(learn, True, shared)
         names = {pair: name for name, pair in known.items()}
         for i, (family, request, expected) in enumerate(cases, 1):
             work = f"plan-{i}"
-            record_prefix(learn, work, family)
+            record_prefix(learn, work, family, shared)
             revision = atlas.documents().revision
             card = learn.request_handoff(
                 work,
@@ -28,6 +29,7 @@ def measure(fixtures, port, model, embedding_model=None):
                 lambda text, methods: choose_local(
                     text, methods, model, port, embedding_model=embedding_model
                 ),
+                ranked=bool(embedding_model),
             )
             assert revision == atlas.documents().revision
             tasks = card.get("tasks", [card])
@@ -38,7 +40,7 @@ def measure(fixtures, port, model, embedding_model=None):
                 spans = [span for task in tasks for span in task["source_spans"]]
                 assert spans[0][0] == 0 and spans[-1][1] == len(request)
                 assert all(0 <= a < b <= len(request) for a, b in spans)
-                assert all(a[1] == b[0] for a, b in zip(spans, spans[1:]))
+                assert all(a[1] == b[0] for a, b in pairwise(spans))
             expected_status = (
                 "no_match"
                 if None in expected
@@ -79,8 +81,11 @@ if __name__ == "__main__":
     p.add_argument("--port", type=int, default=11434)
     p.add_argument("--model", default="gemma4:26b")
     p.add_argument("--embedding-model")
+    p.add_argument("--shared-prefix", action="store_true")
     args = p.parse_args()
-    result = measure(args.cases, args.port, args.model, args.embedding_model)
+    result = measure(
+        args.cases, args.port, args.model, args.embedding_model, args.shared_prefix
+    )
     args.out.write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8"
     )
