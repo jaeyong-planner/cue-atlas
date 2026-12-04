@@ -1,0 +1,964 @@
+{
+  "fixture": "task-contract-holdout.json",
+  "model": "gemma4:26b",
+  "embedding_model": "qwen3-embedding:0.6b",
+  "exact": 9,
+  "total": 9,
+  "rows": [
+    {
+      "case": 1,
+      "expected": [
+        "keep_valid_rows",
+        null
+      ],
+      "actual": [
+        "keep_valid_rows",
+        null
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            27
+          ],
+          "selected": "keep_valid_rows",
+          "status": "ready"
+        },
+        {
+          "span": [
+            27,
+            41
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "status": "no_match",
+      "exact": true,
+      "input": 452,
+      "output": 35,
+      "llm_input": 196,
+      "embedding_query_input": 30,
+      "embedding_index_input": 226,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              27
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.3669
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.3649
+              },
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.346
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.2916
+              },
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.2714
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "proposed": "keep_valid_rows",
+            "continuation": false,
+            "phrase_reason": "accepted",
+            "retrieval_margin": -0.0209,
+            "judge_weight": 0.1,
+            "margin": 0.0791,
+            "accepted": true,
+            "selected": "keep_valid_rows",
+            "reason": "accepted"
+          },
+          {
+            "span": [
+              27,
+              41
+            ],
+            "candidates": [
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.3983
+              },
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.3807
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.3343
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.3339
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.3283
+              }
+            ],
+            "decision": "import_and_notify",
+            "proposed": "import_and_notify",
+            "continuation": false,
+            "phrase_reason": "unsupported_or_unresolved",
+            "retrieval_margin": null,
+            "judge_weight": 0.1,
+            "margin": null,
+            "accepted": false,
+            "selected": null,
+            "reason": "unsupported_or_unresolved"
+          }
+        ]
+      }
+    },
+    {
+      "case": 2,
+      "expected": [
+        "keep_valid_rows"
+      ],
+      "actual": [
+        "keep_valid_rows"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            78
+          ],
+          "selected": "keep_valid_rows",
+          "status": "ready"
+        }
+      ],
+      "status": "ready",
+      "exact": true,
+      "input": 334,
+      "output": 21,
+      "llm_input": 307,
+      "embedding_query_input": 27,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              43
+            ],
+            "candidates": [
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.4144
+              },
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.4133
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.4021
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.3456
+              },
+              {
+                "operation": "highest_customer_value",
+                "executable": false,
+                "score": 0.2754
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "proposed": "keep_valid_rows",
+            "continuation": false,
+            "phrase_reason": "accepted",
+            "retrieval_margin": 0.0011,
+            "judge_weight": 0.1,
+            "margin": 0.1011,
+            "accepted": true,
+            "selected": "keep_valid_rows",
+            "reason": "accepted"
+          },
+          {
+            "span": [
+              43,
+              78
+            ],
+            "candidates": [
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.3778
+              },
+              {
+                "operation": "additional_side_effects",
+                "executable": false,
+                "score": 0.3721
+              },
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.3489
+              },
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.3336
+              },
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.2961
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "proposed": "keep_valid_rows",
+            "continuation": true,
+            "phrase_reason": "accepted",
+            "retrieval_margin": -0.0443,
+            "judge_weight": 0.1,
+            "margin": 0.0557,
+            "same_task": true,
+            "accepted": true,
+            "selected": "keep_valid_rows",
+            "reason": "accepted"
+          }
+        ]
+      }
+    },
+    {
+      "case": 3,
+      "expected": [
+        "oldest_first"
+      ],
+      "actual": [
+        "oldest_first"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            58
+          ],
+          "selected": "oldest_first",
+          "status": "ready"
+        }
+      ],
+      "status": "ready",
+      "exact": true,
+      "input": 103,
+      "output": 7,
+      "llm_input": 92,
+      "embedding_query_input": 11,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              58
+            ],
+            "candidates": [
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.6356
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.6269
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.6213
+              },
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.5979
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.5711
+              }
+            ],
+            "decision": "oldest_first",
+            "proposed": "oldest_first",
+            "continuation": false,
+            "phrase_reason": "accepted",
+            "retrieval_margin": 0.0087,
+            "judge_weight": 0.1,
+            "margin": 0.1087,
+            "accepted": true,
+            "selected": "oldest_first",
+            "reason": "accepted"
+          }
+        ]
+      }
+    },
+    {
+      "case": 4,
+      "expected": [
+        "newest_first",
+        null
+      ],
+      "actual": [
+        "newest_first",
+        null
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            33
+          ],
+          "selected": "newest_first",
+          "status": "ready"
+        },
+        {
+          "span": [
+            33,
+            65
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "status": "no_match",
+      "exact": true,
+      "input": 243,
+      "output": 15,
+      "llm_input": 228,
+      "embedding_query_input": 15,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              33
+            ],
+            "candidates": [
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.6942
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.6368
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.6151
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.5737
+              },
+              {
+                "operation": "highest_customer_value",
+                "executable": false,
+                "score": 0.563
+              }
+            ],
+            "decision": "newest_first",
+            "proposed": "newest_first",
+            "continuation": false,
+            "phrase_reason": "accepted",
+            "retrieval_margin": 0.0573,
+            "judge_weight": 0.1,
+            "margin": 0.1573,
+            "accepted": true,
+            "selected": "newest_first",
+            "reason": "accepted"
+          },
+          {
+            "span": [
+              33,
+              65
+            ],
+            "candidates": [
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.4804
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.455
+              },
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.4534
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.424
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.4175
+              }
+            ],
+            "decision": "import_and_notify",
+            "proposed": "?",
+            "continuation": false,
+            "phrase_reason": "unsupported_or_unresolved",
+            "retrieval_margin": null,
+            "judge_weight": 0.1,
+            "margin": null,
+            "accepted": false,
+            "selected": null,
+            "reason": "unsupported_or_unresolved"
+          }
+        ]
+      }
+    },
+    {
+      "case": 5,
+      "expected": [
+        "quarantine_batch"
+      ],
+      "actual": [
+        "quarantine_batch"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            70
+          ],
+          "selected": "quarantine_batch",
+          "status": "ready"
+        }
+      ],
+      "status": "ready",
+      "exact": true,
+      "input": 118,
+      "output": 7,
+      "llm_input": 101,
+      "embedding_query_input": 17,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              70
+            ],
+            "candidates": [
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.514
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.4096
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.3686
+              },
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.3593
+              },
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.3541
+              }
+            ],
+            "decision": "quarantine_batch",
+            "proposed": "quarantine_batch",
+            "continuation": false,
+            "phrase_reason": "accepted",
+            "retrieval_margin": 0.1045,
+            "judge_weight": 0.1,
+            "margin": 0.2045,
+            "accepted": true,
+            "selected": "quarantine_batch",
+            "reason": "accepted"
+          }
+        ]
+      }
+    },
+    {
+      "case": 6,
+      "expected": [
+        null
+      ],
+      "actual": [
+        null
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            66
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "status": "no_match",
+      "exact": true,
+      "input": 106,
+      "output": 10,
+      "llm_input": 94,
+      "embedding_query_input": 12,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              66
+            ],
+            "candidates": [
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.4974
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.4924
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.4789
+              },
+              {
+                "operation": "rank_by_another_attribute",
+                "executable": false,
+                "score": 0.4745
+              },
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.4564
+              }
+            ],
+            "decision": "rank_by_another_attribute",
+            "proposed": "rank_by_another_attribute",
+            "continuation": false,
+            "phrase_reason": "unsupported_or_unresolved",
+            "retrieval_margin": null,
+            "judge_weight": 0.1,
+            "margin": null,
+            "accepted": false,
+            "selected": null,
+            "reason": "unsupported_or_unresolved"
+          }
+        ]
+      }
+    },
+    {
+      "case": 7,
+      "expected": [
+        "reject_batch",
+        null
+      ],
+      "actual": [
+        "reject_batch",
+        null
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            68
+          ],
+          "selected": "reject_batch",
+          "status": "ready"
+        },
+        {
+          "span": [
+            68,
+            95
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "status": "no_match",
+      "exact": true,
+      "input": 290,
+      "output": 14,
+      "llm_input": 256,
+      "embedding_query_input": 34,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              68
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.3513
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.316
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.2894
+              },
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.2808
+              },
+              {
+                "operation": "additional_side_effects",
+                "executable": false,
+                "score": 0.272
+              }
+            ],
+            "decision": "reject_batch",
+            "proposed": "reject_batch",
+            "continuation": false,
+            "phrase_reason": "accepted",
+            "retrieval_margin": 0.0353,
+            "judge_weight": 0.1,
+            "margin": 0.1353,
+            "accepted": true,
+            "selected": "reject_batch",
+            "reason": "accepted"
+          },
+          {
+            "span": [
+              68,
+              95
+            ],
+            "candidates": [
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.3359
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.3246
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.3086
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.3056
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.3024
+              }
+            ],
+            "decision": "import_and_notify",
+            "proposed": "?",
+            "continuation": false,
+            "phrase_reason": "unsupported_or_unresolved",
+            "retrieval_margin": null,
+            "judge_weight": 0.1,
+            "margin": null,
+            "accepted": false,
+            "selected": null,
+            "reason": "unsupported_or_unresolved"
+          }
+        ]
+      }
+    },
+    {
+      "case": 8,
+      "expected": [
+        "highest_priority",
+        "highest_priority"
+      ],
+      "actual": [
+        "highest_priority",
+        "highest_priority"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            48
+          ],
+          "selected": "highest_priority",
+          "status": "ready"
+        },
+        {
+          "span": [
+            48,
+            95
+          ],
+          "selected": "highest_priority",
+          "status": "ready"
+        }
+      ],
+      "status": "split_required",
+      "exact": true,
+      "input": 386,
+      "output": 26,
+      "llm_input": 366,
+      "embedding_query_input": 20,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              48
+            ],
+            "candidates": [
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.6407
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.6309
+              },
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.615
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.6066
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.5775
+              }
+            ],
+            "decision": "highest_priority",
+            "proposed": "highest_priority",
+            "continuation": false,
+            "phrase_reason": "leading_counterexample",
+            "retrieval_margin": -0.0098,
+            "judge_weight": 0.1,
+            "margin": 0.0902,
+            "matched_definition": "Highest urgency or priority rating.",
+            "contract_confirmed": true,
+            "accepted": true,
+            "selected": "highest_priority",
+            "reason": "confirmed_by_contract"
+          },
+          {
+            "span": [
+              48,
+              95
+            ],
+            "candidates": [
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.597
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.5867
+              },
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.5841
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.5496
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.5413
+              }
+            ],
+            "decision": "highest_priority",
+            "proposed": "highest_priority",
+            "continuation": false,
+            "phrase_reason": "leading_counterexample",
+            "retrieval_margin": -0.0103,
+            "judge_weight": 0.1,
+            "margin": 0.0897,
+            "matched_definition": "Highest urgency or priority rating.",
+            "contract_confirmed": true,
+            "accepted": true,
+            "selected": "highest_priority",
+            "reason": "confirmed_by_contract"
+          }
+        ]
+      }
+    },
+    {
+      "case": 9,
+      "expected": [
+        "reject_batch"
+      ],
+      "actual": [
+        "reject_batch"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            54
+          ],
+          "selected": "reject_batch",
+          "status": "ready"
+        }
+      ],
+      "status": "ready",
+      "exact": true,
+      "input": 117,
+      "output": 6,
+      "llm_input": 105,
+      "embedding_query_input": 12,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              54
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.5716
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.4547
+              },
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.4438
+              },
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.4407
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.405
+              }
+            ],
+            "decision": "reject_batch",
+            "proposed": "reject_batch",
+            "continuation": false,
+            "phrase_reason": "accepted",
+            "retrieval_margin": 0.1168,
+            "judge_weight": 0.1,
+            "margin": 0.2168,
+            "accepted": true,
+            "selected": "reject_batch",
+            "reason": "accepted"
+          }
+        ]
+      }
+    }
+  ],
+  "input": 2149,
+  "output": 141
+}

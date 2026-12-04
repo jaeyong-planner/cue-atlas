@@ -12,7 +12,7 @@ from .task_plan import (
     CHOICE_FRAME,
     CONNECTOR,
     group_parts,
-    parallel_scopes,
+    named_targets,
     parts,
 )
 
@@ -281,9 +281,10 @@ def choose_local(
         *alternatives,
         "?",
     ]
-    independent_scopes = parallel_scopes(request, spans)
+    scope = named_targets(request, spans)
+    independent_scopes = scope is not None
     additive_pair = False
-    if count == 2 and rankings is not None:
+    if not independent_scopes and count == 2 and rankings is not None:
         tail = request[spans[1].start : spans[1].end].strip()
         # A conjunction can introduce either a refinement or another duty.
         # Isolate it when evidence changes from executable to a counterexample.
@@ -298,7 +299,41 @@ def choose_local(
                 and not REMAINDER.search(tail)
             )
         )
-    if count == 1 or additive_pair:
+    if independent_scopes:
+        # The source already fixes every task boundary. Judge the actual selection
+        # criterion at each named target without borrowing another target's label.
+        pattern, ids = scope
+        options = {"Other or unclear": "?"}
+        for label in displayed:
+            prefix, detail = signatures[label]
+            if prefix:
+                detail = " → ".join([" / ".join(step) for step in prefix] + [detail])
+            options[detail] = label if detail not in options else "?"
+        for key in displayed.values():
+            effect = methods[key].get("effect")
+            if effect:
+                for label in dict.fromkeys(
+                    [*effect.contrast_descriptions, *effect.alternatives]
+                ):
+                    if label not in identifiers:
+                        explanation = effect.contrast_descriptions.get(
+                            label, label.replace("_", " ")
+                        )
+                        options[explanation] = "?"
+        lines = [
+            "Which definition describes the actual selection rule or operation at each target? Choose Other or unclear when none is exact. Definitions:",
+            *options,
+        ]
+        content = json.dumps({"request": pattern, "targets": ids}, ensure_ascii=False)
+        schema = {
+            "type": "object",
+            "required": ids,
+            "additionalProperties": False,
+            "properties": {
+                target: {"type": "string", "enum": list(options)} for target in ids
+            },
+        }
+    elif count == 1 or additive_pair:
         content = request[: spans[0].end].strip() if additive_pair else request
         lines.append(
             "Which operation has the requester actually chosen? ? if the choice is still open, "
@@ -335,10 +370,29 @@ def choose_local(
     if vector_usage:
         usage.update(llm_input=0, **vector_usage)
     answer = _decision(
-        usage, model, port, prompt, content, schema, max(48, min(2048, 24 * count + 24))
+        usage,
+        model,
+        port,
+        prompt,
+        content,
+        schema,
+        max(48, min(2048, (80 if independent_scopes else 24) * count + 24)),
     )
     groups = [{"end": 1, "op": answer}] if count == 1 else answer
-    if additive_pair:
+    if independent_scopes:
+        if (
+            not isinstance(answer, dict)
+            or set(answer) != set(ids)
+            or any(
+                not isinstance(value, str) or value not in options
+                for value in answer.values()
+            )
+        ):
+            raise SemanticResponseError("invalid named-target decisions", usage)
+        groups = [
+            {"end": i, "op": options[answer[target]]} for i, target in enumerate(ids, 1)
+        ]
+    elif additive_pair:
         # The second phrase is resolved independently in the per-span pass.
         groups = [{"end": 1, "op": answer}, {"end": 2, "op": "?"}]
     if not _partition_covers(groups, choices, count):
@@ -389,7 +443,6 @@ def choose_local(
     }
     selections = []
     evidence = []
-    peer_labels = {group["op"] for group in groups} if independent_scopes else set()
     group_index = 0
     start = 0
     label = groups[0]["op"]
@@ -436,30 +489,6 @@ def choose_local(
             if label in displayed and signatures[label] not in collisions
             else None
         )
-        recovered_from_peer = False
-        if key is None and independent_scopes and rankings and rankings[pos]:
-            candidate = rankings[pos][0][0]
-            if (
-                candidate in peer_labels
-                and candidate in displayed
-                and signatures[candidate] not in collisions
-            ):
-                method = methods[identifiers[candidate]]
-                reason, _ = decision_gate(candidate, rankings[pos], supported=True)
-                if reason == "accepted" and _verify(
-                    model,
-                    port,
-                    usage,
-                    "Does this exact rule apply to this specific target? False for an unsupported "
-                    "target, different criterion or extra deliverable.",
-                    {
-                        "phrase": fragment,
-                        "operation": method["instruction"],
-                        "criterion": method["criterion"],
-                    },
-                ):
-                    label, key = candidate, identifiers[candidate]
-                    recovered_from_peer = True
         continuation = not new_group and not independent_scopes
         preceding_key = selections[-1][0] if pos else None
         same = None
@@ -491,18 +520,10 @@ def choose_local(
                 key = preceding_key
         if not continuation:
             start = pos
-        group_begin = groups[group_index - 1]["end"] if group_index else 0
-        shared_scope_proposal = (
-            independent_scopes and groups[group_index]["end"] - group_begin > 1
-        )
         passed = key is not None
         if rankings is not None:
             ranked = rankings[pos]
             reason, margin = decision_gate(label, ranked, supported=passed)
-            if shared_scope_proposal and reason == "accepted":
-                # A proposal shared across distinct targets must establish
-                # applicability to each target even when the vectors agree.
-                reason = "unverified_scope"
             if passed and reason == "accepted" and ranked[0][0] not in identifiers:
                 reason = "leading_counterexample"
             trace = {
@@ -516,6 +537,7 @@ def choose_local(
                     for name, score in ranked
                 ],
                 "decision": label,
+                "proposed": groups[group_index]["op"],
                 "continuation": continuation,
                 "phrase_reason": reason,
                 "retrieval_margin": round(margin - JUDGE_WEIGHT, 4)
@@ -524,8 +546,8 @@ def choose_local(
                 "judge_weight": JUDGE_WEIGHT,
                 "margin": round(margin, 4) if margin is not None else None,
             }
-            if recovered_from_peer:
-                trace["peer_contract_confirmed"] = True
+            if independent_scopes:
+                trace["matched_definition"] = answer[ids[pos]]
             if continuation and key is not None:
                 if selections[-1][0] != key:
                     reason = "unverified_preceding_task"
@@ -582,7 +604,7 @@ def choose_local(
             if (
                 key is not None
                 and not continuation
-                and reason != "accepted"
+                and reason not in {"accepted", "weak_evidence", "outside_top_k"}
                 and (
                     reason != "separate_obligation"
                     or (trace["phrase_reason"] == "accepted")
@@ -597,9 +619,14 @@ def choose_local(
                 "accepted_in_context",
                 "confirmed_by_contract",
             }
-            evidence.append({**trace, "accepted": passed, "reason": reason})
-        elif shared_scope_proposal and passed:
-            passed = _exact_method(model, port, usage, methods[key], fragment)
+            evidence.append(
+                {
+                    **trace,
+                    "accepted": passed,
+                    "selected": label if passed else None,
+                    "reason": reason,
+                }
+            )
         selections.append((key if passed else None, continuation))
     if rankings is not None:
         return group_parts(

@@ -1,0 +1,542 @@
+{
+  "fixture": "parallel-target-unseen.json",
+  "model": "gemma4:26b",
+  "embedding_model": "qwen3-embedding:0.6b",
+  "exact": 2,
+  "total": 4,
+  "rows": [
+    {
+      "case": 1,
+      "expected": [
+        "oldest_first",
+        "oldest_first"
+      ],
+      "actual": [
+        "oldest_first",
+        null
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            64
+          ],
+          "selected": "oldest_first",
+          "status": "ready"
+        },
+        {
+          "span": [
+            64,
+            127
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "status": "no_match",
+      "exact": false,
+      "input": 556,
+      "output": 22,
+      "llm_input": 294,
+      "embedding_query_input": 36,
+      "embedding_index_input": 226,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              64
+            ],
+            "candidates": [
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.4968
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.4929
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.4907
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.483
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.4283
+              }
+            ],
+            "decision": "oldest_first",
+            "proposed": "oldest_first",
+            "continuation": false,
+            "phrase_reason": "leading_counterexample",
+            "retrieval_margin": -0.0061,
+            "judge_weight": 0.1,
+            "margin": 0.0939,
+            "matched_definition": "Earliest arrival; longest wait.",
+            "contract_confirmed": true,
+            "accepted": true,
+            "selected": "oldest_first",
+            "reason": "confirmed_by_contract"
+          },
+          {
+            "span": [
+              64,
+              127
+            ],
+            "candidates": [
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.5038
+              },
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.4963
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.4912
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.4831
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.4451
+              }
+            ],
+            "decision": "?",
+            "proposed": "?",
+            "continuation": false,
+            "phrase_reason": "unsupported_or_unresolved",
+            "retrieval_margin": null,
+            "judge_weight": 0.1,
+            "margin": null,
+            "matched_definition": "Other or unclear",
+            "accepted": false,
+            "selected": null,
+            "reason": "unsupported_or_unresolved"
+          }
+        ]
+      }
+    },
+    {
+      "case": 2,
+      "expected": [
+        "reject_batch",
+        "reject_batch"
+      ],
+      "actual": [
+        "reject_batch",
+        "reject_batch"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            53
+          ],
+          "selected": "reject_batch",
+          "status": "ready"
+        },
+        {
+          "span": [
+            53,
+            105
+          ],
+          "selected": "reject_batch",
+          "status": "ready"
+        }
+      ],
+      "status": "split_required",
+      "exact": true,
+      "input": 239,
+      "output": 28,
+      "llm_input": 213,
+      "embedding_query_input": 26,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              53
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.6372
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.5898
+              },
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.5722
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.4823
+              },
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.4691
+              }
+            ],
+            "decision": "reject_batch",
+            "proposed": "reject_batch",
+            "continuation": false,
+            "phrase_reason": "accepted",
+            "retrieval_margin": 0.0475,
+            "judge_weight": 0.1,
+            "margin": 0.1475,
+            "matched_definition": "Refuse whole invalid batch; import nothing.",
+            "accepted": true,
+            "selected": "reject_batch",
+            "reason": "accepted"
+          },
+          {
+            "span": [
+              53,
+              105
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.6308
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.5888
+              },
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.573
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.4821
+              },
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.478
+              }
+            ],
+            "decision": "reject_batch",
+            "proposed": "reject_batch",
+            "continuation": false,
+            "phrase_reason": "accepted",
+            "retrieval_margin": 0.0419,
+            "judge_weight": 0.1,
+            "margin": 0.1419,
+            "matched_definition": "Refuse whole invalid batch; import nothing.",
+            "accepted": true,
+            "selected": "reject_batch",
+            "reason": "accepted"
+          }
+        ]
+      }
+    },
+    {
+      "case": 3,
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            54
+          ],
+          "selected": null,
+          "status": "no_match"
+        },
+        {
+          "span": [
+            54,
+            107
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "status": "no_match",
+      "exact": true,
+      "input": 238,
+      "output": 34,
+      "llm_input": 212,
+      "embedding_query_input": 26,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              54
+            ],
+            "candidates": [
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.5708
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.4881
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.4752
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.4663
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.4498
+              }
+            ],
+            "decision": "?",
+            "proposed": "?",
+            "continuation": false,
+            "phrase_reason": "unsupported_or_unresolved",
+            "retrieval_margin": null,
+            "judge_weight": 0.1,
+            "margin": null,
+            "matched_definition": "Rank jobs by a quantity other than arrival time or urgency.",
+            "accepted": false,
+            "selected": null,
+            "reason": "unsupported_or_unresolved"
+          },
+          {
+            "span": [
+              54,
+              107
+            ],
+            "candidates": [
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.5566
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.4885
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.4708
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.4577
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.4557
+              }
+            ],
+            "decision": "?",
+            "proposed": "?",
+            "continuation": false,
+            "phrase_reason": "unsupported_or_unresolved",
+            "retrieval_margin": null,
+            "judge_weight": 0.1,
+            "margin": null,
+            "matched_definition": "Rank jobs by a quantity other than arrival time or urgency.",
+            "accepted": false,
+            "selected": null,
+            "reason": "unsupported_or_unresolved"
+          }
+        ]
+      }
+    },
+    {
+      "case": 4,
+      "expected": [
+        "newest_first",
+        "newest_first"
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            28
+          ],
+          "selected": null,
+          "status": "no_match"
+        },
+        {
+          "span": [
+            28,
+            55
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "status": "no_match",
+      "exact": false,
+      "input": 421,
+      "output": 28,
+      "llm_input": 385,
+      "embedding_query_input": 36,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              28
+            ],
+            "candidates": [
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.5623
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.5596
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.5162
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.5144
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.497
+              }
+            ],
+            "decision": "newest_first",
+            "proposed": "newest_first",
+            "continuation": false,
+            "phrase_reason": "leading_counterexample",
+            "retrieval_margin": -0.0653,
+            "judge_weight": 0.1,
+            "margin": 0.0347,
+            "matched_definition": "Latest arrival; most recently submitted.",
+            "contract_confirmed": false,
+            "accepted": false,
+            "selected": null,
+            "reason": "leading_counterexample"
+          },
+          {
+            "span": [
+              28,
+              55
+            ],
+            "candidates": [
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.5542
+              },
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.5285
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.4947
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.4933
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.4933
+              }
+            ],
+            "decision": "newest_first",
+            "proposed": "newest_first",
+            "continuation": false,
+            "phrase_reason": "leading_counterexample",
+            "retrieval_margin": -0.0609,
+            "judge_weight": 0.1,
+            "margin": 0.0391,
+            "matched_definition": "Latest arrival; most recently submitted.",
+            "contract_confirmed": false,
+            "accepted": false,
+            "selected": null,
+            "reason": "leading_counterexample"
+          }
+        ]
+      }
+    }
+  ],
+  "input": 1454,
+  "output": 112
+}

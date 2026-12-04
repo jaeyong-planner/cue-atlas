@@ -1,0 +1,14 @@
+{
+  "protocol": "Reserved confirmation cohort. Fix both source ranges, decisions and whole-plan status before running the final selector. Four supported and four unsupported requests. No single-target collapsing.",
+  "cases": [
+    ["queue", "For counter S serve whoever joined the line first. For counter V serve whoever joined the line first.", ["oldest_first","oldest_first"]],
+    ["batch", "In bundle 11 enter just the records that passed validation. In bundle 14 enter just the records that passed validation.", ["keep_valid_rows","keep_valid_rows"]],
+    ["queue", "보관함 Q에서 긴급 등급이 최대인 의뢰부터 넘겨. 보관함 W에서 긴급 등급이 최대인 의뢰부터 넘겨.", ["highest_priority","highest_priority"]],
+    ["batch", "En lote 2 rechaza todo el envío si algún registro es inválido. En lote 6 rechaza todo el envío si algún registro es inválido.", ["reject_batch","reject_batch"]],
+    ["queue", "From basket R select the consignment with the lowest insurance fee. From basket T select the consignment with the lowest insurance fee.", [null,null]],
+    ["queue", "접수함 J에서 파일 크기가 가장 작은 접수 건을 골라. 접수함 N에서 파일 크기가 가장 작은 접수 건을 골라.", [null,null]],
+    ["batch", "In folder 4 keep a random half of the entries for inspection. In folder 6 keep a random half of the entries for inspection.", [null,null]],
+    ["queue", "Dans le bac K sélectionne le dossier dont le nom est le plus long. Dans le bac P sélectionne le dossier dont le nom est le plus long.", [null,null]]
+  ],
+  "task_boundaries": {"1":["For counter V"], "2":["In bundle 14"], "3":["보관함 W"], "4":["En lote 6"], "5":["From basket T"], "6":["접수함 N"], "7":["In folder 6"], "8":["Dans le bac P"]}
+}

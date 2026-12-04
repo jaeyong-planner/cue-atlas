@@ -7,6 +7,7 @@ import pytest
 
 from cueatlas.atlas import Atlas
 from cueatlas.learning import Learning
+from cueatlas.model import DecisionEffect
 from cueatlas.retrieval import decision_gate
 from cueatlas.semantic import SemanticResponseError, choose_local
 from cueatlas.task_plan import parallel_scopes, parts
@@ -26,6 +27,7 @@ from cueatlas.task_plan import parallel_scopes, parts
         ("A를 읽어. 그다음 이어서 B를 써.", 2),
         ("If a row is bad then reject the file.", 1),
         ("검수해。通知して。", 2),
+        ("In ledger X reject it. In ledger Y reject it.", 2),
     ],
 )
 def test_lossless_boundaries(text, count):
@@ -51,6 +53,7 @@ def test_per_task_gate():
         ("From list A select the oldest. From list B select the oldest.", True),
         ("목록 A에서 가장 오래된 걸 골라. 목록 B에서 가장 오래된 걸 골라.", True),
         ('In region "East" check stock. In region "West" check stock.', True),
+        ("Dans le bac A trie les colis. Dans le bac B trie les colis.", True),
         ("From list A select the oldest. From list A select the oldest.", False),
         ("From list A select the oldest. From list B select the newest.", False),
         ("Wait for 10 minutes. Wait for 20 minutes.", False),
@@ -67,11 +70,9 @@ def test_parallel_tasks_keep_independent_decisions(monkeypatch):
 
     def classify(model, port, prompt, content, schema, max_output):
         calls.append(schema)
-        return {
-            "message": {
-                "content": '[{"end":1,"op":"lookup"},{"end":2,"op":"?"},{"end":3,"op":"lookup"}]'
-            }
-        }, {
+        definition = "Lookup where authorized / Entry found"
+        answer = {"C": definition, "B": "Other or unclear", "A": definition}
+        return {"message": {"content": json.dumps(answer)}}, {
             "input": 12,
             "output": 6,
         }
@@ -88,15 +89,22 @@ def test_parallel_tasks_keep_independent_decisions(monkeypatch):
     plan, usage = choose_local(text, methods, "local")
     assert [key for key, _ in plan.groups] == ["1", None, "1"]
     assert [group[0] for _, group in plan.groups] == parts(text)
-    assert len(calls) == 1 and calls[0]["maxItems"] == 3
+    assert len(calls) == 1 and calls[0]["required"] == ["A", "B", "C"]
     assert usage == {"input": 12, "output": 6}
 
 
-@pytest.mark.parametrize("applies", [True, False])
-def test_scoped_recovery_checks_the_missing_target(monkeypatch, applies):
+@pytest.mark.parametrize(
+    "proposal,ranking,rejection",
+    [
+        ("?", [("lookup", 0.8)], "unsupported_or_unresolved"),
+        ("lookup", [("lookup", 0.06)], "weak_evidence"),
+        ("lookup", [("contrast", 0.8)], "outside_top_k"),
+    ],
+)
+def test_target_refusals_cannot_be_promoted(monkeypatch, proposal, ranking, rejection):
     def retrieve(*args):
         return (
-            [[("lookup", 0.8)], [("lookup", 0.8)]],
+            [ranking, [("lookup", 0.8)]],
             {"embedding_query_input": 4, "embedding_index_input": 2},
             "digest",
         )
@@ -105,11 +113,14 @@ def test_scoped_recovery_checks_the_missing_target(monkeypatch, applies):
 
     def classify(model, port, prompt, content, schema, limit):
         calls.append(content)
-        decision = (
-            [{"end": 1, "op": "?"}, {"end": 2, "op": "lookup"}]
-            if schema["type"] == "array"
-            else applies
-        )
+        if schema["type"] == "boolean":
+            decision = True
+        else:
+            definition = "Look up eligible drawers / The target is eligible and the entry is found"
+            decision = {
+                "B": definition,
+                "A": "Other or unclear" if proposal == "?" else definition,
+            }
         return {"message": {"content": json.dumps(decision)}}, {
             "input": 10,
             "output": 2,
@@ -130,13 +141,24 @@ def test_scoped_recovery_checks_the_missing_target(monkeypatch, applies):
         "local",
         embedding_model="embed",
     )
-    assert [key for key, _ in plan.groups] == ["1" if applies else None, "1"]
-    assert len(calls) == 2 and json.loads(calls[-1])["phrase"] == "In drawer A find it."
-    assert usage["input"] == 26 and usage["output"] == 4
+    assert [key for key, _ in plan.groups] == [None, "1"]
+    first, second = plan.retrieval["spans"]
+    assert (first["proposed"], first["reason"], first["selected"]) == (
+        proposal,
+        rejection,
+        None,
+    )
+    assert second["selected"] == "lookup"
+    assert len(calls) == 1
+    assert json.loads(calls[0]) == {
+        "request": "In drawer {target} find it.",
+        "targets": ["A", "B"],
+    }
+    assert usage["input"] == 16 and usage["output"] == 2
 
 
 @pytest.mark.parametrize("embedding_model", [None, "embed"])
-def test_merged_proposal_must_apply_to_each_named_target(monkeypatch, embedding_model):
+def test_merged_proposal_cannot_speak_for_two_targets(monkeypatch, embedding_model):
     def retrieve(*args):
         return (
             [[("lookup", 0.9)]] * 2,
@@ -145,10 +167,7 @@ def test_merged_proposal_must_apply_to_each_named_target(monkeypatch, embedding_
         )
 
     def classify(model, port, prompt, content, schema, limit):
-        if schema["type"] == "array":
-            decision = [{"end": 2, "op": "lookup"}]
-        else:
-            decision = json.loads(content)["phrase"].startswith("In drawer B")
+        decision = [{"end": 2, "op": "lookup"}]
         return {"message": {"content": json.dumps(decision)}}, {"input": 4, "output": 2}
 
     monkeypatch.setattr("cueatlas.semantic.retrieve", retrieve)
@@ -160,13 +179,61 @@ def test_merged_proposal_must_apply_to_each_named_target(monkeypatch, embedding_
             "criterion": "Drawer B returned a result",
         }
     }
+    with pytest.raises(
+        SemanticResponseError, match="invalid named-target decisions"
+    ) as exc:
+        choose_local(
+            "In drawer A find it. In drawer B find it.",
+            methods,
+            "local",
+            embedding_model=embedding_model,
+        )
+    assert exc.value.usage["output"] == 2
+
+
+def test_declared_counterexample_can_win_without_a_vector_slot(monkeypatch):
+    effect = DecisionEffect(
+        description="Select the largest priority score.",
+        alternatives=["other_field"],
+        contrast_descriptions={"other_field": "Select by another numeric field."},
+    )
+    methods = {
+        "1": {
+            "outcome": "urgent",
+            "instruction": "Select the most urgent parcel.",
+            "criterion": "Priority is maximal.",
+            "effect": effect,
+        }
+    }
+
+    def classify(model, port, prompt, content, schema, limit):
+        negative = effect.contrast_descriptions["other_field"]
+        assert negative in schema["properties"]["A"]["enum"]
+        return {"message": {"content": json.dumps({"A": negative, "B": negative})}}, {
+            "input": 8,
+            "output": 6,
+        }
+
+    monkeypatch.setattr("cueatlas.semantic._chat", classify)
+    monkeypatch.setattr(
+        "cueatlas.semantic.retrieve",
+        lambda *args: (
+            [[("urgent", 0.95)], [("urgent", 0.95)]],
+            {"embedding_query_input": 4, "embedding_index_input": 1},
+            "test",
+        ),
+    )
     plan, _ = choose_local(
-        "In drawer A find it. In drawer B find it.",
+        "In bin A take the biggest discount. In bin B take the biggest discount.",
         methods,
         "local",
-        embedding_model=embedding_model,
+        embedding_model="embed",
     )
-    assert [key for key, _ in plan.groups] == [None, "1"]
+    assert [key for key, _ in plan.groups] == [None, None]
+    assert all(
+        span["matched_definition"] == effect.contrast_descriptions["other_field"]
+        for span in plan.retrieval["spans"]
+    )
 
 
 def test_release_gate_checks_the_child_cue_and_its_source(monkeypatch, tmp_path):

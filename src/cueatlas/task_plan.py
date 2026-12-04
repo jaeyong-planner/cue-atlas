@@ -56,6 +56,11 @@ def parts(text):
         left = masked[starts[-1] : end].strip()
         if end >= last or not left or CONNECTOR.fullmatch(left):
             continue
+        # A named identifier such as ledger Y can also spell a conjunction.
+        # Preserve the identifier before considering it as a phrase boundary.
+        scope = SCOPE.match(masked[starts[-1] :])
+        if scope and end == starts[-1] + scope.start("target"):
+            continue
         if re.match(r"(?:if|when)\b", left, re.IGNORECASE) and re.match(
             r"then\b", masked[end:], re.IGNORECASE
         ):
@@ -78,23 +83,40 @@ def _literal(text, span):
 # Only one identifier may vary; changes in the requested action stay on
 # the ordinary semantic path.
 SCOPE = re.compile(
-    r"^(?:(?i:from|in|for|dans|pour|en|para|aus|für|em)\s+[\w-]+\s+|[가-힣]+\s+)"
+    r"^(?:(?i:from|in|for|dans|pour|en|para|aus|für|em)\s+"
+    r"(?:(?i:the|le|la|les|el|las|los|der|die|das|o|a)\s+)?[\w-]+\s+|[가-힣]+\s+)"
     r"(?P<target>[A-Z](?:\d+)?|\d+|\"[^\"\n]+\"|“[^”\n]+”)(?=[\s,:]|에서|의\s)"
 )
 
 
-def parallel_scopes(request, spans):
+def named_targets(request, spans):
+    """Return a shared source template and its ordered target IDs, if unambiguous."""
     if len(spans) < 2:
-        return False
-    shapes, targets = set(), set()
+        return None
+    shapes, targets = set(), []
+    template = None
     for span in spans:
         clause = _literal(request, span)
         match = SCOPE.match(clause)
         if not match or not clause[match.end() :].strip(" ,:"):
-            return False
+            return None
         shapes.add((clause[: match.start("target")], clause[match.end("target") :]))
-        targets.add(match["target"])
-    return len(shapes) == 1 and len(targets) == len(spans)
+        if template is None:
+            # Keep the first clause's original punctuation in the model input.
+            source = request[span.start : span.end].strip()
+            template = (
+                source[: match.start("target")]
+                + "{target}"
+                + source[match.end("target") :]
+            )
+        targets.append(match["target"])
+    if len(shapes) == 1 and len(set(targets)) == len(spans):
+        return template, targets
+    return None
+
+
+def parallel_scopes(request, spans):
+    return named_targets(request, spans) is not None
 
 
 def group_parts(text, spans, selections, retrieval=None):

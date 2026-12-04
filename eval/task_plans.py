@@ -70,6 +70,7 @@ def measure(fixtures, port, model, embedding_model=None, shared=False):
                     "status": card["status"],
                     "exact": exact,
                     **card["usage"],
+                    **({"retrieval": card["retrieval"]} if "retrieval" in card else {}),
                 }
             )
     return {
