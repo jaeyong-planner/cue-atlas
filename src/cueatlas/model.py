@@ -5,7 +5,7 @@ import re
 import unicodedata
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 KEY = r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*"
 REF = re.compile(r"\[\[(" + KEY + r")\]\]")
@@ -51,7 +51,50 @@ class Model(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
 
 
+class Anchor(Model):
+    path: str
+    marker: str
+    commit: str = Field(pattern=r"^(?:[a-f0-9]{40}|[a-f0-9]{64})$")
+    digest: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+class Choice(Model):
+    key: Key
+    label: str
+    reason: str
+    next_step: int | None = Field(default=None, ge=1)
+    recommend_when: Literal["default", "after_failure"] | None = None
+
+    @field_validator("label", "reason")
+    @classmethod
+    def check_text(cls, value):
+        if units(value) > 500:
+            raise ValueError("choice text exceeds 500 bytes")
+        return safe(value)
+
+
 class Step(Model):
+    choices: list[Choice] = Field(default_factory=list, max_length=12)
+
+    @model_validator(mode="after")
+    def unique_choices(self):
+        keys = [c.key for c in self.choices]
+        rules = [c.recommend_when for c in self.choices if c.recommend_when]
+        if len(keys) != len(set(keys)) or len(rules) != len(set(rules)):
+            raise ValueError(
+                "choice keys and recommendation rules must be unique per step"
+            )
+        return self
+
+    criterion: str | None = None
+    on_fail: int | None = Field(default=None, ge=1)
+    max_retries: int = Field(default=2, ge=0, le=20)
+
+    @field_validator("criterion")
+    @classmethod
+    def check_criterion(cls, value):
+        return safe(value) if value is not None else None
+
     title: str
     cues: list[str] = Field(min_length=1, max_length=128)
 
@@ -69,6 +112,17 @@ class Step(Model):
 
 
 class Document(Model):
+    labels: list[str] = Field(default_factory=list, max_length=40)
+
+    @field_validator("labels")
+    @classmethod
+    def check_labels(cls, values):
+        for label in values:
+            safe(label)
+            if units(label) > 160 or label.splitlines() != [label]:
+                raise ValueError("invalid discovery label")
+        return list(dict.fromkeys(values))
+
     key: Key
     summary: str
     version: int = Field(ge=1)
@@ -89,6 +143,7 @@ class Document(Model):
 
 
 class Cue(Document):
+    anchor: Anchor | None = None
     kind: Literal["cue"] = "cue"
     body: str
 
@@ -102,9 +157,50 @@ class Route(Document):
     kind: Literal["route"] = "route"
     steps: list[Step] = Field(min_length=1, max_length=128)
 
+    @field_validator("steps")
+    @classmethod
+    def check_targets(cls, steps):
+        for number, step in enumerate(steps, 1):
+            for choice in step.choices:
+                if (
+                    choice.next_step is not None
+                    and not number < choice.next_step <= len(steps)
+                ):
+                    raise ValueError(
+                        "choice destination must be a later step in this Route"
+                    )
+            if step.on_fail is not None and step.on_fail > number:
+                raise ValueError("failure must return to this or an earlier step")
+        return steps
 
-def dependencies(doc: Cue | Route) -> set[str]:
+
+class Task(Document):
+    kind: Literal["task"] = "task"
+    routes: list[Key] = Field(min_length=1, max_length=128)
+    needs: list[Key] = Field(default_factory=list, max_length=128)
+    origins: list[str] = Field(default_factory=list, max_length=40)
+
+    @field_validator("origins")
+    @classmethod
+    def check_origins(cls, values):
+        for item in values:
+            safe(item)
+            if len(item) > 100 or not re.fullmatch(r"[\w.:-]+", item):
+                raise ValueError("use an opaque message reference")
+        return list(dict.fromkeys(values))
+
+    @field_validator("routes", "needs")
+    @classmethod
+    def unique(cls, values):
+        if len(set(values)) != len(values):
+            raise ValueError("duplicate task dependency or Route")
+        return values
+
+
+def dependencies(doc: Cue | Route | Task) -> set[str]:
     found = refs(doc.summary)
+    if isinstance(doc, Task):
+        return found
     if isinstance(doc, Cue):
         return found | refs(doc.body)
     for step in doc.steps:

@@ -6,11 +6,16 @@ import json
 import os
 import re
 import tempfile
+from collections import ChainMap
+from collections.abc import Mapping
 from pathlib import Path
 
 from filelock import FileLock
 
-from .model import KEY, Cue, Resolve, Route, dependencies, reference, safe, units
+from .discovery import card, ranked
+from .model import KEY, Cue, Resolve, Route, Task, dependencies, reference, safe, units
+from .sources import inspect
+from .tasks import assemble
 
 
 class AtlasError(ValueError):
@@ -29,13 +34,13 @@ def atomic(path: Path, data: bytes) -> None:
         Path(temporary).unlink(missing_ok=True)
 
 
-def encode(doc: Cue | Route) -> bytes:
+def encode(doc: Cue | Route | Task) -> bytes:
     meta = doc.model_dump(exclude={"body"})
     body = doc.body if isinstance(doc, Cue) else ""
     return ("---\n" + json.dumps(meta, ensure_ascii=False) + "\n---\n" + body).encode()
 
 
-def decode(raw: bytes) -> Cue | Route:
+def decode(raw: bytes) -> Cue | Route | Task:
     header, divider, body = raw.decode().partition("\n---\n")
     if not divider or not header.startswith("---\n"):
         raise AtlasError("invalid document front matter")
@@ -44,14 +49,56 @@ def decode(raw: bytes) -> Cue | Route:
         raise AtlasError("invalid metadata")
     if meta.get("kind") == "cue":
         return Cue(**meta, body=body)
+    if not body and meta.get("kind") == "task":
+        return Task(**meta)
     if body or meta.get("kind") != "route":
         raise AtlasError("invalid route document")
     return Route(**meta)
 
 
+class Documents(Mapping):
+    """Read immutable documents on demand from one ledger snapshot."""
+
+    def __init__(self, atlas):
+        self.atlas = atlas
+        self.latest = {e["key"]: e for e in atlas.events()}
+        self.cache = {}
+
+    def __iter__(self):
+        return iter(self.latest)
+
+    def __len__(self):
+        return len(self.latest)
+
+    def version(self, key):
+        return self.latest[key]["version"]
+
+    def __getitem__(self, key):
+        if key not in self.cache:
+            self.cache[key] = self.atlas.read(self.latest[key])
+        return self.cache[key]
+
+
 class Atlas:
+    def documents(self):
+        return Documents(self)
+
+    def plan(self, key, offset=0, limit=20):
+        if offset < 0 or not 1 <= limit <= 100:
+            raise AtlasError("use offset >= 0 and limit between 1 and 100")
+        plan = assemble(self.documents(), key)
+        steps = plan["steps"]
+        return {
+            "key": key,
+            "total": len(steps),
+            "offset": offset,
+            "steps": steps[offset : offset + limit],
+            "versions": plan["versions"],
+        }
+
     def __init__(self, root: Path):
         self.root = root.resolve()
+        self._catalog_cache = None
 
     def path(self, relative: str) -> Path:
         path = self.root / relative
@@ -75,7 +122,7 @@ class Atlas:
         versions = {}
         for line in self.path("gate.log").read_text("utf-8").splitlines():
             row = json.loads(line)
-            if not isinstance(row, dict) or set(row) != {
+            if not isinstance(row, dict) or (set(row) - {"card"}) != {
                 "key",
                 "version",
                 "sha256",
@@ -94,7 +141,7 @@ class Atlas:
                 "[0-9a-f]{64}", row["sha256"]
             ):
                 raise AtlasError("invalid revision digest")
-            if not isinstance(row["evidence"], str):
+            if not isinstance(row["evidence"], str) or units(row["evidence"]) > 1000:
                 raise AtlasError("invalid evidence")
             safe(row["evidence"])
             events.append(row)
@@ -113,7 +160,7 @@ class Atlas:
             raise AtlasError("revision identity mismatch")
         return doc
 
-    def snapshot(self, *, history=False) -> dict[str, Cue | Route]:
+    def snapshot(self, *, history=False) -> dict[str, Cue | Route | Task]:
         events = self.events()
         current = {}
         if not history:
@@ -121,6 +168,8 @@ class Atlas:
         for event in events:
             doc = self.read(event)
             if history:
+                if "card" in event and event["card"] != card(doc):
+                    raise AtlasError("search metadata mismatch")
                 self.validate(doc, current)
             current[doc.key] = doc
         return current
@@ -130,23 +179,59 @@ class Atlas:
         old = current.get(doc.key)
         if old and type(old) is not type(doc):
             raise AtlasError("cannot change document kind")
+        if (
+            isinstance(doc, Cue)
+            and doc.anchor
+            and hashlib.sha256(doc.body.encode()).hexdigest() != doc.anchor.digest
+        ):
+            raise AtlasError("anchor digest differs from the pinned body")
+        if isinstance(doc, Task):
+            assemble(ChainMap({doc.key: doc}, current), doc.key)
         for dep in dependencies(doc):
             if not isinstance(current.get(dep), Cue):
                 raise AtlasError("reference must identify an existing Cue")
 
     @staticmethod
     def index(current, *, kind="cue", query=""):
-        needle = query.casefold().strip()
-        return [
-            {
-                "key": d.key,
-                "summary": d.summary,
-                "version": d.version,
-                "summary_units": units(d.summary),
+        return ranked((card(d) for d in current.values()), query, kind)
+
+    def discover(self, query="", kind=None):
+        stat = self.path("gate.log").stat()
+        signature = (stat.st_size, stat.st_mtime_ns, stat.st_ino)
+        cached = self._catalog_cache
+        if cached is None or cached[0] != signature:
+            latest = {e["key"]: e for e in self.events()}
+            rows = {
+                key: event.get("card") or card(self.read(event))
+                for key, event in latest.items()
             }
-            for d in sorted(current.values(), key=lambda d: d.key)
-            if d.kind == kind and needle in (d.key + " " + d.summary).casefold()
-        ]
+            self._catalog_cache = (signature, rows)
+        else:
+            rows = cached[1]
+        key = query.strip().upper()
+        if key.startswith("[[") and key.endswith("]]"):
+            key = key[2:-2]
+        candidates = [rows[key]] if key in rows else rows.values()
+        results = [dict(row) for row in ranked(candidates, query, kind)]
+        for row in results:
+            if row["kind"] == "route":
+                row["sources"] = [
+                    rows[key]["source"]
+                    for key in row["references"]
+                    if "source" in rows[key]
+                ]
+        return results
+
+    def source(self, key, root):
+        doc = self.documents().get(key)
+        if not isinstance(doc, Cue) or not doc.anchor:
+            raise AtlasError("select an anchored Cue")
+        return {
+            "key": doc.key,
+            "version": doc.version,
+            "body": doc.body,
+            **inspect(root, doc.anchor),
+        }
 
     @staticmethod
     def resolve(current, references, budget):
@@ -159,7 +244,7 @@ class Atlas:
         return Resolve.render(cues, budget)
 
     def route(self, name, budget):
-        current = self.snapshot()
+        current = self.documents()
         doc = current.get(name)
         if not isinstance(doc, Route):
             raise AtlasError("unknown Route")
@@ -177,13 +262,13 @@ class VersionGate:
     def __init__(self, atlas: Atlas):
         self.atlas = atlas
 
-    def record(self, doc: Cue | Route, *, expected: int, evidence: str) -> dict:
+    def record(self, doc: Cue | Route | Task, *, expected: int, evidence: str) -> dict:
         safe(evidence)
         if units(evidence) > 1000:
             raise AtlasError("evidence exceeds 1000 bytes")
         atlas = self.atlas
         with FileLock(atlas.path(".write.lock"), timeout=10):
-            current = atlas.snapshot()
+            current = atlas.documents()
             old = current.get(doc.key)
             if expected != (old.version if old else 0) or doc.version != expected + 1:
                 raise AtlasError("version conflict")
@@ -193,6 +278,7 @@ class VersionGate:
                 "key": doc.key,
                 "version": doc.version,
                 "sha256": hashlib.sha256(raw).hexdigest(),
+                "card": card(doc),
                 "evidence": evidence,
             }
             log = atlas.path("gate.log")

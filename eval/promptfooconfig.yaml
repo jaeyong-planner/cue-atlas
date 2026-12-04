@@ -24,3 +24,9 @@ tests:
     assert:
       - type: equals
         value: recorded
+
+  - vars:
+      case: readonly-run
+    assert:
+      - type: equals
+        value: denied

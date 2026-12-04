@@ -63,6 +63,15 @@ def test_stdio_and_cli_share_a_portable_atlas(tmp_path):
         ):
             await session.initialize()
             assert {t.name for t in (await session.list_tools()).tools} == {
+                "find_tasks",
+                "task_context",
+                "assemble_task",
+                "get_source",
+                "list_runs",
+                "run_history",
+                "resume_run",
+                "start_run",
+                "record_step",
                 "list_cues",
                 "resolve",
                 "search_cues",

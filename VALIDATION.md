@@ -26,3 +26,9 @@ The local pre-commit hook runs Semgrep OSS, Trivy filesystem vulnerability and s
 ## Historical verification
 
 The documentation-only change from `0cc5600` to `d412b71` recorded this historical run. Commit `0cc5600` was installed from a new private remote clone on Windows with Python 3.12. The README installation, Cue and Route example, CLI lint, stdio MCP round trip, 16 automated tests and Ruff checks passed. The local Promptfoo evaluation passed all four cases. Semgrep reported zero findings, Trivy reported zero dependency vulnerabilities and zero secrets, and Gitleaks reported zero findings on the staged tree and commit history. These results describe the checked revision and tool databases at the time of testing.
+
+## v0.2 task workflows
+
+The navigation suite creates a Git source fixture and crosses CLI and stdio MCP process boundaries. It checks Hangul and English initials, Spanish and Japanese labels, collisions, message origins, prerequisite ordering, shared prerequisites, cycle rejection, source relocation and drift, expired retry budgets, checkpoint conflicts and resuming a saved failure. A decision test selects a nonrecommended path explicitly; another exercises the after-failure recommendation. The discovery test forbids the reader from opening revision bodies while searching modern ledger metadata.
+
+Run the README tests and the local Promptfoo suite for this version. The v0.1 independent verdict and token figures above apply to the earlier candidate. They do not measure navigation latency, production task success, or independently certify v0.2.

@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Implement the permission check / 권한 검사 구현",
+    "criterion": "Record the implemented guest and editor decisions / 구현한 판정 두 가지 기록",
+    "cues": ["[[ACCESS-RULE]]"]
+  },
+  {
+    "title": "Verify both roles / 두 역할 검증",
+    "criterion": "Record the observed results for both roles / 두 역할의 실제 검증 결과 기록",
+    "cues": ["[[ACCESS-RULE]]"],
+    "on_fail": 1,
+    "max_retries": 1
+  }
+]

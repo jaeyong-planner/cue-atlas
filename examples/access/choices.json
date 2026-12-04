@@ -1,0 +1,13 @@
+[
+  {
+    "title":"Choose a review path / 검토 방식 선택",
+    "criterion":"Record why the path fits this change / 선택 근거 기록",
+    "cues":["[[ACCESS-RULE]]"],
+    "choices":[
+      {"key":"STANDARD","label":"Standard / 기본 검토","reason":"The role checks have already passed. / 역할 검증을 통과했습니다.","recommend_when":"default","next_step":3},
+      {"key":"DETAILED","label":"Detailed / 상세 검토","reason":"A previous check failed. Review the evidence again. / 직전 검사에 실패해 근거를 다시 확인합니다.","recommend_when":"after_failure","next_step":2}
+    ]
+  },
+  {"title":"Inspect supporting evidence / 근거 재검토","cues":["[[ACCESS-RULE]]"]},
+  {"title":"Summarize the observed results / 검증 결과 요약","criterion":"Attach observations for both roles / 두 역할의 관찰 결과 첨부","on_fail":1,"max_retries":1,"cues":["[[ACCESS-RULE]]"]}
+]

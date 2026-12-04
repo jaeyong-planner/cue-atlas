@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: MIT
+"""Locale-neutral discovery with Hangul and word-initial shortcuts."""
+
+import re
+import unicodedata
+
+CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
+
+
+def fold(text):
+    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+
+
+def initials(label):
+    label = unicodedata.normalize("NFC", label)
+    words = re.findall(r"[^\W_]+", label, flags=re.UNICODE)
+    local = "".join(
+        CHO[(ord(c) - 0xAC00) // 588] if "가" <= c <= "힣" else c
+        for word in words
+        for c in word
+    )
+    return {fold(local), fold("".join(word[0] for word in words))}
+
+
+def card(doc):
+    from .model import Cue, units
+
+    row = {
+        "key": doc.key,
+        "kind": doc.kind,
+        "summary": doc.summary,
+        "summary_units": units(doc.summary),
+        "version": doc.version,
+        "labels": doc.labels,
+    }
+    if isinstance(doc, Cue) and doc.anchor:
+        row["source"] = doc.anchor.model_dump()
+    elif doc.kind == "route":
+        row["references"] = list(
+            dict.fromkeys(r[2:-2] for step in doc.steps for r in step.cues)
+        )
+    if doc.kind == "task":
+        row.update(routes=doc.routes, needs=doc.needs, origins=doc.origins)
+    return row
+
+
+def ranked(rows, query, kind=None):
+    query = fold(query)
+    matches = []
+    for row in rows:
+        if kind and row["kind"] != kind:
+            continue
+        key = fold(row["key"])
+        labels = [row["summary"], row["key"].replace("-", " "), *row.get("labels", [])]
+        names = [fold(s) for s in labels + row.get("origins", [])]
+        if not query:
+            rank = 0
+        elif query in (key, "[[" + key + "]]"):
+            rank = 5
+        elif query in names:
+            rank = 4
+        elif any(query.replace(" ", "") in initials(s) for s in labels):
+            rank = 3
+        elif any(n.startswith(query) for n in names):
+            rank = 2
+        elif any(query in n for n in names) or any(
+            len(n) >= 3 and f" {n} " in f" {query} " for n in names
+        ):
+            rank = 1
+        else:
+            continue
+        matches.append((-rank, row["key"], row))
+    return [r for _, _, r in sorted(matches, key=lambda m: m[:2])]

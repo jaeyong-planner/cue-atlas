@@ -9,25 +9,30 @@ from mcp.server.fastmcp import FastMCP
 
 from .atlas import Atlas, VersionGate
 from .model import Cue, Route, Step
+from .runs import Runs
 
 
-def create_server(atlas: Atlas, allow_writes: bool = False) -> FastMCP:
+def create_server(
+    atlas: Atlas, allow_writes: bool = False, sources: Path | None = None
+) -> FastMCP:
     server = FastMCP("Cue Atlas")
+
+    runs = Runs(atlas, sources)
 
     @server.tool()
     def list_cues() -> list[dict[str, Any]]:
         """List keys, summaries and versions for available Cues."""
-        return atlas.index(atlas.snapshot())
+        return atlas.discover(kind="cue")
 
     @server.tool()
     def search_cues(query: str) -> list[dict[str, Any]]:
         """Find literal text in Cue keys or summaries."""
-        return atlas.index(atlas.snapshot(), query=query)
+        return atlas.discover(query, "cue")
 
     @server.tool()
     def resolve(references: list[str], budget: int) -> dict[str, Any]:
         """Return budgeted reference data in caller priority order."""
-        return atlas.resolve(atlas.snapshot(), references, budget)
+        return atlas.resolve(atlas.documents(), references, budget)
 
     @server.tool()
     def get_route(
@@ -36,7 +41,7 @@ def create_server(atlas: Atlas, allow_writes: bool = False) -> FastMCP:
         """Discover matching Routes, or render a named Route with a per-step budget."""
         if name:
             return atlas.route(name, budget)
-        return {"routes": atlas.index(atlas.snapshot(), kind="route", query=query)}
+        return {"routes": atlas.discover(query, "route")}
 
     @server.tool()
     def propose_version(
@@ -44,6 +49,7 @@ def create_server(atlas: Atlas, allow_writes: bool = False) -> FastMCP:
         expected: int,
         evidence: str,
         summary: str,
+        labels: list[str] | None = None,
         body: str | None = None,
         steps: list[Step] | None = None,
     ) -> dict[str, Any]:
@@ -52,13 +58,85 @@ def create_server(atlas: Atlas, allow_writes: bool = False) -> FastMCP:
             raise ValueError("writes disabled by launcher")
         if (body is None) == (steps is None):
             raise ValueError("provide exactly one of body or steps")
-        fields = {"key": key, "summary": summary, "version": expected + 1}
+        old = atlas.documents().get(key)
+        if isinstance(old, Cue) and old.anchor:
+            raise ValueError("refresh linked Cues using the local link command")
+        fields = {
+            "labels": labels if labels is not None else (old.labels if old else []),
+            "key": key,
+            "summary": summary,
+            "version": expected + 1,
+        }
         doc = (
             Cue(**fields, body=body)
             if body is not None
             else Route(**fields, steps=steps)
         )
         return VersionGate(atlas).record(doc, expected=expected, evidence=evidence)
+
+    @server.tool()
+    def task_context(query: str, budget: int = 4096) -> dict[str, Any]:
+        """Start here with a task ID, message reference or label. Read the next action and choices."""
+        return runs.guide(query, budget)
+
+    @server.tool()
+    def find_tasks(query: str, offset: int = 0, limit: int = 10) -> dict[str, Any]:
+        """Find task candidates by key, message reference, localized label or initials."""
+        if offset < 0 or not 1 <= limit <= 100:
+            raise ValueError("invalid page")
+        rows = atlas.discover(query, "task")
+        return {
+            "total": len(rows),
+            "offset": offset,
+            "tasks": rows[offset : offset + limit],
+        }
+
+    @server.tool()
+    def assemble_task(key: str, offset: int = 0, limit: int = 20) -> dict[str, Any]:
+        """Assemble prerequisites once and list ordered Route steps without Cue bodies."""
+        return atlas.plan(key, offset, limit)
+
+    @server.tool()
+    def get_source(key: str) -> dict[str, Any]:
+        """Read the pinned source excerpt and check its committed location."""
+        return atlas.source(key, sources)
+
+    @server.tool()
+    def list_runs() -> list[dict[str, Any]]:
+        """List saved checkpoints, including IDs for session handoff."""
+        return runs.listing()
+
+    @server.tool()
+    def resume_run(run_id: str, budget: int = 16384) -> dict[str, Any]:
+        """Read the current step, pinned inputs, drift and previous evidence."""
+        return runs.show(run_id, budget)
+
+    @server.tool()
+    def run_history(run_id: str, offset: int = 0, limit: int = 20) -> dict[str, Any]:
+        """Page older checkpoint evidence."""
+        return runs.history(run_id, offset, limit)
+
+    @server.tool()
+    def start_run(key: str) -> dict[str, Any]:
+        """Start a checkpointed run for an exact Route key."""
+        if not allow_writes:
+            raise ValueError("writes disabled by launcher")
+        return runs.start(key)
+
+    @server.tool()
+    def record_step(
+        run_id: str,
+        expected: int,
+        passed: bool,
+        evidence: str,
+        choice: str | None = None,
+    ) -> dict[str, Any]:
+        """Record a reported check result; never executes a command."""
+        if not allow_writes:
+            raise ValueError("writes disabled by launcher")
+        return runs.record(
+            run_id, expected, "pass" if passed else "fail", evidence, choice
+        )
 
     return server
 
@@ -67,5 +145,8 @@ def main():
     parser = argparse.ArgumentParser(prog="cueatlas-mcp")
     parser.add_argument("--atlas", type=Path, default=Path("atlas"))
     parser.add_argument("--allow-writes", action="store_true")
+    parser.add_argument("--sources", type=Path)
     args = parser.parse_args()
-    create_server(Atlas(args.atlas), args.allow_writes).run(transport="stdio")
+    create_server(Atlas(args.atlas), args.allow_writes, args.sources).run(
+        transport="stdio"
+    )

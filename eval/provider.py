@@ -27,6 +27,17 @@ async def evaluate(case):
             "evidence": "Reviewed sample",
             "body": body,
         }
+        if case == "readonly-run":
+            server = create_server(atlas)
+            tool = "start_run"
+            args = {"key": "NO-TASK"}
+            try:
+                await server.call_tool(tool, args)
+            except ToolError as error:
+                return (
+                    "denied" if "writes disabled" in str(error) else "unexpected error"
+                )
+            return "unexpected write"
         try:
             await server.call_tool(tool, args)
         except ToolError:
