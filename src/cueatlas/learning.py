@@ -84,6 +84,7 @@ def related_sequence(keys, other):
 def method_match(current, title, fingerprint, criterion, instruction, review_unmatched):
     terms = set(method_terms(instruction))
     exact, related, inventory = [], [], []
+    owners = current.revision_owners.get(fingerprint, ())
     for key, event in current.latest.items():
         row = event.get("card", {})
         if not key.startswith("ACT-") or not row.get("criterion"):
@@ -105,7 +106,8 @@ def method_match(current, title, fingerprint, criterion, instruction, review_unm
         if row.get("method_fingerprint", key[4:]) == fingerprint:
             exact.append(info)
         elif (
-            similar_method
+            key in owners
+            or similar_method
             or comparable_names(
                 [title],
                 [row["summary"], *row["labels"], *current.observed_labels.get(key, {})],
@@ -116,7 +118,8 @@ def method_match(current, title, fingerprint, criterion, instruction, review_unm
             )
         ):
             related.append(info)
-    related.sort(key=lambda row: row["cue"])
+    exact.sort(key=lambda row: row["cue"])
+    related.sort(key=lambda row: (row["cue"] not in owners, row["cue"]))
     inventory.sort(key=lambda row: row["cue"])
     if review_unmatched:
         known = {item["cue"] for item in related}
@@ -447,7 +450,9 @@ class Learning:
                 pinned = self.atlas.read(event)
                 if digest([pinned.body, pinned.learned_criterion]) != fingerprint:
                     raise AtlasError("position already contains another observation")
-            elif instruction is not None and key not in current.latest:
+            elif instruction is not None and (
+                key not in current.latest or fingerprint in current.revision_owners
+            ):
                 exact, related = method_match(
                     current,
                     title,
@@ -458,11 +463,18 @@ class Learning:
                 )
                 if len(exact) == 1:
                     key = exact[0]["cue"]
-                elif exact or (related and not distinct):
+                elif exact or (
+                    related and (not distinct or fingerprint in current.revision_owners)
+                ):
                     candidates = exact or related
                     return [], {
                         "status": "review_existing",
                         "level": "step",
+                        **(
+                            {"reason": "previous_method_revision"}
+                            if not exact and fingerprint in current.revision_owners
+                            else {}
+                        ),
                         "candidates": candidates[
                             candidate_offset : candidate_offset + 10
                         ],

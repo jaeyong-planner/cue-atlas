@@ -137,6 +137,25 @@ def revision_card(doc, current):
     return row
 
 
+def match_label(query, row):
+    labels = [row["summary"], row["key"].replace("-", " "), *row.get("labels", [])]
+    names = [(label, fold(label)) for label in labels + row.get("origins", [])]
+    for label, name in names:
+        if query == name:
+            return 4, label
+    compact = query.replace(" ", "")
+    for label in labels:
+        if compact in initials(label):
+            return 3, label
+    for label, name in names:
+        if name.startswith(query):
+            return 2, label
+    for label, name in names:
+        if query in name or (len(name) >= 3 and f" {name} " in f" {query} "):
+            return 1, label
+    return 0, None
+
+
 def ranked(rows, query, kind=None, *, prefer_exact=False):
     query = fold(query)
     matches = []
@@ -144,24 +163,20 @@ def ranked(rows, query, kind=None, *, prefer_exact=False):
         if kind and row["kind"] != kind:
             continue
         key = fold(row["key"])
-        labels = [row["summary"], row["key"].replace("-", " "), *row.get("labels", [])]
-        names = [fold(s) for s in labels + row.get("origins", [])]
+        matched = None
         if not query:
             rank = 0
         elif query in (key, "[[" + key + "]]"):
             rank = 5
-        elif query in names:
-            rank = 4
-        elif any(query.replace(" ", "") in initials(s) for s in labels):
-            rank = 3
-        elif any(n.startswith(query) for n in names):
-            rank = 2
-        elif any(query in n for n in names) or any(
-            len(n) >= 3 and f" {n} " in f" {query} " for n in names
-        ):
-            rank = 1
         else:
-            continue
+            rank, matched = match_label(query, row)
+            if not rank:
+                continue
+        labels = row.get("labels", [])
+        if len(labels) > 40:
+            row = {**row, "labels": labels[:40], "label_total": len(labels)}
+            if matched in labels and matched not in row["labels"]:
+                row["matched_label"] = matched
         matches.append((-rank, row["key"], row))
     matches.sort(key=lambda m: m[:2])
     if prefer_exact and matches and matches[0][0] <= -4:

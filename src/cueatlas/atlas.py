@@ -76,14 +76,33 @@ class Documents(Mapping):
         self.publication_pins = dict(base.publication_pins) if base is not None else {}
         self.observed_labels = dict(base.observed_labels) if base is not None else {}
         self.revision = (base.revision if base is not None else 0) + len(events)
+        self.revision_owners = base.revision_owners if base is not None else {}
+        updated_alias_sets = set()
         for event in events:
             key = event["key"]
             row = event.get("card", {})
+            if key.startswith("ACT-") and row.get("criterion") and key in self.latest:
+                old = self.latest[key].get("card", {})
+                prior = old.get("method_fingerprint", key[4:])
+                fingerprint = row.get("method_fingerprint", key[4:])
+                if old.get("criterion") and prior != fingerprint:
+                    if (
+                        base is not None
+                        and self.revision_owners is base.revision_owners
+                    ):
+                        self.revision_owners = dict(base.revision_owners)
+                    for changed in (prior, fingerprint):
+                        self.revision_owners[changed] = self.revision_owners.get(
+                            changed, frozenset()
+                        ) | {key}
             if "observed_label" in row:
                 cue_key, label = row["observed_label"]
                 labels = self.observed_labels.get(cue_key, {})
-                if len(labels) < 40 and label not in labels:
-                    self.observed_labels[cue_key] = {**labels, label: None}
+                if label not in labels:
+                    if cue_key not in updated_alias_sets:
+                        labels = self.observed_labels[cue_key] = dict(labels)
+                        updated_alias_sets.add(cue_key)
+                    labels[label] = None
             if (
                 (event["version"] == 1 or "workflow" in row)
                 and row.get("kind") == "route"

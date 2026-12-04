@@ -2,6 +2,12 @@
 
 The context-size fixture and historical verification below describe v0.1. The v0.2 checks are recorded in the task workflows section. Independent second review passed for the v0.1 candidate at `1da7719`. See the [second review](docs/review/second-review.ko.md). Public release remains pending.
 
+## Grok-reviewed method revisions and alias lookup (v0.7.1)
+
+The [Korean review record](docs/review/v071-grok.ko.md) distinguishes Grok's code-excerpt review from locally reproduced behavior. Regression cases in `tests/test_grok_review.py` cover historical fingerprints, ambiguous current owners, pinned retries, and exact/initial lookup of aliases outside the 40-label response preview. An upgrade fixture written with the v0.7 wheel was read without migration or ledger writes.
+
+The final wheel and source archive passed 48/48 tests on native Windows and 48/48 on Ubuntu under WSL using Python 3.12. The three-project acceptance suite passed all 12 cases in three paired runs. The local Promptfoo MCP suite passed 9/9. Semgrep reported zero findings or errors, Trivy reported zero vulnerabilities or secrets, and Gitleaks reported no leaks in the staged source.
+
 ## Work resumption, same-script review and concurrent writers (v0.7)
 
 On v0.6.0, opening a partially completed JSONL job without repeating its outcome changed zero compatible options into one incompatible option. An unseen French paraphrase of an English method created a duplicate. The v0.7 fixtures cover resumption through CLI and MCP, read-only previews, unrelated and matching observations, retries of older positions, and a Latin-script alias confirmed on the original ID. An actual v0.6 wheel wrote a tagged workflow that v0.7 opened and linted with no writes and the original workflow ID. A requirement omitted from that old trace led to a choice on resume.
