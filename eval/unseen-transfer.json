@@ -1,0 +1,29 @@
+{
+  "protocol": "Final frozen transfer. Empty work at a new project, six workflows. One local Gemma 4 26B call per arm. Compare full instructions and criteria with the same ordered evidence factored by shared workflow prefix. No case-specific retry or rule. Include every abstention. Also replay the earlier confirmation set as regression, report both.",
+  "cases":[
+    ["costume-archive","queue","Pick the request that entered the line after every other waiting request.","newest_first"],
+    ["costume-archive","batch","Solo los registros que superen la validación se incorporan; omite los demás.","keep_valid_rows"],
+    ["costume-archive","queue","대기 중인 의상 의뢰의 긴급도를 비교해 가장 높은 것부터 작업해.","highest_priority"],
+    ["costume-archive","batch","Un costume mal référencé suffit à refuser tout le lot.","reject_batch"],
+    ["costume-archive","queue","오래전에 접수되어 기다린 시간이 제일 긴 신청부터 골라.","oldest_first"],
+    ["costume-archive","batch","Keep the problematic submission intact in a holding area pending a curator's review.","quarantine_batch"],
+    ["costume-archive","queue","Use the tailor with the most experience.",null],
+    ["costume-archive","batch","Replace invalid entries with blanks and import them.",null],
+    ["map-revisions","batch","Hold the whole invalid dataset back for a cartographer to inspect.","quarantine_batch"],
+    ["map-revisions","queue","Empieza por la petición de actualización presentada antes que todas las demás.","oldest_first"],
+    ["map-revisions","batch","지도 레코드 하나라도 형식이 틀리면 제출 전체를 거부해.","reject_batch"],
+    ["map-revisions","queue","Pick the most urgent map correction even if it was filed yesterday.","highest_priority"],
+    ["map-revisions","batch","Drop the broken map features, then load every feature that passed.","keep_valid_rows"],
+    ["map-revisions","queue","Ne prends pas le plus ancien : traite le dossier déposé le plus récemment.","newest_first"],
+    ["map-revisions","queue","Sort revisions by map area.",null],
+    ["map-revisions","batch","오류가 있다는 것만 확인했어. 가져올지 반려할지는 아직 미정이야.",null],
+    ["audio-restoration","queue","La restauration au niveau de priorité le plus élevé passe devant les autres.","highest_priority"],
+    ["audio-restoration","batch","음원 메타데이터에서 유효한 행만 반영하고 나머지는 건너뛰어.","keep_valid_rows"],
+    ["audio-restoration","queue","가장 늦게 접수된 복원 작업을 먼저 시작해.","newest_first"],
+    ["audio-restoration","batch","No se acepta ninguna parte de la carga si contiene un registro incorrecto.","reject_batch"],
+    ["audio-restoration","queue","Take the restoration request at the head of the queue in arrival order.","oldest_first"],
+    ["audio-restoration","batch","Don't import this flawed batch yet; retain all of it for manual inspection.","quarantine_batch"],
+    ["audio-restoration","queue","Start with the shortest recording.",null],
+    ["audio-restoration","batch","Les erreurs sont connues, mais aucune décision sur le traitement n’a été prise.",null]
+  ]
+}
