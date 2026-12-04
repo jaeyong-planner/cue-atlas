@@ -1,0 +1,12 @@
+{
+  "protocol": "Fixed before scoring. Two named targets, changed selection policies, genuinely unsupported operations and a single-target restatement. Grade every source interval, Cue and abstention against six eligible methods.",
+  "cases": [
+    ["queue", "In rack 7 pick the earliest arrival. In rack 9 pick the earliest arrival.", ["oldest_first", "oldest_first"]],
+    ["queue", "접수함 A에서 긴급도가 가장 높은 건을 골라. 접수함 B에서 긴급도가 가장 높은 건을 골라.", ["highest_priority", "highest_priority"]],
+    ["batch", "From register A import only valid entries. From register B import only valid entries.", ["keep_valid_rows", "keep_valid_rows"]],
+    ["queue", "From bin A select the newest arrival. From bin B select the most urgent request.", ["newest_first", "highest_priority"]],
+    ["queue", "In tray A pick the heaviest sample. In tray B pick the heaviest sample.", [null, null]],
+    ["batch", "Reject the entire parcel if a single row is bad. Reject the entire parcel if a single row is bad.", ["reject_batch"]]
+  ],
+  "task_boundaries": {"1":["In rack 9"], "2":["접수함 B"], "3":["From register B"], "4":["From bin B"], "5":["In tray B"]}
+}

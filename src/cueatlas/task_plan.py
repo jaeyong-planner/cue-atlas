@@ -32,6 +32,7 @@ class TaskPlan:
 
 
 QUOTED = re.compile(r'`[^`]*`|"[^"]*"|“[^”]*”|「[^」]*」|『[^』]*』')
+CHOICE_FRAME = re.compile(r"\b(?:between|entre|zwischen)\b", re.IGNORECASE)
 CONNECTOR = re.compile(
     rf"(?:{CONNECTOR_WORD})(?:\s+(?:{CONNECTOR_WORD}))*", re.IGNORECASE
 )
@@ -59,9 +60,9 @@ def parts(text):
             r"then\b", masked[end:], re.IGNORECASE
         ):
             continue
-        if re.search(
-            r"\b(?:between|entre|zwischen)\b", left, re.IGNORECASE
-        ) and re.match(r"(?:and|et|und|y)\b", masked[end:], re.IGNORECASE):
+        if CHOICE_FRAME.search(left) and re.match(
+            r"(?:and|et|und|y)\b", masked[end:], re.IGNORECASE
+        ):
             continue
         if re.search(r"\b(?:e\.g|i\.e|Dr|Mr|Ms)\.$", left, re.IGNORECASE):
             continue
@@ -71,6 +72,29 @@ def parts(text):
 
 def _literal(text, span):
     return text[span.start : span.end].strip().rstrip(".!?。！？;；").strip()
+
+
+# A named scope at the start of the clause, followed by the operation.
+# Only one identifier may vary; changes in the requested action stay on
+# the ordinary semantic path.
+SCOPE = re.compile(
+    r"^(?:(?i:from|in|for|dans|pour|en|para|aus|für|em)\s+[\w-]+\s+|[가-힣]+\s+)"
+    r"(?P<target>[A-Z](?:\d+)?|\d+|\"[^\"\n]+\"|“[^”\n]+”)(?=[\s,:]|에서|의\s)"
+)
+
+
+def parallel_scopes(request, spans):
+    if len(spans) < 2:
+        return False
+    shapes, targets = set(), set()
+    for span in spans:
+        clause = _literal(request, span)
+        match = SCOPE.match(clause)
+        if not match or not clause[match.end() :].strip(" ,:"):
+            return False
+        shapes.add((clause[: match.start("target")], clause[match.end("target") :]))
+        targets.add(match["target"])
+    return len(shapes) == 1 and len(targets) == len(spans)
 
 
 def group_parts(text, spans, selections, retrieval=None):

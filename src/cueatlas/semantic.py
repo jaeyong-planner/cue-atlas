@@ -7,7 +7,14 @@ from collections import Counter
 
 from .model import safe, units
 from .retrieval import JUDGE_WEIGHT, REMAINDER, TOP_K, decision_gate, retrieve
-from .task_plan import ADDITIVE, group_parts, parts
+from .task_plan import (
+    ADDITIVE,
+    CHOICE_FRAME,
+    CONNECTOR,
+    group_parts,
+    parallel_scopes,
+    parts,
+)
 
 SINGLE_INSTRUCTION = (
     "Name the requested operation. ? for a different, partial or undecided rule."
@@ -101,6 +108,21 @@ def _verify(model, port, usage, rule, fields):
     if type(answer) is not bool:
         raise SemanticResponseError("invalid contract check", usage)
     return answer
+
+
+def _exact_method(model, port, usage, method, phrase):
+    return _verify(
+        model,
+        port,
+        usage,
+        "Does this phrase request exactly this operation, with its selection "
+        "rule and no extra deliverable? Uncertain, partial or incompatible means false.",
+        {
+            "phrase": phrase,
+            "operation": method["instruction"],
+            "criterion": method["criterion"],
+        },
+    )
 
 
 def _same_task(model, port, usage, method, previous, fragment):
@@ -259,9 +281,31 @@ def choose_local(
         *alternatives,
         "?",
     ]
-    if count == 1:
-        lines.append(SINGLE_INSTRUCTION)
-        content = request
+    independent_scopes = parallel_scopes(request, spans)
+    additive_pair = False
+    if count == 2 and rankings is not None:
+        tail = request[spans[1].start : spans[1].end].strip()
+        # A conjunction can introduce either a refinement or another duty.
+        # Isolate it when evidence changes from executable to a counterexample.
+        additive_pair = bool(
+            ADDITIVE.match(tail)
+            or (
+                CONNECTOR.fullmatch(tail.split()[0].strip(",;:"))
+                and rankings[0]
+                and rankings[1]
+                and rankings[0][0][0] in identifiers
+                and rankings[1][0][0] not in identifiers
+                and not REMAINDER.search(tail)
+            )
+        )
+    if count == 1 or additive_pair:
+        content = request[: spans[0].end].strip() if additive_pair else request
+        lines.append(
+            "Which operation has the requester actually chosen? ? if the choice is still open, "
+            "partial or unsupported."
+            if CHOICE_FRAME.search(content)
+            else SINGLE_INSTRUCTION
+        )
         schema = {"type": "string", "enum": choices}
     else:
         lines.append(
@@ -294,8 +338,11 @@ def choose_local(
         usage, model, port, prompt, content, schema, max(48, min(2048, 24 * count + 24))
     )
     groups = [{"end": 1, "op": answer}] if count == 1 else answer
+    if additive_pair:
+        # The second phrase is resolved independently in the per-span pass.
+        groups = [{"end": 1, "op": answer}, {"end": 2, "op": "?"}]
     if not _partition_covers(groups, choices, count):
-        if rankings is None or count == 1:
+        if rankings is None or count == 1 or additive_pair:
             raise SemanticResponseError("invalid local semantic decision", usage)
         # Recover once using one independent label per original phrase. Never
         # infer the missing tail from a partial or overlapping partition.
@@ -342,6 +389,7 @@ def choose_local(
     }
     selections = []
     evidence = []
+    peer_labels = {group["op"] for group in groups} if independent_scopes else set()
     group_index = 0
     start = 0
     label = groups[0]["op"]
@@ -349,12 +397,13 @@ def choose_local(
         new_group = pos == 0 or pos == groups[group_index]["end"]
         if new_group and pos:
             group_index += 1
+        if new_group or independent_scopes:
             label = groups[group_index]["op"]
         fragment = request[span.start : span.end].strip()
         additive = (
             pos > 0 and rankings is not None and ADDITIVE.match(fragment) is not None
         )
-        if additive and not new_group:
+        if (pos == 1 and additive_pair) or (additive and not new_group):
             # Resolve an explicitly added duty without letting the preceding task
             # supply either its meaning or its Cue. Reuse this phrase's ranking.
             menu = {name for name, _ in rankings[pos]}
@@ -387,11 +436,36 @@ def choose_local(
             if label in displayed and signatures[label] not in collisions
             else None
         )
-        continuation = not new_group
+        recovered_from_peer = False
+        if key is None and independent_scopes and rankings and rankings[pos]:
+            candidate = rankings[pos][0][0]
+            if (
+                candidate in peer_labels
+                and candidate in displayed
+                and signatures[candidate] not in collisions
+            ):
+                method = methods[identifiers[candidate]]
+                reason, _ = decision_gate(candidate, rankings[pos], supported=True)
+                if reason == "accepted" and _verify(
+                    model,
+                    port,
+                    usage,
+                    "Does this exact rule apply to this specific target? False for an unsupported "
+                    "target, different criterion or extra deliverable.",
+                    {
+                        "phrase": fragment,
+                        "operation": method["instruction"],
+                        "criterion": method["criterion"],
+                    },
+                ):
+                    label, key = candidate, identifiers[candidate]
+                    recovered_from_peer = True
+        continuation = not new_group and not independent_scopes
         preceding_key = selections[-1][0] if pos else None
         same = None
         if (
             new_group
+            and not independent_scopes
             and preceding_key is not None
             and rankings is not None
             and (
@@ -417,10 +491,18 @@ def choose_local(
                 key = preceding_key
         if not continuation:
             start = pos
+        group_begin = groups[group_index - 1]["end"] if group_index else 0
+        shared_scope_proposal = (
+            independent_scopes and groups[group_index]["end"] - group_begin > 1
+        )
         passed = key is not None
         if rankings is not None:
             ranked = rankings[pos]
             reason, margin = decision_gate(label, ranked, supported=passed)
+            if shared_scope_proposal and reason == "accepted":
+                # A proposal shared across distinct targets must establish
+                # applicability to each target even when the vectors agree.
+                reason = "unverified_scope"
             if passed and reason == "accepted" and ranked[0][0] not in identifiers:
                 reason = "leading_counterexample"
             trace = {
@@ -442,6 +524,8 @@ def choose_local(
                 "judge_weight": JUDGE_WEIGHT,
                 "margin": round(margin, 4) if margin is not None else None,
             }
+            if recovered_from_peer:
+                trace["peer_contract_confirmed"] = True
             if continuation and key is not None:
                 if selections[-1][0] != key:
                     reason = "unverified_preceding_task"
@@ -504,18 +588,7 @@ def choose_local(
                     or (trace["phrase_reason"] == "accepted")
                 )
             ):
-                verified = _verify(
-                    model,
-                    port,
-                    usage,
-                    "Does this phrase request exactly this operation, with its selection "
-                    "rule and no extra deliverable? Uncertain, partial or incompatible means false.",
-                    {
-                        "phrase": request[span.start : span.end].strip(),
-                        "operation": methods[key]["instruction"],
-                        "criterion": methods[key]["criterion"],
-                    },
-                )
+                verified = _exact_method(model, port, usage, methods[key], fragment)
                 trace["contract_confirmed"] = verified
                 if verified:
                     reason = "confirmed_by_contract"
@@ -525,6 +598,8 @@ def choose_local(
                 "confirmed_by_contract",
             }
             evidence.append({**trace, "accepted": passed, "reason": reason})
+        elif shared_scope_proposal and passed:
+            passed = _exact_method(model, port, usage, methods[key], fragment)
         selections.append((key if passed else None, continuation))
     if rankings is not None:
         return group_parts(

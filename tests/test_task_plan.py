@@ -9,7 +9,7 @@ from cueatlas.atlas import Atlas
 from cueatlas.learning import Learning
 from cueatlas.retrieval import decision_gate
 from cueatlas.semantic import SemanticResponseError, choose_local
-from cueatlas.task_plan import parts
+from cueatlas.task_plan import parallel_scopes, parts
 
 
 @pytest.mark.parametrize(
@@ -43,6 +43,130 @@ def test_per_task_gate():
     )
     assert decision_gate("notify", ranks, supported=True)[0] == "outside_top_k"
     assert decision_gate("discard", ranks, supported=True)[0] == "weak_evidence"
+
+
+@pytest.mark.parametrize(
+    "request_text, expected",
+    [
+        ("From list A select the oldest. From list B select the oldest.", True),
+        ("목록 A에서 가장 오래된 걸 골라. 목록 B에서 가장 오래된 걸 골라.", True),
+        ('In region "East" check stock. In region "West" check stock.', True),
+        ("From list A select the oldest. From list A select the oldest.", False),
+        ("From list A select the oldest. From list B select the newest.", False),
+        ("Wait for 10 minutes. Wait for 20 minutes.", False),
+    ],
+)
+def test_explicit_scopes_require_the_same_action_and_distinct_identifiers(
+    request_text, expected
+):
+    assert parallel_scopes(request_text, parts(request_text)) is expected
+
+
+def test_parallel_tasks_keep_independent_decisions(monkeypatch):
+    calls = []
+
+    def classify(model, port, prompt, content, schema, max_output):
+        calls.append(schema)
+        return {
+            "message": {
+                "content": '[{"end":1,"op":"lookup"},{"end":2,"op":"?"},{"end":3,"op":"lookup"}]'
+            }
+        }, {
+            "input": 12,
+            "output": 6,
+        }
+
+    monkeypatch.setattr("cueatlas.semantic._chat", classify)
+    methods = {
+        "1": {
+            "instruction": "Lookup where authorized",
+            "criterion": "Entry found",
+            "outcome": "lookup",
+        }
+    }
+    text = "In drawer A find the entry. In drawer B find the entry. In drawer C find the entry."
+    plan, usage = choose_local(text, methods, "local")
+    assert [key for key, _ in plan.groups] == ["1", None, "1"]
+    assert [group[0] for _, group in plan.groups] == parts(text)
+    assert len(calls) == 1 and calls[0]["maxItems"] == 3
+    assert usage == {"input": 12, "output": 6}
+
+
+@pytest.mark.parametrize("applies", [True, False])
+def test_scoped_recovery_checks_the_missing_target(monkeypatch, applies):
+    def retrieve(*args):
+        return (
+            [[("lookup", 0.8)], [("lookup", 0.8)]],
+            {"embedding_query_input": 4, "embedding_index_input": 2},
+            "digest",
+        )
+
+    calls = []
+
+    def classify(model, port, prompt, content, schema, limit):
+        calls.append(content)
+        decision = (
+            [{"end": 1, "op": "?"}, {"end": 2, "op": "lookup"}]
+            if schema["type"] == "array"
+            else applies
+        )
+        return {"message": {"content": json.dumps(decision)}}, {
+            "input": 10,
+            "output": 2,
+        }
+
+    monkeypatch.setattr("cueatlas.semantic.retrieve", retrieve)
+    monkeypatch.setattr("cueatlas.semantic._chat", classify)
+    methods = {
+        "1": {
+            "outcome": "lookup",
+            "instruction": "Look up eligible drawers",
+            "criterion": "The target is eligible and the entry is found",
+        }
+    }
+    plan, usage = choose_local(
+        "In drawer A find it. In drawer B find it.",
+        methods,
+        "local",
+        embedding_model="embed",
+    )
+    assert [key for key, _ in plan.groups] == ["1" if applies else None, "1"]
+    assert len(calls) == 2 and json.loads(calls[-1])["phrase"] == "In drawer A find it."
+    assert usage["input"] == 26 and usage["output"] == 4
+
+
+@pytest.mark.parametrize("embedding_model", [None, "embed"])
+def test_merged_proposal_must_apply_to_each_named_target(monkeypatch, embedding_model):
+    def retrieve(*args):
+        return (
+            [[("lookup", 0.9)]] * 2,
+            {"embedding_query_input": 3, "embedding_index_input": 1},
+            "v1",
+        )
+
+    def classify(model, port, prompt, content, schema, limit):
+        if schema["type"] == "array":
+            decision = [{"end": 2, "op": "lookup"}]
+        else:
+            decision = json.loads(content)["phrase"].startswith("In drawer B")
+        return {"message": {"content": json.dumps(decision)}}, {"input": 4, "output": 2}
+
+    monkeypatch.setattr("cueatlas.semantic.retrieve", retrieve)
+    monkeypatch.setattr("cueatlas.semantic._chat", classify)
+    methods = {
+        "1": {
+            "outcome": "lookup",
+            "instruction": "Look up entries in drawer B",
+            "criterion": "Drawer B returned a result",
+        }
+    }
+    plan, _ = choose_local(
+        "In drawer A find it. In drawer B find it.",
+        methods,
+        "local",
+        embedding_model=embedding_model,
+    )
+    assert [key for key, _ in plan.groups] == [None, "1"]
 
 
 def test_release_gate_checks_the_child_cue_and_its_source(monkeypatch, tmp_path):
@@ -197,7 +321,7 @@ def test_one_call_preserves_every_source_and_gates_each_part(
 
     def independent(model, port, prompt, content, schema, max_output):
         independent_calls.append(content)
-        answer = [{"end": 2, "op": "import_rows"}] if schema["type"] == "array" else "?"
+        answer = "import_rows" if content == "Import the valid rows." else "?"
         return {"message": {"content": json.dumps(answer)}}, {"input": 10, "output": 3}
 
     monkeypatch.setattr("cueatlas.semantic._chat", independent)
@@ -205,7 +329,7 @@ def test_one_call_preserves_every_source_and_gates_each_part(
         "new", "Import the valid rows. Then also print a receipt.", decide
     )
     assert [task["status"] for task in card["tasks"]] == ["ready", "no_match"]
-    assert independent_calls[1:] == ["Then also print a receipt."]
+    assert independent_calls == ["Import the valid rows.", "Then also print a receipt."]
 
 
 def test_index_reuse_and_rerank_before_truncation(monkeypatch):
