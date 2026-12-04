@@ -17,8 +17,17 @@ EFFECTS = {
 }
 
 CONTRASTS = {
-    "highest_priority": ["rank_by_other_attribute", "lowest_priority"],
-    "keep_valid_rows": ["repair_then_import", "additional_side_effects"],
+    "highest_priority": [
+        "earliest_due_date",
+        "highest_customer_value",
+        "lowest_urgency",
+        "rank_by_another_attribute",
+    ],
+    "keep_valid_rows": [
+        "modify_invalid_rows_and_import_them",
+        "import_and_notify",
+        "additional_side_effects",
+    ],
 }
 
 

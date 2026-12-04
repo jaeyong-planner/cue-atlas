@@ -68,12 +68,12 @@ def choose_local(request, methods, model, port=11434, *, full=False):
         - {"none"}
     )
     prompt = (
-        "Classify the user's requested result. All labels are equally valid. "
-        "Match the exact operation, comparison field and direction. Choose none for ambiguous or compound policies.\n"
+        "Match the entire request in any language. "
+        "Check the attribute, direction and what is kept, changed or discarded. Choose none for unclear or extra actions.\n"
         + json.dumps(catalog, ensure_ascii=False, separators=(",", ":"))
     )
     if alternatives:
-        prompt += "\nOther labels: " + ", ".join(alternatives)
+        prompt += "\nContrasting operations: " + ", ".join(alternatives)
     # Reserve room for the local template and constrained response in the 8k
     # context. UTF-8 bytes conservatively bound input tokens for these models.
     if units(prompt) + units(request) > 7500:
@@ -109,10 +109,9 @@ def choose_local(request, methods, model, port=11434, *, full=False):
         conn.close()
     usage = {"input": result["prompt_eval_count"], "output": result["eval_count"]}
     try:
-        answer = json.loads(result["message"]["content"])
+        choice = json.loads(result["message"]["content"])
     except ValueError as exc:
         raise ValueError("invalid local semantic decision") from exc
-    choice = answer
     if not isinstance(choice, str) or choice not in labels:
         raise ValueError("invalid local semantic decision")
     return identifiers.get(choice), usage

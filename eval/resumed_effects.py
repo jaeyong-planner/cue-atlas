@@ -1,0 +1,159 @@
+# SPDX-License-Identifier: MIT
+"""Paired-version benchmark at the third or fourth step of a longer service routine."""
+
+import argparse
+import json
+import tempfile
+from pathlib import Path
+
+from next_effects import CONTRASTS, EFFECTS
+from unseen_handoff import METHODS, START, receipt
+
+from cueatlas.atlas import Atlas
+from cueatlas.learning import Learning
+from cueatlas.semantic import choose_local
+
+
+def record_prefix(learn, work, family):
+    steps = [("Register job", "Open a work record.", "The work record exists.")]
+    if family == "batch":
+        steps.append(
+            (
+                "Check envelope",
+                "Check that the manifest opens.",
+                "Manifest is readable.",
+            )
+        )
+    steps.append(START[family])
+    for pos, (title, instruction, criterion) in enumerate(steps, 1):
+        learn.observe(
+            work, pos, title, criterion, "Service check", instruction, distinct=True
+        )
+    return len(steps)
+
+
+def catalog(learn, protected):
+    known = {}
+    for family, rules in METHODS.items():
+        for goal, (title, instruction, criterion) in rules.items():
+            proof = receipt(family, goal)
+            for phase in ("learn", "recheck"):
+                work = f"{phase}-{goal}"
+                depth = record_prefix(learn, work, family)
+                method = learn.observe(
+                    work,
+                    depth + 1,
+                    title,
+                    criterion,
+                    "Checked output",
+                    instruction,
+                    distinct=True,
+                    behavior=proof,
+                    outcome=goal,
+                )["cue"]
+                learn.observe(
+                    work,
+                    depth + 2,
+                    "Record result",
+                    "Audit entry exists",
+                    "Entry verified",
+                    "Write the audit entry.",
+                    distinct=True,
+                )
+                if phase == "learn":
+                    wf = learn.publish(
+                        work, depth + 2, title, "Sequence checked", distinct=True
+                    )["workflow_cue"]
+                    known[goal] = (wf, method)
+                    if protected:
+                        result = learn.reinforce(
+                            method,
+                            1,
+                            instruction,
+                            "Contrast tests checked",
+                            criterion,
+                            proof,
+                            {
+                                "description": EFFECTS[goal],
+                                "alternatives": CONTRASTS.get(goal, []),
+                            },
+                        )
+                        assert result["cue"] == method and result["version"] == 2
+                else:
+                    publication = learn.publish(
+                        work,
+                        depth + 2,
+                        title,
+                        "Rechecked sequence",
+                        target=known[goal][0],
+                        expected_route=1,
+                    )
+                    assert (publication["workflow_cue"], method) == known[goal]
+    assert len(learn.atlas.documents().publication_pins) == 6
+    return known
+
+
+def measure(fixtures, model, port, protected):
+    cases = json.loads(fixtures.read_text(encoding="utf8"))["cases"]
+    rows = []
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        atlas = Atlas(root)
+        atlas.init()
+        learn = Learning(atlas)
+        known = catalog(learn, protected)
+        accepted = {wf: goal for goal, (wf, _) in known.items()}
+        for n, (project, family, request, expected) in enumerate(cases, 1):
+            work = f"{project}-{n}"
+            depth = record_prefix(learn, work, family)
+            reader = Learning(Atlas(root))
+            assert reader.handoff(work, workflow_query=request)["status"] == "no_match"
+
+            def decide(text, methods):
+                assert len(methods) == 3
+                return choose_local(text, methods, model, port)
+
+            rev = reader.atlas.documents().revision
+            card = reader.request_handoff(work, request, decide)
+            assert reader.atlas.documents().revision == rev
+            exact = (
+                (card.get("workflow"), card.get("cue")) == known[expected]
+                if expected
+                else card["status"] == "no_match"
+            )
+            rows.append(
+                {
+                    "case": n,
+                    "project": project,
+                    "observations": depth,
+                    "expected": expected,
+                    "selected": accepted.get(card.get("workflow")),
+                    "status": card["status"],
+                    "exact": exact,
+                    **card["usage"],
+                }
+            )
+    return {
+        "fixture": fixtures.name,
+        "model": model,
+        "checked_effects": protected,
+        "rows": rows,
+        "eligible_exact": sum(r["exact"] for r in rows if r["expected"]),
+        "abstained_correctly": sum(r["exact"] for r in rows if not r["expected"]),
+        **{k: sum(r[k] for r in rows) for k in ("input", "output")},
+    }
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--cases", type=Path, required=True)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--model", default="gemma4:26b")
+    p.add_argument("--port", type=int, default=11434)
+    p.add_argument("--checked-effects", action="store_true")
+    a = p.parse_args()
+    result = measure(a.cases, a.model, a.port, a.checked_effects)
+    a.out.write_text(
+        json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8"
+    )
+    print({k: v for k, v in result.items() if k != "rows"})
