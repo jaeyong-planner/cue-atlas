@@ -29,7 +29,7 @@ def choose_local(request, methods, model, port=11434, *, full=False):
     safe(request)
     if units(request) > 4096:
         raise ValueError("request exceeds 4096 UTF-8 bytes")
-    names = Counter(row.get("outcome") for row in methods.values())
+    names = {row.get("outcome") for row in methods.values()}
     effect_counts = Counter(
         row["effect"].description for row in methods.values() if row.get("effect")
     )
@@ -38,25 +38,35 @@ def choose_local(request, methods, model, port=11434, *, full=False):
         for key, row in methods.items()
         if row.get("effect") and effect_counts[row["effect"].description] == 1
     }
-    menu = {}
-    identifiers = {}
-    for key, row in methods.items():
-        name = row.get("outcome")
-        named = bool(name and names[name] == 1 and name != "none")
-        label = name if named else "#" + key
-        identifiers[label] = key
-        fields = [row["instruction"], row["criterion"]]
-        menu[label] = (
-            fields
-            if full
-            else effects.get(key) or " ".join(filter(None, (row.get("title"), *fields)))
-        )
-    catalog = (
-        grouped_workflows(identifiers, methods, effects)
-        if not full and all("steps" in m for m in methods.values())
-        else menu
-    )
-    # A previously contrasted operation may become a supported method later.
+    # Neutral identifiers keep outcome names from competing with abstentions.
+    identifiers = {str(i): key for i, key in enumerate(methods, 1)}
+    if not full and all("steps" in row for row in methods.values()):
+        groups = grouped_workflows(identifiers, methods, effects)
+        lines = []
+        for group in groups:
+            if group["shared_steps"]:
+                lines.append(
+                    "Shared prerequisites: "
+                    + json.dumps(
+                        group["shared_steps"], ensure_ascii=False, separators=(",", ":")
+                    )
+                )
+            for label, action in group["final_steps"].items():
+                detail = action if isinstance(action, str) else " / ".join(action)
+                lines.append(f"{label}. {detail}")
+    else:
+        lines = []
+        for label, key in identifiers.items():
+            row = methods[key]
+            detail = None if full else effects.get(key)
+            if not detail:
+                parts = (
+                    None if full else row.get("title"),
+                    row["instruction"],
+                    row["criterion"],
+                )
+                detail = " / ".join(part for part in parts if part)
+            lines.append(f"{label}. {detail}")
     alternatives = sorted(
         {
             name
@@ -64,22 +74,27 @@ def choose_local(request, methods, model, port=11434, *, full=False):
             if row.get("effect")
             for name in row["effect"].alternatives
         }
-        - set(names)
+        - names
         - {"none"}
     )
-    prompt = (
-        "Match the entire request in any language. "
-        "Check the attribute, direction and what is kept, changed or discarded. Choose none for unclear or extra actions.\n"
-        + json.dumps(catalog, ensure_ascii=False, separators=(",", ":"))
-    )
     if alternatives:
-        prompt += "\nContrasting operations: " + ", ".join(alternatives)
-    # Reserve room for the local template and constrained response in the 8k
-    # context. UTF-8 bytes conservatively bound input tokens for these models.
+        lines.append("0: " + ", ".join(name.replace("_", " ") for name in alternatives))
+    lines.append(
+        "State the whole intent briefly in English, or #UNDECIDED if no policy was chosen. Pick the exact policy; 0 for indecision, extras or mismatch."
+    )
+    prompt = "\n".join(" ".join(line.splitlines()) for line in lines)
     if units(prompt) + units(request) > 7500:
         raise ValueError("semantic candidate menu exceeds the local context budget")
-    labels = [*identifiers, *alternatives, "none"]
-    schema = {"type": "string", "enum": labels}
+    choices = [0, *range(1, len(identifiers) + 1)]
+    schema = {
+        "type": "object",
+        "properties": {
+            "intent": {"type": "string", "maxLength": 100},
+            "pick": {"type": "integer", "enum": choices},
+        },
+        "required": ["intent", "pick"],
+        "additionalProperties": False,
+    }
     body = {
         "model": model,
         "messages": [
@@ -89,7 +104,7 @@ def choose_local(request, methods, model, port=11434, *, full=False):
         "format": schema,
         "stream": False,
         "think": False,
-        "options": {"temperature": 0, "seed": 17, "num_ctx": 8192, "num_predict": 64},
+        "options": {"temperature": 0, "seed": 17, "num_ctx": 8192, "num_predict": 96},
     }
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=180)
     try:
@@ -107,11 +122,24 @@ def choose_local(request, methods, model, port=11434, *, full=False):
             result = json.load(response)
     finally:
         conn.close()
-    usage = {"input": result["prompt_eval_count"], "output": result["eval_count"]}
     try:
-        choice = json.loads(result["message"]["content"])
-    except ValueError as exc:
-        raise ValueError("invalid local semantic decision") from exc
-    if not isinstance(choice, str) or choice not in labels:
+        usage = {"input": result["prompt_eval_count"], "output": result["eval_count"]}
+        answer = json.loads(result["message"]["content"])
+        choice = answer["pick"]
+        if (
+            set(answer) != {"intent", "pick"}
+            or not isinstance(answer["intent"], str)
+            or (not answer["intent"].strip() or len(answer["intent"]) > 100)
+        ):
+            raise ValueError("invalid intent summary")
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError(
+            "invalid local semantic response or missing token usage"
+        ) from exc
+    if any(type(count) is not int or count < 0 for count in usage.values()):
+        raise ValueError("invalid local semantic token usage")
+    if type(choice) is not int or choice not in choices:
         raise ValueError("invalid local semantic decision")
-    return identifiers.get(choice), usage
+    if answer["intent"].strip().casefold() == "#undecided":
+        return None, usage
+    return identifiers.get(str(choice)), usage

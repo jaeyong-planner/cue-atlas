@@ -493,8 +493,10 @@ class Learning:
         page = self.continuations(current, trace, limit=50)
         if page["review_total"]:
             return {"status": "review_required"}
-        options = page.get("exploratory_options", page["options"])
-        total = page.get("exploratory_total", page["total"])
+        if "exploratory_options" in page:
+            options, total = page["exploratory_options"], page["exploratory_total"]
+        else:
+            options, total = page["options"], page["total"]
         if not total:
             return {"status": "no_match"}
         if total > len(options):

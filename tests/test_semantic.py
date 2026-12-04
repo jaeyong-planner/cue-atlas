@@ -59,29 +59,46 @@ def test_contrasting_label_abstains_until_a_matching_workflow_exists(monkeypatch
         }
     }
 
-    def call(answer):
+    def call(answer, **overrides):
         response = connection.getresponse.return_value.__enter__.return_value
         response.status = 200
-        response.read = BytesIO(
-            json.dumps(
-                {
-                    "message": {"content": json.dumps(answer)},
-                    "prompt_eval_count": 17,
-                    "eval_count": 3,
-                }
-            ).encode()
-        ).read
+        payload = {
+            "message": {"content": json.dumps(answer)},
+            "prompt_eval_count": 17,
+            "eval_count": 3,
+            **overrides,
+        }
+        response.read = BytesIO(json.dumps(payload).encode()).read
         return choose_local("새 요청", methods, "test")
 
-    assert call("repair_rows") == (None, {"input": 17, "output": 3})
-    methods["2"] = {
+    assert call({"intent": "repair and import", "pick": 0}) == (
+        None,
+        {"input": 17, "output": 3},
+    )
+    assert call({"intent": "#UNDECIDED", "pick": 1})[0] is None
+    assert call({"intent": "open", "pick": 1})[0] == "1"
+
+    def prompt():
+        body = json.loads(connection.request.call_args.args[2])
+        assert body["messages"][1] == {"role": "user", "content": "새 요청"}
+        return body["messages"][0]["content"]
+
+    assert "repair rows" in prompt()
+    methods["repair-method"] = {
         "outcome": "repair_rows",
-        "instruction": "Repair rows",
+        "instruction": "Correct invalid inputs",
         "criterion": "All repaired",
     }
-    assert call("repair_rows")[0] == "2"
-    with pytest.raises(ValueError, match="invalid local semantic decision"):
-        call("unlisted_code")
+    assert call({"intent": "correct bad rows", "pick": 2})[0] == "repair-method"
+    assert "repair rows" not in prompt()
+    for bad_pick in ("1", True, -1, 3):
+        with pytest.raises(ValueError, match="invalid local semantic decision"):
+            call({"intent": "read", "pick": bad_pick})
+    for invalid in ({"message": {}}, {"eval_count": None}, {"prompt_eval_count": True}):
+        with pytest.raises(ValueError):
+            call({"intent": "read", "pick": 1}, **invalid)
+    with pytest.raises(ValueError):
+        call({"intent": "", "pick": 1})
 
 
 def test_grouped_catalog_retains_order_and_every_action_and_criterion():
@@ -217,3 +234,44 @@ def test_request_from_empty_project_returns_first_step_and_never_records_guesses
         learn.request_handoff("new", "새로운 문장", racing)["reason"]
         == "revision_changed"
     )
+
+
+def test_no_continuation_does_not_restart_or_invoke_model(tmp_path):
+    learn = Learning(ledger(tmp_path))
+    learn.observe("done", 1, "Check", "Valid", "Observed", "Inspect input")
+    learn.publish("done", 1, "Inspect", "Checked")
+
+    def unexpected(*args):
+        pytest.fail("completed trace must not run cold discovery")
+
+    assert learn.request_handoff("done", "Inspect another input", unexpected) == {
+        "status": "no_match"
+    }
+
+
+def test_checked_effect_cannot_certify_a_different_criterion(tmp_path):
+    learn = Learning(ledger(tmp_path))
+    proof = {"suite": "keep-v1", "results": {"a": "kept", "b": "omitted"}}
+    cue = learn.observe(
+        "src",
+        1,
+        "Store",
+        "Original criterion",
+        "Witness",
+        "Store passing rows",
+        behavior=proof,
+    )["cue"]
+    learn.reinforce(
+        cue,
+        1,
+        "Store passing rows",
+        "Checked",
+        behavior=proof,
+        decision_effect={"description": "Checked short effect"},
+    )
+    revision = learn.atlas.documents().revision
+    result = learn.observe(
+        "recheck", 1, "Store", "Narrower criterion", "Witness", cue=cue, behavior=proof
+    )
+    assert result["status"] == "review_existing"
+    assert learn.atlas.documents().revision == revision
