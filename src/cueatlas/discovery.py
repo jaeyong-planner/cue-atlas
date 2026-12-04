@@ -68,6 +68,62 @@ def card(doc):
     return row
 
 
+def workflow_index(route, pins):
+    """Describe a published linear Route using its original Cue revisions."""
+    if route.trace or any(
+        len(step.cues) != 1
+        or step.choices
+        or step.on_fail is not None
+        or step.max_retries != 2
+        for step in route.steps
+    ):
+        return None
+    keys = [step.cues[0][2:-2] for step in route.steps]
+    if any(key not in pins for key in keys):
+        return None
+    versions = [pins[key] for key in keys]
+    tokens = step_tokens(route.steps, versions)
+    if route.method_pins is None:
+        if route.key != "PT-" + digest(tokens):
+            return None
+    elif route.method_pins != versions:
+        return None
+    return {
+        "keys": keys,
+        "versions": versions,
+        "tokens": tokens,
+        "recipe": digest([[s.cues[0], s.criterion] for s in route.steps]),
+    }
+
+
+def method_terms(instruction):
+    # Compact, language-neutral lexical hints. Only a host can confirm equivalence.
+    words = set(re.findall(r"[^\W_]+", fold(instruction)))
+    return sorted(
+        hashlib.sha256(w.encode()).hexdigest()[:12] for w in words if len(w) > 1
+    )[:48]
+
+
+def revision_card(doc, current):
+    row = card(doc)
+    if (
+        doc.kind == "route"
+        and (doc.version == 1 or doc.method_pins is not None)
+        and re.fullmatch(r"PT-[A-F0-9]{32}", doc.key)
+    ):
+        pins = {key: current[key].version for key in row["references"]}
+        index = workflow_index(doc, pins)
+        if index is not None:
+            row["workflow"] = index
+    if doc.kind == "route" and doc.trace:
+        step = doc.steps[-1]
+        row["observed_label"] = [step.cues[0][2:-2], step.title]
+    if doc.kind == "cue" and doc.learned_criterion:
+        row["method_fingerprint"] = digest([doc.body, doc.learned_criterion])
+        row["method_terms"] = method_terms(doc.body)
+    return row
+
+
 def ranked(rows, query, kind=None, *, prefer_exact=False):
     query = fold(query)
     matches = []

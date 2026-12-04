@@ -2,11 +2,12 @@
 """Learn reusable steps and ordered workflows from reported work in an empty atlas."""
 
 import re
+from difflib import SequenceMatcher
 
 from pydantic import TypeAdapter
 
 from .atlas import AtlasError, VersionGate
-from .discovery import digest, step_tokens, trace_tokens
+from .discovery import digest, fold, method_terms, trace_tokens, workflow_index
 from .model import Cue, Key, ObservationTrace, Route, Step, Task, safe, units
 
 
@@ -31,6 +32,111 @@ def get_trace(current, work):
     ):
         raise AtlasError("work key already in use")
     return trace
+
+
+def matching_prefix(trace, observed, starts, index, changed):
+    """Return the longest unfinished prefix. Revised Cues match by key for diagnostics."""
+    keys, tokens = index["keys"], index["tokens"]
+    for start in starts:
+        matched = len(observed) - start
+        if matched > len(tokens):
+            continue
+        for i in range(matched):
+            j = start + i
+            if observed[j] == tokens[i]:
+                continue
+            if keys[i] in changed and trace.steps[j].cues[0] == "[[" + keys[i] + "]]":
+                continue
+            break
+        else:
+            return start if matched < len(tokens) else None
+    return None
+
+
+def comparable_names(names, labels):
+    """Match aliases or substantial word overlap; the host resolves equivalence."""
+    proposed = [fold(name) for name in names]
+    for raw in labels:
+        label = fold(raw)
+        for name in proposed:
+            if label == name:
+                return True
+            a, b = set(label.split()), set(name.split())
+            if len(a & b) >= 2 and len(a & b) / len(a | b) >= 0.6:
+                return True
+    return False
+
+
+def related_sequence(keys, other):
+    return (
+        min(len(keys), len(other)) >= 3
+        and SequenceMatcher(None, keys, other, autojunk=False).ratio() >= 0.8
+    )
+
+
+def method_match(current, title, fingerprint, criterion, instruction):
+    terms = set(method_terms(instruction))
+    exact, related = [], []
+    for key, event in current.latest.items():
+        row = event.get("card", {})
+        if not key.startswith("ACT-") or not row.get("criterion"):
+            continue
+        known = row.get("method_terms")
+        if known is None:
+            known = current.atlas.legacy_method_terms(
+                key, event["version"], event["sha256"]
+            )
+        shared = len(terms.intersection(known))
+        similar_method = shared >= 3 and shared / len(terms.union(known)) >= 0.55
+        info = {
+            "cue": key,
+            "title": row["summary"],
+            "version": event["version"],
+            "criterion": row["criterion"],
+        }
+        if row.get("method_fingerprint", key[4:]) == fingerprint:
+            exact.append(info)
+        elif (
+            similar_method
+            or comparable_names(
+                [title],
+                [row["summary"], *row["labels"], *current.observed_labels.get(key, {})],
+            )
+            or (
+                len(criterion.split()) >= 3
+                and fold(row["criterion"]) == fold(criterion)
+            )
+        ):
+            related.append(info)
+    return exact, related
+
+
+def published_workflows(current, starts=None):
+    for key, pins in current.publication_pins.items():
+        row = current.latest[key]["card"]
+        refs = row.get("references", [])
+        if not refs or (starts is not None and refs[0] not in starts):
+            continue
+        token = key[3:]
+        workflow = "WF-" + token
+        task = current.latest.get("TASK-" + token, {}).get("card", {})
+        cue = current.latest.get(workflow, {}).get("card", {})
+        if (
+            cue.get("kind") != "cue"
+            or task.get("routes") != [key]
+            or workflow not in task.get("origins", [])
+            or task.get("needs")
+        ):
+            continue
+        index = row.get("workflow")
+        if index is None:
+            event = current.latest[key]
+            index = current.atlas.legacy_workflow_index(
+                key, event["version"], event["sha256"], tuple(pins.items())
+            )
+        if not index:
+            continue
+        yield key, workflow, refs, pins, index
 
 
 class Learning:
@@ -65,88 +171,126 @@ class Learning:
                 longest = best
         if not support:
             return None
-        return {
+        segment = tokens[-longest:]
+        steps = trace.steps[position - longest : position]
+        recipe = digest([[s.cues[0], s.criterion] for s in steps])
+        result = {
             "first": position - longest + 1,
             "last": position,
             "matching_other_works": support,
-            "workflow_cue": "WF-" + digest(tokens[-longest:]),
+        }
+        keys = [s.cues[0][2:-2] for s in steps]
+        related = []
+        for route, canonical, _, _, index in published_workflows(current):
+            if index["tokens"] == segment:
+                return {**result, "workflow_cue": canonical, "action": "reuse_workflow"}
+            if index["recipe"] == recipe or related_sequence(keys, index["keys"]):
+                related.append(
+                    {"workflow_cue": canonical, "route_version": current.version(route)}
+                )
+        if related:
+            return {
+                **result,
+                "action": "review_existing",
+                "level": "workflow",
+                "candidates": related[:10],
+                "total": len(related),
+            }
+        return {
+            **result,
+            "workflow_cue": "WF-" + digest(segment),
+            "action": "review_pattern",
         }
 
     @staticmethod
     def continuations(current, trace, offset=0, limit=5):
-        """Match the latest observations against prefixes of published workflows."""
+        """Page eligible next steps and matching workflows that need rechecking."""
         if offset < 0 or not 1 <= limit <= 50:
             raise AtlasError("use offset >= 0 and limit between 1 and 50")
         length = len(trace.steps) if trace else 0
-        page = {"as_of_position": length, "total": 0, "offset": offset, "options": []}
+        page = {
+            "as_of_position": length,
+            "total": 0,
+            "offset": offset,
+            "options": [],
+            "review_total": 0,
+            "review_required": [],
+        }
         if not trace:
             return page
         observed = trace_tokens(trace)
         starts = {}
-        for index, step in enumerate(trace.steps):
-            starts.setdefault(step.cues[0][2:-2], []).append(index)
-        options = []
-        for key, event in current.latest.items():
-            if not re.fullmatch(r"PT-[A-F0-9]{32}", key):
+        for i, step in enumerate(trace.steps):
+            starts.setdefault(step.cues[0][2:-2], []).append(i)
+        eligible, outdated = [], []
+        live_recipes = set()
+        for key, workflow, refs, pins, index in published_workflows(current, starts):
+            changed = {
+                ref for ref in refs if ref in pins and current.version(ref) != pins[ref]
+            }
+            start = matching_prefix(trace, observed, starts[refs[0]], index, changed)
+            if start is None:
                 continue
-            route_card = event.get("card", {})
-            references = route_card.get("references", [])
-            if not references or references[0] not in starts:
-                continue
-            token = key[3:]
-            workflow = "WF-" + token
-            task = current.latest.get("TASK-" + token, {}).get("card", {})
-            cue = current.latest.get(workflow, {}).get("card", {})
-            if (
-                cue.get("kind") != "cue"
-                or task.get("routes") != [key]
-                or workflow not in task.get("origins", [])
-                or task.get("needs")
-            ):
-                continue
-            route = current[key]
-            if (
-                not isinstance(route, Route)
-                or route.trace
-                or any(
-                    len(s.cues) != 1
-                    or s.choices
-                    or s.on_fail is not None
-                    or s.max_retries != 2
-                    for s in route.steps
-                )
-            ):
-                continue
-            versions = [current.version(s.cues[0][2:-2]) for s in route.steps]
-            pattern = step_tokens(route.steps, versions)
-            if digest(pattern) != token:
-                continue
-            for start in starts[references[0]]:
-                matched = length - start
-                if matched > len(pattern) or observed[start:] != pattern[:matched]:
-                    continue
-                # A fully matched workflow has no next step, even when its first Cue repeats.
-                if matched < len(pattern):
-                    step = route.steps[matched]
-                    options.append(
-                        {
-                            "workflow_cue": workflow,
-                            "title": cue["summary"],
-                            "first": start + 1,
-                            "matched_steps": matched,
-                            "remaining_steps": len(pattern) - matched,
-                            "next_step": {
-                                "cue": step.cues[0][2:-2],
+            matched = length - start
+            record = (-matched, workflow, key, index)
+            if changed:
+                outdated.append(record)
+            else:
+                eligible.append(record)
+                live_recipes.add(index["recipe"])
+        outdated = [
+            record for record in outdated if record[3]["recipe"] not in live_recipes
+        ]
+        for records, names, count, stale in (
+            (eligible, "options", "total", False),
+            (outdated, "review_required", "review_total", True),
+        ):
+            records.sort(key=lambda record: record[:2])
+            page[count] = len(records)
+            for negative, workflow, key, index in records[offset : offset + limit]:
+                # Verify the selected revision against the ledger before rendering it.
+                route = current[key]
+                pins = current.publication_pins[key]
+                if workflow_index(route, pins) != index:
+                    raise AtlasError("published workflow metadata mismatch")
+                matched = -negative
+                item = {
+                    "workflow_cue": workflow,
+                    "title": current.latest[workflow]["card"]["summary"],
+                    "first": length - matched + 1,
+                    "matched_steps": matched,
+                    "remaining_steps": len(route.steps) - matched,
+                }
+                if stale:
+                    item.update(
+                        reason="cue_revision_changed",
+                        action="recheck_and_reinforce",
+                        route=key,
+                        route_version=route.version,
+                        task="TASK-" + key[3:],
+                        guidance="Inspect the revised Cues, record the verified sequence in a fresh work trace, then publish it against this workflow Cue and Route version.",
+                        changed_steps=[
+                            {
+                                "position": i,
                                 "title": step.title,
-                                "criterion": step.criterion,
-                            },
-                        }
+                                "cue": ref,
+                                "published_version": pins[ref],
+                                "current_version": current.version(ref),
+                            }
+                            for i, (step, ref) in enumerate(
+                                zip(route.steps, index["keys"], strict=True), 1
+                            )
+                            if pins[ref] != current.version(ref)
+                        ],
                     )
-                break
-        options.sort(
-            key=lambda option: (-option["matched_steps"], option["workflow_cue"])
-        )
-        page.update(total=len(options), options=options[offset : offset + limit])
+                else:
+                    step = route.steps[matched]
+                    item["next_step"] = {
+                        "cue": step.cues[0][2:-2],
+                        "title": step.title,
+                        "criterion": step.criterion,
+                    }
+                page[names].append(item)
         return page
 
     def show(self, work, offset=0, limit=5):
@@ -164,7 +308,15 @@ class Learning:
         }
 
     def observe(
-        self, work, position, title, criterion, evidence, instruction=None, cue=None
+        self,
+        work,
+        position,
+        title,
+        criterion,
+        evidence,
+        instruction=None,
+        cue=None,
+        distinct=False,
     ):
         """Append an observed action; an identical position may be retried."""
         summary = compact(title)
@@ -176,14 +328,59 @@ class Learning:
             if criterion is None:
                 raise AtlasError("a new instruction requires a completion criterion")
             safe(instruction)
-            key = "ACT-" + digest([instruction, criterion])
+            safe(criterion)
+            if units(criterion) > 500:
+                raise AtlasError("completion criterion exceeds 500 UTF-8 bytes")
+            fingerprint = digest([instruction, criterion])
+            requested_key = "ACT-" + fingerprint
         else:
-            key = TypeAdapter(Key).validate_python(cue)
+            requested_key = TypeAdapter(Key).validate_python(cue)
 
         def prepare(current):
+            if (
+                cue
+                and re.fullmatch(r"WF-[A-F0-9]{32}", cue)
+                and cue in current.latest
+                and "TASK-" + cue[3:] in current.latest
+            ):
+                raise AtlasError(
+                    "select a step Cue here; revise workflows through publication"
+                )
             trace = get_trace(current, work)
             steps = list(trace.steps) if trace else []
             pins = list(trace.trace.versions) if trace else []
+            if position > len(steps) + 1:
+                raise AtlasError("use the next consecutive position")
+            key = requested_key
+            if instruction is not None and position <= len(steps):
+                key = steps[position - 1].cues[0][2:-2]
+                event = current.latest[key]
+                if event["version"] != pins[position - 1]:
+                    event = next(
+                        e
+                        for e in self.atlas.events()
+                        if e["key"] == key and e["version"] == pins[position - 1]
+                    )
+                pinned = self.atlas.read(event)
+                if digest([pinned.body, pinned.learned_criterion]) != fingerprint:
+                    raise AtlasError("position already contains another observation")
+            elif instruction is not None and key not in current.latest:
+                exact, related = method_match(
+                    current, title, fingerprint, criterion, instruction
+                )
+                if len(exact) == 1:
+                    key = exact[0]["cue"]
+                elif exact or (related and not distinct):
+                    candidates = exact or related
+                    return [], {
+                        "status": "review_existing",
+                        "level": "step",
+                        "candidates": candidates[:10],
+                        "total": len(candidates),
+                        "action": "reuse_or_reinforce",
+                        "position": position,
+                        "work": work,
+                    }
             doc = current.get(key)
             saved = steps[position - 1].criterion if position <= len(steps) else None
             default = saved or (doc.learned_criterion if isinstance(doc, Cue) else None)
@@ -204,8 +401,6 @@ class Learning:
                 if steps[position - 1] != step:
                     raise AtlasError("position already contains another observation")
                 return [], {**answer, "status": "already_recorded"}
-            if position != len(steps) + 1:
-                raise AtlasError("use the next consecutive position")
             changes = []
             if doc is None and instruction is not None:
                 doc = Cue(
@@ -236,13 +431,64 @@ class Learning:
             return changes, {**answer, "status": status}
 
         result = self.gate.transaction(prepare, evidence)
+        if result["status"] == "review_existing":
+            return result
         current = self.atlas.documents()
         trace = get_trace(current, work)
         result["suggestion"] = self.suggestion(current, trace, position)
         result["continuations"] = self.continuations(current, trace)
         return result
 
-    def publish(self, work, expected, title, evidence, labels=(), first=1, last=None):
+    def reinforce(self, cue, expected, instruction, evidence, criterion=None):
+        """Replace the canonical method in place without creating a work trace."""
+
+        def prepare(current):
+            old = current.get(cue)
+            if (
+                not isinstance(old, Cue)
+                or not old.learned_criterion
+                or not cue.startswith("ACT-")
+                or old.anchor
+            ):
+                raise AtlasError(
+                    "select a learned step Cue; revise workflows through publication"
+                )
+            resolved = old.learned_criterion if criterion is None else criterion
+            if units(resolved) > 500:
+                raise AtlasError("completion criterion exceeds 500 UTF-8 bytes")
+            if old.version != expected:
+                raise AtlasError("Cue version conflict; read the current method")
+            if (old.body, old.learned_criterion) == (instruction, resolved):
+                return [], {"status": "unchanged", "cue": cue, "version": old.version}
+            updated = Cue(
+                **{
+                    **old.model_dump(),
+                    "body": instruction,
+                    "learned_criterion": resolved,
+                    "version": expected + 1,
+                }
+            )
+            return [(updated, expected)], {
+                "status": "reinforced",
+                "cue": cue,
+                "version": updated.version,
+            }
+
+        return self.gate.transaction(prepare, evidence)
+
+    def publish(
+        self,
+        work,
+        expected,
+        title,
+        evidence,
+        labels=(),
+        first=1,
+        last=None,
+        target=None,
+        expected_route=None,
+        distinct=False,
+    ):
         """Name a reusable workflow from the exact observed sequence at a milestone."""
         summary = compact(title)
         aliases = list(dict.fromkeys([title, *labels]))
@@ -263,6 +509,46 @@ class Learning:
                         "observed Cue changed; recheck it in a new work trace"
                     )
             token = digest(trace_tokens(trace)[first - 1 : end])
+            recipe = digest([[s.cues[0], s.criterion] for s in steps])
+            matches, related = [], []
+            selected = None
+            keys = [s.cues[0][2:-2] for s in steps]
+            for route_key, canonical, _, _, index in published_workflows(current):
+                cue_row = current.latest[canonical]["card"]
+                entry = {
+                    "workflow_cue": canonical,
+                    "title": cue_row["summary"],
+                    "route_version": current.version(route_key),
+                }
+                if canonical == target:
+                    selected = entry
+                if index["recipe"] == recipe:
+                    matches.append(entry)
+                elif comparable_names(
+                    aliases, [cue_row["summary"], *cue_row["labels"]]
+                ) or related_sequence(keys, index["keys"]):
+                    related.append(entry)
+            if target is not None:
+                if selected is None or expected_route != selected["route_version"]:
+                    raise AtlasError(
+                        "select a published linear workflow and its current Route version"
+                    )
+            elif expected_route is not None:
+                raise AtlasError(
+                    "provide the target workflow Cue with its Route version"
+                )
+            elif len(matches) == 1:
+                selected = matches[0]
+            elif matches or (related and not distinct):
+                return [], {
+                    "status": "review_existing",
+                    "level": "workflow",
+                    "action": "reuse_or_reinforce",
+                    "candidates": (matches or related)[:10],
+                    "total": len(matches or related),
+                }
+            if selected:
+                token = selected["workflow_cue"][3:]
             cue, route, task = (prefix + token for prefix in ("WF-", "PT-", "TASK-"))
             ordered = "\n".join(
                 f"{i}. {step.cues[0]}" for i, step in enumerate(steps, 1)
@@ -308,30 +594,45 @@ class Learning:
                 pattern = current.get(route)
                 if (
                     not isinstance(existing, Cue)
-                    or existing.body != ordered
                     or not isinstance(previous, Task)
                     or previous.routes != [route]
                     or cue not in previous.origins
                     or not isinstance(pattern, Route)
-                    or [s.model_dump(exclude={"title"}) for s in pattern.steps]
-                    != [s.model_dump(exclude={"title"}) for s in steps]
+                    or not selected
                 ):
                     raise AtlasError(
                         "workflow key conflict; review the existing pattern"
                     )
                 changes = []
+                prior_pins = current.publication_pins[route]
+                prior_index = workflow_index(pattern, prior_pins)
+                if prior_index is None:
+                    raise AtlasError("select a verified workflow")
+                status = "reused"
+                if prior_index["tokens"] != trace_tokens(trace)[first - 1 : end]:
+                    updated_route = Route(
+                        **{
+                            **pattern.model_dump(),
+                            "steps": steps,
+                            "method_pins": versions,
+                            "version": pattern.version + 1,
+                        }
+                    )
+                    changes.append((updated_route, pattern.version))
+                    status = "reinforced"
                 for doc in (existing, previous):
                     merged = list(dict.fromkeys([*doc.labels, *aliases]))
-                    if merged != doc.labels:
+                    body_change = isinstance(doc, Cue) and doc.body != ordered
+                    if merged != doc.labels or body_change:
                         updated = type(doc)(
                             **{
                                 **doc.model_dump(),
                                 "labels": merged,
+                                **({"body": ordered} if body_change else {}),
                                 "version": doc.version + 1,
                             }
                         )
                         changes.append((updated, doc.version))
-                status = "reused"
             return changes, {
                 "workflow_cue": cue,
                 "route": route,

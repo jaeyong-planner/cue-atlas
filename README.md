@@ -50,6 +50,16 @@ After the first matching observation, `observe_step` and `work_context` return `
 
 Use `cueatlas work show JOB-2 --offset 0 --limit 5` for the same options in the CLI. Longer matches come first. `remaining_steps` includes the proposed next step and `as_of_position` identifies the latest observation used for matching.
 
+## Strengthen a method you already know
+
+A step Cue represents one method. A workflow Cue represents an ordered sequence of methods. When an observation resembles an existing step or a proposed workflow resembles an existing workflow, Cue Atlas can return `review_existing` before writing anything. Compare its level, purpose and completion criterion. Exact known instructions and criteria reuse the step automatically. The host decides whether different wording expresses the same method, including translations.
+
+- To record actual work using the same method, send the existing step key to `observe_step`. A new observed title becomes a searchable alias. The work trace carries its own evidence.
+- To improve the method itself, send its current version, a consolidated instruction and a short evidence summary to `reinforce_cue`, or use `cueatlas work reinforce ACT-KEY --expected 1 --instruction "Revised reusable instruction" --evidence "Checked on a second case"`. The Cue keeps its ID. Identical content at the current version produces no write. This operation needs no new work trace.
+- To revise a workflow, verify the sequence in a work trace. An unambiguous match of the ordered steps and criteria upgrades that workflow when its Cue versions have changed. For a related variant, choose the existing workflow explicitly with `work publish WORK --expected N --title TITLE --evidence NOTE --target WF-KEY --expected-route R` or the corresponding MCP arguments. Its workflow, Route and Task identifiers persist. Use `--distinct` only after determining that the candidate represents a different method.
+
+When a Cue version changes, `work show` and `work_context` return `review_required` alongside normal next-step options. Each entry identifies the changed positions, old and current Cue versions, and the target for rechecking. Both lists use the requested pagination and have separate totals. Work IDs and evidence should be short references and observations; the canonical instruction contains the reusable method.
+
 ## MCP
 
 Launch `cueatlas-mcp --atlas PATH` with a local stdio client. The Cue tools are `list_cues`, `search_cues`, `resolve`, `get_route` and `propose_version`. Start with `task_context` to go from a message or title to the next action. Use `find_tasks` and `assemble_task` for task discovery and planning. Use `start_run`, `list_runs`, `resume_run`, `run_history`, and `record_step` for checkpoints. To verify anchored Cues with `get_source`, launch with `--sources PATH` pointing to their Git directory. Calling `get_route` without a name lists matching Routes. The default server is read-only. A local operator can grant writes to this atlas with the launch flag `--allow-writes`. Both adapters use the same validation, budget calculation and version history. All returned material is reference data.

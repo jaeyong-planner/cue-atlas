@@ -52,3 +52,20 @@ A separate live synthetic example used two independent Claude calls. The first r
 The locked Windows installation passed 34 pytest cases, Ruff and eight local Promptfoo scenarios. CLI and stdio MCP returned the same next-step choice. The tests also cover competing workflows, a stricter completion criterion, changed Cue revisions, repeated first steps, retries at old positions, and stable pagination. The reader test checks that querying an option does not open action Cue bodies or the unrelated published Route in its fixture.
 
 A separate compatibility check used the v0.3 implementation at `9098b51` to write two workflows with the same first step and one new work observation. The v0.4 reader offered both expected next steps and verified the full history. The ledger bytes before and after the query were identical. These checks measure behavior on fixtures. Large-catalog latency and production task success remain unmeasured.
+
+## v0.5 same-level method reinforcement
+
+The locked Windows installation passed 36 pytest cases, nine local Promptfoo scenarios and Ruff.
+
+Using the original v0.4 code at `7a2f5dd`, a compatibility fixture wrote an observation, two learned Cues and a workflow. v0.5 opened the unchanged ledger, reported the changed Cue and versions 1→2, and reinforced the existing workflow after the updated step was checked. The workflow ID persisted, its next step returned to the options list, and full history validation passed.
+
+In a separate temporary atlas, one meaningful method revision was followed by 100 identical submissions at the current version. The ledger remained byte-for-byte identical across the 100 calls and the revision directory had the same files and sizes. This check covers method reinforcement. Each newly reported work position still records execution evidence.
+
+Run `python eval/continuations.py --workflows 32 256 --samples 40` in the installed environment to repeat the read benchmark. The fixture publishes two-step workflows sharing one first Cue, then calls the normal work-context reader with one observed step and a page limit of one. The following are local Windows results from 40 reads per size, with process and filesystem caches available.
+
+| Published workflows | v0.4 Route reads per request | v0.5 Route reads per request | v0.4 p95 | v0.5 p95 |
+| ---: | ---: | ---: | ---: | ---: |
+| 32 | 32 | 1 | 9.75 ms | 2.50 ms |
+| 256 | 256 | 1 | 86.20 ms | 16.31 ms |
+
+The v0.5 measurements use newly published workflow cards. Legacy cards need reconstruction on their first read. The catalog still scans ledger data, and these fixtures cover neither production p95 nor human preferences among tied results.

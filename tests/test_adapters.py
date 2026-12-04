@@ -66,6 +66,7 @@ def test_stdio_and_cli_share_a_portable_atlas(tmp_path):
                 "find_tasks",
                 "work_context",
                 "observe_step",
+                "reinforce_cue",
                 "publish_workflow",
                 "task_context",
                 "assemble_task",

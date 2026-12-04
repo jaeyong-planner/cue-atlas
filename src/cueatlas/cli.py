@@ -27,6 +27,16 @@ def parser():
     work = commands.add_parser("work").add_subparsers(dest="action", required=True)
     observe = work.add_parser("observe")
     publish = work.add_parser("publish")
+    reinforce = work.add_parser("reinforce")
+    reinforce.add_argument("cue")
+    reinforce.add_argument("--expected", type=int, required=True)
+    reinforce.add_argument("--instruction", required=True)
+    reinforce.add_argument("--criterion")
+    reinforce.add_argument("--evidence", required=True)
+    observe.add_argument("--distinct", action="store_true")
+    publish.add_argument("--distinct", action="store_true")
+    publish.add_argument("--target")
+    publish.add_argument("--expected-route", type=int)
     show_work = work.add_parser("show")
     show_work.add_argument("--offset", type=int, default=0)
     show_work.add_argument("--limit", type=int, default=5)
@@ -136,6 +146,10 @@ def execute(args):
         return {"initialized": True}
     if args.command == "work":
         learning = Learning(atlas)
+        if args.action == "reinforce":
+            return learning.reinforce(
+                args.cue, args.expected, args.instruction, args.evidence, args.criterion
+            )
         if args.action == "show":
             return learning.show(args.work, args.offset, args.limit)
         if args.action == "publish":
@@ -147,6 +161,9 @@ def execute(args):
                 args.label,
                 args.first,
                 args.last,
+                args.target,
+                args.expected_route,
+                args.distinct,
             )
         return learning.observe(
             args.work,
@@ -156,6 +173,7 @@ def execute(args):
             args.evidence,
             args.instruction,
             args.cue,
+            args.distinct,
         )
     if args.command == "lint":
         return {"documents": len(atlas.snapshot(history=True)), "valid": True}

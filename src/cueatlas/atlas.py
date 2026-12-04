@@ -9,11 +9,12 @@ import tempfile
 import time
 from collections import ChainMap
 from collections.abc import Mapping
+from functools import lru_cache
 from pathlib import Path
 
 from filelock import FileLock
 
-from .discovery import card, ranked
+from .discovery import card, method_terms, ranked, revision_card, workflow_index
 from .model import KEY, Cue, Resolve, Route, Task, dependencies, reference, safe, units
 from .sources import inspect
 from .tasks import assemble
@@ -70,7 +71,29 @@ class Documents(Mapping):
 
     def __init__(self, atlas):
         self.atlas = atlas
-        self.latest = {e["key"]: e for e in atlas.events()}
+        self.latest = {}
+        self.publication_pins = {}
+        self.observed_labels = {}
+        for event in atlas.events():
+            key = event["key"]
+            row = event.get("card", {})
+            if "observed_label" in row:
+                cue_key, label = row["observed_label"]
+                labels = self.observed_labels.setdefault(cue_key, {})
+                if len(labels) < 40:
+                    labels[label] = None
+            if (
+                (event["version"] == 1 or "workflow" in row)
+                and row.get("kind") == "route"
+                and key.startswith("PT-")
+            ):
+                # v0.3/v0.4 cards do not store pins. Replay to the publication point.
+                self.publication_pins[key] = {
+                    ref: self.latest[ref]["version"]
+                    for ref in row["references"]
+                    if ref in self.latest
+                }
+            self.latest[key] = event
         self.cache = {}
 
     def __iter__(self):
@@ -108,6 +131,16 @@ class Atlas:
     def __init__(self, root: Path):
         self.root = root.resolve()
         self._catalog_cache = None
+        self.legacy_method_terms = lru_cache(maxsize=512)(self._read_method_terms)
+        self.legacy_workflow_index = lru_cache(maxsize=512)(self._read_workflow_index)
+
+    def _read_method_terms(self, key, version, sha256):
+        cue = self.read({"key": key, "version": version, "sha256": sha256})
+        return method_terms(cue.body)
+
+    def _read_workflow_index(self, key, version, sha256, pins):
+        route = self.read({"key": key, "version": version, "sha256": sha256})
+        return workflow_index(route, dict(pins))
 
     def path(self, relative: str) -> Path:
         path = self.root / relative
@@ -177,7 +210,13 @@ class Atlas:
         for event in events:
             doc = self.read(event)
             if history:
-                if "card" in event and event["card"] != card(doc):
+                if "card" in event and event["card"] != (
+                    revision_card(doc, current)
+                    if "workflow" in event["card"]
+                    or "method_fingerprint" in event["card"]
+                    or "observed_label" in event["card"]
+                    else card(doc)
+                ):
                     raise AtlasError("search metadata mismatch")
                 self.validate(doc, current)
             current[doc.key] = doc
@@ -205,6 +244,18 @@ class Atlas:
             )
         ):
             raise AtlasError("observations are append-only")
+        if isinstance(doc, Route) and doc.method_pins is not None:
+            if not isinstance(old, Route) or not re.fullmatch(
+                r"PT-[A-F0-9]{32}", doc.key
+            ):
+                raise AtlasError("only an existing learned workflow can be reinforced")
+            pins = {
+                reference(r): current[reference(r)].version
+                for step in doc.steps
+                for r in step.cues
+            }
+            if workflow_index(doc, pins) is None:
+                raise AtlasError("reinforcement requires a verified linear workflow")
         if isinstance(doc, Route) and doc.trace:
             if doc.version != len(doc.steps) or (old and not old.trace):
                 raise AtlasError("invalid observation revision")
@@ -229,11 +280,17 @@ class Atlas:
         signature = (stat.st_size, stat.st_mtime_ns, stat.st_ino)
         cached = self._catalog_cache
         if cached is None or cached[0] != signature:
-            latest = {e["key"]: e for e in self.events()}
+            snapshot = self.documents()
             rows = {
                 key: event.get("card") or card(self.read(event))
-                for key, event in latest.items()
+                for key, event in snapshot.latest.items()
             }
+            for key, labels in snapshot.observed_labels.items():
+                if key in rows:
+                    rows[key] = {
+                        **rows[key],
+                        "labels": list(dict.fromkeys([*rows[key]["labels"], *labels])),
+                    }
             self._catalog_cache = (signature, rows)
         else:
             rows = cached[1]
@@ -253,6 +310,10 @@ class Atlas:
         ]
         for row in results:
             row.pop("observations", None)
+            row.pop("observed_label", None)
+            row.pop("workflow", None)
+            row.pop("method_fingerprint", None)
+            row.pop("method_terms", None)
             if row["kind"] == "route":
                 row["sources"] = [
                     rows[key]["source"]
@@ -314,8 +375,9 @@ class VersionGate:
             raise AtlasError("evidence exceeds 1000 bytes")
         atlas = self.atlas
         with FileLock(atlas.path(".write.lock"), timeout=10):
-            current = ChainMap({}, atlas.documents())
-            revisions, result = prepare(current)
+            snapshot = atlas.documents()
+            revisions, result = prepare(snapshot)
+            current = ChainMap({}, snapshot)
             if not revisions:
                 return result
             rows = []
@@ -333,7 +395,7 @@ class VersionGate:
                     "key": doc.key,
                     "version": doc.version,
                     "sha256": hashlib.sha256(raw).hexdigest(),
-                    "card": card(doc),
+                    "card": revision_card(doc, current),
                     "evidence": evidence,
                 }
                 rows.append(json.dumps(row, ensure_ascii=True) + "\n")

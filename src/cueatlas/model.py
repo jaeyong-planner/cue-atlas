@@ -166,6 +166,9 @@ class ObservationTrace(Model):
 
 
 class Route(Document):
+    method_pins: list[Annotated[int, Field(ge=1)]] | None = Field(
+        default=None, min_length=1, max_length=128
+    )
     trace: ObservationTrace | None = None
 
     @model_validator(mode="after")

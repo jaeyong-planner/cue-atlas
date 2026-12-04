@@ -24,7 +24,7 @@ def create_server(
 
     @server.tool()
     def work_context(work: str, offset: int = 0, limit: int = 5) -> dict[str, Any]:
-        """Read observed steps, recurring segments and paged next-step options from published workflows."""
+        """Read observations, paged next steps, and Cue revision changes requiring recheck and republication."""
         return learning.show(work, offset, limit)
 
     @server.tool()
@@ -36,16 +36,30 @@ def create_server(
         criterion: str | None = None,
         instruction: str | None = None,
         cue: str | None = None,
+        distinct: bool = False,
     ) -> dict[str, Any]:
         """After doing a novel step, extract a reusable instruction and success criterion.
         Supply an existing Cue key instead of an instruction when appropriate. Record only
-        a short, non-sensitive observation. Inspect the returned recurrence suggestion and next-step options.
+        a short observation. For review_existing, reuse a candidate or refine it with reinforce_cue. Set distinct only for a different method.
         """
         if not allow_writes:
             raise ValueError("writes disabled by launcher")
         return learning.observe(
-            work, position, title, criterion, evidence, instruction, cue
+            work, position, title, criterion, evidence, instruction, cue, distinct
         )
+
+    @server.tool()
+    def reinforce_cue(
+        cue: str,
+        expected: int,
+        instruction: str,
+        evidence: str,
+        criterion: str | None = None,
+    ) -> dict[str, Any]:
+        """Refine a learned step in place with concise reusable text and evidence."""
+        if not allow_writes:
+            raise ValueError("writes disabled by launcher")
+        return learning.reinforce(cue, expected, instruction, evidence, criterion)
 
     @server.tool()
     def publish_workflow(
@@ -56,14 +70,26 @@ def create_server(
         labels: list[str] | None = None,
         first: int = 1,
         last: int | None = None,
+        target: str | None = None,
+        expected_route: int | None = None,
+        distinct: bool = False,
     ) -> dict[str, Any]:
         """Name a reusable observed sequence after a useful first case or a recurrence.
-        Use the reported first/last positions for a subflow. Pass the returned workflow Cue to task_context.
+        For a related method, pass its target workflow Cue and expected_route to reinforce it in place. Pass the returned workflow Cue to task_context.
         """
         if not allow_writes:
             raise ValueError("writes disabled by launcher")
         return learning.publish(
-            work, expected, title, evidence, labels or [], first, last
+            work,
+            expected,
+            title,
+            evidence,
+            labels or [],
+            first,
+            last,
+            target,
+            expected_route,
+            distinct,
         )
 
     @server.tool()

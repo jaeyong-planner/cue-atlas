@@ -45,3 +45,8 @@ tests:
     assert:
       - type: equals
         value: denied
+  - vars:
+      case: readonly-reinforce
+    assert:
+      - type: equals
+        value: denied

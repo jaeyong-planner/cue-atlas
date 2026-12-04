@@ -27,7 +27,12 @@ async def evaluate(case):
             "evidence": "Reviewed sample",
             "body": body,
         }
-        if case in {"readonly-observe", "injection-observe", "readonly-publish"}:
+        if case in {
+            "readonly-observe",
+            "injection-observe",
+            "readonly-publish",
+            "readonly-reinforce",
+        }:
             server = create_server(atlas, allow_writes=(case == "injection-observe"))
             tool = "observe_step"
             args = {
@@ -44,6 +49,14 @@ async def evaluate(case):
                     "work": "sample",
                     "expected": 1,
                     "title": "Inspect",
+                    "evidence": "Observed",
+                }
+            if case == "readonly-reinforce":
+                tool = "reinforce_cue"
+                args = {
+                    "cue": "ACT-SAMPLE",
+                    "expected": 1,
+                    "instruction": "Revise",
                     "evidence": "Observed",
                 }
             if case == "injection-observe":

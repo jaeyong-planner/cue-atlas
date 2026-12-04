@@ -95,6 +95,7 @@ def test_empty_atlas_learns_across_hosts_and_reuses_common_segment(tmp_path):
                 "first": 2,
                 "last": 3,
                 "matching_other_works": 1,
+                "action": "reuse_workflow",
                 "workflow_cue": single["workflow_cue"],
             }
             promoted = await call(
@@ -131,6 +132,30 @@ def test_empty_atlas_learns_across_hosts_and_reuses_common_segment(tmp_path):
                     evidence="Checked",
                 )
             )["title"] == "Record"
+
+            refined = await call(
+                "reinforce_cue",
+                cue=option["next_step"]["cue"],
+                expected=1,
+                instruction="Record the verified result and unit",
+                evidence="Verified",
+            )
+            assert refined["status"] == "reinforced"
+            assert (
+                cli(
+                    root,
+                    "work",
+                    "reinforce",
+                    refined["cue"],
+                    "--expected",
+                    "2",
+                    "--instruction",
+                    "Record the verified result and unit",
+                    "--evidence",
+                    "Repeat",
+                )["status"]
+                == "unchanged"
+            )
 
     asyncio.run(resume())
     assert cli(root, "lint")["valid"]
@@ -270,6 +295,7 @@ def test_continuation_choices_rank_page_and_reject_drift(tmp_path, monkeypatch):
             learner.show("Live", offset=1, limit=1)["continuations"]["options"]
             == options[1:2]
         )
+    assert sum(key.startswith("PT-") for key in reads) == 1
     assert unrelated["route"] not in reads
     assert not any(key.startswith("ACT-") for key in reads)
     assert learner.show("Live", offset=8)["continuations"]["options"] == []
@@ -300,3 +326,151 @@ def test_complete_repeated_prefix_is_not_restarted(tmp_path):
     assert first["continuations"]["options"][0]["remaining_steps"] == 1
     last = learner.observe("live", 2, "Check", "Checked", "Recorded", "Check sample")
     assert last["continuations"]["options"] == []
+
+
+def test_method_reuse_review_and_reinforcement_keep_one_identity(tmp_path):
+    atlas = Atlas(tmp_path)
+    atlas.init()
+    learn = Learning(atlas)
+    check = "Units match the source"
+    first = learn.observe(
+        "table-1",
+        1,
+        "Check units",
+        check,
+        "Compared",
+        "Compare the table and source units",
+    )
+    key = first["cue"]
+    before = atlas.path("gate.log").read_bytes()
+    similar = learn.observe(
+        "table-2",
+        1,
+        "Check units",
+        check,
+        "Compared",
+        "Look up and verify the column unit",
+    )
+    assert (
+        similar["status"] == "review_existing"
+        and similar["candidates"][0]["cue"] == key
+    )
+    differently_named = learn.observe(
+        "table-2",
+        1,
+        "Validation pass",
+        "Comparison recorded",
+        "Compared",
+        "Compare the source and table units first",
+    )
+    assert differently_named["candidates"][0]["cue"] == key
+    assert atlas.path("gate.log").read_bytes() == before
+    assert learn.show("table-2")["version"] == 0
+    learn.observe("table-2", 1, "단위 대조", None, "대조 완료", cue=key)
+    assert atlas.discover("ㄷㅇㄷㅈ", "cue")[0]["key"] == key
+    assert atlas.documents()[key].version == 1
+    before = len(atlas.events())
+    improved = learn.reinforce(
+        key,
+        1,
+        "Compare the column unit with the labeled source unit",
+        "Verified on a second table",
+    )
+    assert improved == {"status": "reinforced", "version": 2, "cue": key}
+    assert len(atlas.events()) == before + 1
+    assert (
+        learn.reinforce(key, 2, atlas.documents()[key].body, "Checked again")["status"]
+        == "unchanged"
+    )
+    assert len(atlas.events()) == before + 1
+    reused = learn.observe(
+        "table-3", 1, "Verify units", check, "Compared", atlas.documents()[key].body
+    )
+    assert reused["cue"] == key and reused["status"] == "reused"
+    assert [k for k in atlas.documents() if k.startswith("ACT-")] == [key]
+    other = learn.observe(
+        "other",
+        1,
+        "Check units",
+        "Needs two approvals",
+        "Verified",
+        "Compare approvals",
+        distinct=True,
+    )
+    assert other["cue"] != key
+    with pytest.raises(AtlasError, match="version conflict"):
+        learn.reinforce(key, 1, "Overwrite", "Reviewed")
+    learn.reinforce(key, 2, "Final canonical instruction", "Verified")
+    assert (
+        learn.observe(
+            "table-3",
+            1,
+            "Verify units",
+            check,
+            "Retry",
+            "Compare the column unit with the labeled source unit",
+        )["status"]
+        == "already_recorded"
+    )
+    assert atlas.snapshot(history=True)
+
+
+def test_stale_workflow_explains_and_reinforces_same_symbol(tmp_path):
+    atlas = Atlas(tmp_path)
+    atlas.init()
+    learn = Learning(atlas)
+
+    def step(w, pos, title):
+        return learn.observe(
+            w, pos, title, title + " done", "Checked", "Perform " + title
+        )
+
+    a = step("one", 1, "A")["cue"]
+    b = step("one", 2, "B")["cue"]
+    published = learn.publish("one", 2, "Document review", "Reviewed")
+    wf = published["workflow_cue"]
+    step("live", 1, "A")
+    learn.reinforce(b, 1, "Improved B", "Checked")
+    before = atlas.path("gate.log").read_bytes()
+    page = learn.show("live")["continuations"]
+    assert not page["options"] and page["review_total"] == 1
+    (notice,) = page["review_required"]
+    assert notice["workflow_cue"] == wf and notice["route_version"] == 1
+    assert notice["changed_steps"] == [
+        {
+            "position": 2,
+            "title": "B",
+            "cue": b,
+            "published_version": 1,
+            "current_version": 2,
+        }
+    ]
+    assert atlas.path("gate.log").read_bytes() == before
+    learn.observe("two", 1, "First", None, "Checked", cue=a)
+    learn.observe("two", 2, "Second", None, "Checked", cue=b)
+    repaired = learn.publish("two", 2, "Document review", "Rechecked")
+    assert repaired["workflow_cue"] == wf and repaired["status"] == "reinforced"
+    assert atlas.documents()[published["route"]].version == 2
+    result = learn.show("live")["continuations"]
+    assert result["review_total"] == 0 and result["options"][0]["workflow_cue"] == wf
+    learn.observe("three", 1, "A", None, "Checked", cue=a)
+    repeat = learn.observe("three", 2, "B", None, "Checked", cue=b)
+    assert repeat["suggestion"]["workflow_cue"] == wf
+    step("two", 3, "C")
+    count = len(atlas.events())
+    related = learn.publish("two", 3, "Document review", "New validation")
+    assert (
+        related["status"] == "review_existing"
+        and related["candidates"][0]["workflow_cue"] == wf
+    )
+    assert len(atlas.events()) == count
+    changed = learn.publish(
+        "two", 3, "Document review", "New validation", target=wf, expected_route=2
+    )
+    assert changed["workflow_cue"] == wf and changed["steps"] == 3
+    assert len([k for k in atlas.documents() if k.startswith("WF-")]) == 1
+    with pytest.raises(AtlasError, match="Route version"):
+        learn.publish(
+            "two", 3, "Document review", "Retry stale", target=wf, expected_route=2
+        )
+    assert atlas.snapshot(history=True)
