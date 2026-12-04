@@ -2,6 +2,10 @@
 
 The context-size fixture and historical verification below describe v0.1. The v0.2 checks are recorded in the task workflows section. Independent second review passed for the v0.1 candidate at `1da7719`. See the [second review](docs/review/second-review.ko.md). Public release remains pending.
 
+## Three-project trial (v0.5)
+
+The [Korean evaluation report](docs/three-projects.ko.html) covers three working CLI tools, twelve fixed acceptance cases, twenty paired runs and one incorrect continuation. The [measurements](eval/three_projects/results.json) include per-run timings. Reproduce with `uv run --locked python eval/three_projects/trial.py --pairs 20`.
+
 ## Context size
 
 Run `uv run --locked --with tiktoken python eval/budget.py` from the repository. The four-Cue table fixture uses the cl100k_base tokenizer. Each approach receives the same task line, and the script checks that the evidence needed to answer the unit question is present. The selective case includes all four compact index entries and the selected Cue body. Counts cover assembled reference text; transport metadata, model outputs and tool-call round trips are outside the measurement.

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CueAtlas 실효성 평가 · 세 프로젝트의 인수 검증</title>
+<style>
+*{box-sizing:border-box}body{max-width:880px;margin:auto;padding:clamp(18px,5vw,60px);font:17px/1.7 system-ui,sans-serif;color:#172c24;background:#fffefa;word-break:keep-all}header{border-bottom:2px solid #285b41;padding-bottom:12px;color:#285b41;font-weight:650}h1{font-size:clamp(27px,4vw,42px);line-height:1.25}h2{font-size:1.32em;margin:2em 0 .5em}aside{background:#edf4ed;border-left:3px solid #285b41;padding:14px 20px}table{border-collapse:collapse;width:100%;font-size:.94em}td,th{padding:10px 8px;border-bottom:1px solid #cdd8cd;text-align:left;vertical-align:top}th{color:#244936}a{color:#22553a}code{overflow-wrap:anywhere}footer{margin-top:32px;border-top:1px solid #cdd8cd;padding-top:12px;font-size:.9em}.scroll{overflow-x:auto}@media print{body{padding:0}tr,aside{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>CueAtlas v0.5.0 · 2026년 12월 4일 · 평가 대상 <code>9a120e5</code></header>
+<main>
+<h1>같은 방법을 다시 만났을 때 같은 Cue를 쓰는가?</h1>
+<aside>재고 계산, 체크리스트 집계, 응답시간 요약에 빈 사전 하나를 차례로 사용했다. 여섯 작업 단계에서 세 Cue를 재사용했고, 기존 절차를 보강한 뒤에도 심벌이 유지됐다. 다음 단계 추천은 두 번 중 한 번만 과제의 완료 기준과 일치했다.</aside>
+<h2>세 도구에서 실제로 확인한 것</h2>
+<div class="scroll"><table><thead><tr><th>프로젝트</th><th>입출력 검증</th><th>CueAtlas의 동작</th></tr></thead><tbody>
+<tr><th>CSV 재고 보충량</th><td>부족 수량 계산과 정렬, 쉼표 포함 품목, 빈 목록, 중복·음수 거부를 4개 입력으로 확인했다.</td><td>빈 사전에서 ‘기댓값 대조’와 ‘오류 시 전체 거부’를 등록했다. 첫 프로젝트에는 다음 단계 추천이 없었다.</td></tr>
+<tr><th>마크다운 체크리스트</th><td>한영 혼합 작업, 코드 블록 제외, 빈 문서, 잘못된 체크 표시와 빈 작업명을 확인했다. 4/4 통과.</td><td>기존 두 Cue를 재사용했다. 종료 코드와 빈 표준출력을 함께 확인하도록 두 번째 Cue를 보강했다. 재검증 후에도 단계·워크플로우·경로·태스크 ID를 유지했다.</td></tr>
+<tr><th>JSONL 응답시간</th><td>20개 값의 p95가 19ms인 경우, 빈 스트림, 정상·오류 혼합, 전부 오류인 입력을 확인했다. 4/4 통과.</td><td>첫 단계는 재사용했다. 추천된 ‘전체 거부’를 적용하면 정상 행까지 잃으므로 평가 실행기가 이를 거절하고 ‘오류 행만 제외’를 새 Cue로 등록했다.</td></tr>
+</tbody></table></div>
+<p>각 도구를 별도 프로세스로 실행하고, 미리 정한 출력·종료 코드와 대조한 다음 통과한 사례를 관측 근거로 기록했다. 정상 행 두 개와 오류 행 세 개를 섞은 JSONL 사례의 실제 출력은 <code>{"valid":2,"rejected":3,"p95_ms":41}</code>였다.</p>
+<h2>사전의 일관성과 원자료 증가</h2>
+<ul>
+<li><strong>단계 6회 → 고유 Cue 3개, 프로젝트 3개 → 고유 워크플로우 2개.</strong> 처음 두 프로젝트가 같은 절차를 공유했다. 빈 사전에서 다시 시작한 20회 모두 같은 단계·워크플로우 ID가 나왔다. 별도 CLI 프로세스가 읽은 선택지와 순서도 일치했다.</li>
+<li><strong>보강과 재시도.</strong> 두 번째 단계가 1판에서 2판으로 바뀌자 이전 절차가 추천에서 빠지고 변경 위치가 표시됐다. 비슷한 후보 조회, 동일 관측 재시도, 동일 내용 재보강 전후에 기록 파일의 바이트가 같았다.</li>
+<li><strong>저장량.</strong> 세 프로젝트 종료 시 이력 이벤트 17건, 기록 파일 10,138바이트, 버전별 문서 6,732바이트였다. 고유 심벌 수가 일정해도 새로운 작업의 근거와 실제 수정 이력은 누적된다. 장기 증가율은 이번 표본으로 산출할 수 없다.</li>
+<li><strong>언어.</strong> 영어 Cue에 연결해 둔 ‘결과 대조’는 <code>ㄱㄱㄷㅈ</code>로 찾았다. 별도 탐색에서 같은 뜻을 미등록 한국어 문장 ‘정답 비교’로만 제출하자 새 Cue가 생겼다. 이 탐색은 위 저장량과 개수 측정 후에 실시했다.</li>
+</ul>
+<h2>로컬 실행 비용</h2>
+<p>Windows · Python 3.12.13에서 같은 인수 사례 12개를 사용·미사용 조건으로 20쌍 실행했다. 실행 순서를 번갈아 바꾸고 매번 빈 사전에서 시작했다. 아래 시간은 세 프로젝트를 합친 한 차례의 소요 시간이다.</p>
+<table><thead><tr><th>측정</th><th>중앙값</th><th>p95</th></tr></thead><tbody>
+<tr><td>도구 실행과 인수 검사</td><td>654.12 ms</td><td>813.947 ms</td></tr>
+<tr><td>같은 검사 + CueAtlas 기록·추천·검증</td><td>847.2 ms</td><td>1075.909 ms</td></tr>
+<tr><td>각 쌍의 추가 시간</td><td>192.862 ms</td><td>359.51 ms</td></tr>
+<tr><td>학습 후 두 선택지 조회 1회 (100회 반복)</td><td>1.51 ms</td><td>2.669 ms</td></tr></tbody></table>
+<p>추가 시간에는 후보 선택, 기록 파일 비교, 재시도, 버전 확인까지 포함된다. 조회 시간은 이미 실행 중인 로컬 Python 프로세스에서 측정했다. p95는 관측값을 정렬해 구했다. 독립적인 LLM 세션, 개발자 작업 시간, 토큰 사용량과 대규모 사전은 측정 범위 밖이다. 20쌍은 동일한 세 과제의 반복이므로 추천 적중의 독립 표본은 두 건이다.</p>
+<h2>다음 보강의 기준</h2>
+<p>두 절차를 학습한 뒤 ‘기댓값 대조’에서 다시 조회하자 ‘전체 거부’와 ‘정상 행 보존’이 모두 후보에 올랐다. 다음 보강은 각 후보의 완료 기준과 현재 과제에서 보존해야 할 결과를 대조하는 것이다. JSONL 과제에서는 정상 행 보존을 우선하고, 전체 거부가 필요한 체크리스트에서는 기존 절차를 그대로 고르는지를 같은 사례로 다시 확인할 수 있다.</p>
+</main>
+<footer><p><a href="../eval/three_projects/results.json">반복별 원측정값과 Cue ID</a> · <a href="../eval/three_projects/cases.json">입력과 기대 결과</a> · <a href="../eval/three_projects/trial.py">평가 실행기</a></p><p>재현 명령 <code>uv run --locked python eval/three_projects/trial.py --pairs 20</code></p></footer>
+</body></html>
