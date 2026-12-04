@@ -31,6 +31,27 @@ CONTRASTS = {
 }
 
 
+# Operator-provided meanings of counterexamples. They do not register a runnable method.
+CONTRAST_MEANINGS = {
+    "earliest_due_date": "Select by the earliest required completion or promised return time.",
+    "highest_customer_value": "Select by the monetary value of a customer account.",
+    "lowest_urgency": "Select the least urgent job, in ascending priority order.",
+    "rank_by_another_attribute": "Rank jobs by a quantity other than arrival time or urgency.",
+    "modify_invalid_rows_and_import_them": "Correct or substitute bad values, then import the modified rows.",
+    "import_and_notify": "Send an acknowledgement or alert to a person as well as importing records.",
+    "additional_side_effects": "Produce a separate artifact or perform another action outside the import.",
+}
+
+
+def checked_effect(goal):
+    other = CONTRASTS.get(goal, [])
+    return {
+        "description": EFFECTS[goal],
+        "alternatives": other,
+        "contrast_descriptions": {name: CONTRAST_MEANINGS[name] for name in other},
+    }
+
+
 def reinforce_catalog(learn, known, first):
     queue = [
         {"id": i, "priority": p, "arrival": a, "previous_orders": orders}
@@ -60,7 +81,7 @@ def reinforce_catalog(learn, known, first):
                 "Compared independent output cases",
                 criterion,
                 proof,
-                {"description": EFFECTS[goal], "alternatives": CONTRASTS.get(goal, [])},
+                checked_effect(goal),
             )
             assert result["cue"] == cue and result["version"] == 2
             work = f"reverify-{goal}"

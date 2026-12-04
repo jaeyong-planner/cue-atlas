@@ -71,44 +71,35 @@ def test_contrasting_label_abstains_until_a_matching_workflow_exists(monkeypatch
         response.read = BytesIO(json.dumps(payload).encode()).read
         return choose_local("새 요청", methods, "test")
 
-    assert call({"intent": "repair and import", "pick": 0}) == (
-        None,
-        {"input": 17, "output": 3},
-    )
-    assert call({"intent": "#UNDECIDED", "pick": 1})[0] is None
-    assert call({"intent": " #undecided! ", "pick": 1})[0] is None
-    assert call({"intent": "open", "pick": 1})[0] == "1"
+    assert call("repair_rows") == (None, {"input": 17, "output": 3})
+    assert call("?")[0] is None
+    assert call("keep_valid")[0] == "1"
 
     def prompt():
         body = json.loads(connection.request.call_args.args[2])
         assert body["messages"][1] == {"role": "user", "content": "새 요청"}
         return body["messages"][0]["content"]
 
-    assert "repair rows" in prompt()
+    assert "repair_rows" in prompt()
     methods["repair-method"] = {
         "outcome": "repair_rows",
         "instruction": "Correct invalid inputs",
         "criterion": "All repaired",
     }
-    assert call({"intent": "correct bad rows", "pick": 2})[0] == "repair-method"
-    assert "repair rows" not in prompt()
-    for bad_pick in ("1", True, -1, 3):
-        with pytest.raises(
-            SemanticResponseError, match="invalid local semantic decision"
-        ) as error:
-            call({"intent": "read", "pick": bad_pick})
+    assert call("repair_rows")[0] == "repair-method"
+    assert "repair_rows. Correct invalid inputs" in prompt()
+    for invalid in (1, True, "missing", {}):
+        with pytest.raises(SemanticResponseError) as error:
+            call(invalid)
         assert error.value.usage == {"input": 17, "output": 3}
     for invalid in ({"message": {}}, {"eval_count": None}, {"prompt_eval_count": True}):
         with pytest.raises(ValueError):
-            call({"intent": "read", "pick": 1}, **invalid)
-    with pytest.raises(ValueError):
-        call({"intent": "", "pick": 1})
-
+            call("keep_valid", **invalid)
     methods["1"]["effect"] = DecisionEffect(
         description="Correct invalid inputs / All repaired"
     )
-    assert call({"intent": "correct bad rows", "pick": 1})[0] is None
-    assert call({"intent": "correct bad rows", "pick": 2})[0] is None
+    assert call("keep_valid")[0] is None
+    assert call("repair_rows")[0] is None
 
 
 def test_grouped_catalog_retains_order_and_every_action_and_criterion():

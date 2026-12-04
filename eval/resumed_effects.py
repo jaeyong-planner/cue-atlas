@@ -6,7 +6,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from next_effects import CONTRASTS, EFFECTS
+from next_effects import checked_effect
 from unseen_handoff import METHODS, START, receipt
 
 from cueatlas.atlas import Atlas
@@ -73,10 +73,7 @@ def catalog(learn, protected):
                             "Contrast tests checked",
                             criterion,
                             proof,
-                            {
-                                "description": EFFECTS[goal],
-                                "alternatives": CONTRASTS.get(goal, []),
-                            },
+                            checked_effect(goal),
                         )
                         assert result["cue"] == method and result["version"] == 2
                 else:
@@ -93,7 +90,7 @@ def catalog(learn, protected):
     return known
 
 
-def measure(fixtures, model, port, protected):
+def measure(fixtures, model, port, protected, embedding_model=None):
     cases = json.loads(fixtures.read_text(encoding="utf8"))["cases"]
     rows = []
     with tempfile.TemporaryDirectory() as directory:
@@ -111,10 +108,14 @@ def measure(fixtures, model, port, protected):
 
             def decide(text, methods):
                 assert len(methods) == 3
-                return choose_local(text, methods, model, port)
+                return choose_local(
+                    text, methods, model, port, embedding_model=embedding_model
+                )
 
             rev = reader.atlas.documents().revision
-            card = reader.request_handoff(work, request, decide)
+            card = reader.request_handoff(
+                work, request, decide, ranked=bool(embedding_model)
+            )
             assert reader.atlas.documents().revision == rev
             exact = (
                 (card.get("workflow"), card.get("cue")) == known[expected]
@@ -131,6 +132,7 @@ def measure(fixtures, model, port, protected):
                     "status": card["status"],
                     "exact": exact,
                     **card["usage"],
+                    **({"retrieval": card["retrieval"]} if "retrieval" in card else {}),
                 }
             )
     return {
@@ -151,8 +153,9 @@ if __name__ == "__main__":
     p.add_argument("--model", default="gemma4:26b")
     p.add_argument("--port", type=int, default=11434)
     p.add_argument("--checked-effects", action="store_true")
+    p.add_argument("--embedding-model")
     a = p.parse_args()
-    result = measure(a.cases, a.model, a.port, a.checked_effects)
+    result = measure(a.cases, a.model, a.port, a.checked_effects, a.embedding_model)
     a.out.write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8"
     )

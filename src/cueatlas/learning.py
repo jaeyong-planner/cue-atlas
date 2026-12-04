@@ -7,6 +7,7 @@ from difflib import SequenceMatcher
 from pydantic import TypeAdapter
 
 from .atlas import AtlasError, VersionGate
+from .task_plan import TaskPlan, group_parts, parts
 from .discovery import (
     digest,
     fold,
@@ -483,13 +484,13 @@ class Learning:
             "instruction": current[step["cue"]].body,
         }
 
-    def request_handoff(self, work, request, decide):
+    def request_handoff(self, work, request, decide, *, ranked=False):
         """Select from verified continuations; inference cannot write or add aliases."""
         safe(request)
         current = self.atlas.documents()
         trace = get_trace(current, work)
         if trace is None:
-            return self._request_start(current, request, decide)
+            return self._request_start(current, request, decide, ranked)
         page = self.continuations(current, trace, limit=50)
         if page["review_total"]:
             return {"status": "review_required"}
@@ -498,13 +499,21 @@ class Learning:
         else:
             options, total = page["options"], page["total"]
         if not total:
-            return {"status": "no_match"}
-        if total > len(options):
+            return self._unmatched_request(request)
+        if total > len(options) and not ranked:
             return {
                 "status": "choose_workflow",
                 "reason": "candidate_limit",
                 "total": total,
             }
+        if total > len(options):
+            field = (
+                "exploratory_options" if "exploratory_options" in page else "options"
+            )
+            for offset in range(len(options), total, 50):
+                options.extend(
+                    self.continuations(current, trace, offset=offset, limit=50)[field]
+                )
         methods = {}
         cards = {}
         for i, option in enumerate(options, 1):
@@ -523,12 +532,12 @@ class Learning:
             }
         return self._decide_handoff(current, request, methods, cards, decide)
 
-    def _request_start(self, current, request, decide):
+    def _request_start(self, current, request, decide, ranked):
         """A new project has no observed step; compare complete published routines."""
         catalog = list(published_workflows(current))
         if not catalog:
-            return {"status": "no_match"}
-        if len(catalog) > 50:
+            return self._unmatched_request(request)
+        if len(catalog) > 50 and not ranked:
             return {
                 "status": "choose_workflow",
                 "reason": "candidate_limit",
@@ -575,8 +584,28 @@ class Learning:
                 "reason": "revision_changed",
                 "usage": usage,
             }
+        if isinstance(key, TaskPlan):
+            tasks = []
+            for candidate, spans in key.groups:
+                card = self._candidate_card(candidate, methods, cards)
+                tasks.append(
+                    {**card, "source_spans": [[p.start, p.end] for p in spans]}
+                )
+            if len(tasks) == 1:
+                card = {k: v for k, v in tasks[0].items() if k != "source_spans"}
+            elif all(task["status"] == "ready" for task in tasks):
+                card = {"status": "split_required", "reason": "multiple_tasks"}
+            else:
+                card = {"status": "no_match", "reason": "incomplete_task_plan"}
+            if key.retrieval is not None:
+                card["retrieval"] = key.retrieval
+            return {**card, "tasks": tasks, "usage": usage}
+        return {**self._candidate_card(key, methods, cards), "usage": usage}
+
+    @staticmethod
+    def _candidate_card(key, methods, cards):
         if key not in methods:
-            return {"status": "no_match", "usage": usage}
+            return {"status": "no_match"}
         chosen = methods[key]
         duplicate = sum(
             (m["instruction"], m["criterion"])
@@ -584,12 +613,23 @@ class Learning:
             for m in methods.values()
         )
         if duplicate > 1:
-            return {
-                "status": "choose_workflow",
-                "reason": "indistinguishable_methods",
-                "usage": usage,
-            }
-        return {"status": "ready", **cards[key], "usage": usage}
+            return {"status": "choose_workflow", "reason": "indistinguishable_methods"}
+        return {"status": "ready", **cards[key]}
+
+    @staticmethod
+    def _unmatched_request(request):
+        spans = parts(request)
+        result = {"status": "no_match"}
+        if len(spans) > 1:
+            plan = group_parts(request, spans, [(None, False)] * len(spans))
+            result["tasks"] = [
+                {
+                    "status": "no_match",
+                    "source_spans": [[s.start, s.end] for s in group],
+                }
+                for _, group in plan.groups
+            ]
+        return result
 
     def show(
         self, work, offset=0, limit=5, required_outcome=None, expected_revision=None

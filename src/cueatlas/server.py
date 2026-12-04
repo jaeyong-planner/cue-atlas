@@ -20,7 +20,10 @@ def create_server(
     sources: Path | None = None,
     local_model: str | None = None,
     local_port: int = 11434,
+    embedding_model: str | None = None,
 ) -> FastMCP:
+    if embedding_model and not local_model:
+        raise ValueError("an embedding model requires a local judgment model")
     server = FastMCP("Cue Atlas")
 
     runs = Runs(atlas, sources)
@@ -56,7 +59,12 @@ def create_server(
                     "use request alone with a launcher-configured local model"
                 )
             return learning.request_handoff(
-                work, request, lambda q, m: choose_local(q, m, local_model, local_port)
+                work,
+                request,
+                lambda q, m: choose_local(
+                    q, m, local_model, local_port, embedding_model=embedding_model
+                ),
+                ranked=bool(embedding_model),
             )
         return learning.handoff(work, required_outcome, workflow_query)
 
@@ -291,6 +299,7 @@ def main():
     parser.add_argument("--allow-writes", action="store_true")
     parser.add_argument("--sources", type=Path)
     parser.add_argument("--local-model")
+    parser.add_argument("--embedding-model")
     parser.add_argument("--local-port", type=int, default=11434)
     args = parser.parse_args()
     create_server(
@@ -299,4 +308,5 @@ def main():
         args.sources,
         args.local_model,
         args.local_port,
+        args.embedding_model,
     ).run(transport="stdio")

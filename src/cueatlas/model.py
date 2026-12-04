@@ -173,6 +173,15 @@ class Document(Model):
 class DecisionEffect(Model):
     description: Annotated[str, Field(max_length=160), AfterValidator(safe)]
     alternatives: list[Outcome] = Field(default_factory=list, max_length=6)
+    contrast_descriptions: dict[
+        Outcome, Annotated[str, Field(max_length=160), AfterValidator(safe)]
+    ] = Field(default_factory=dict, max_length=6)
+
+    @model_validator(mode="after")
+    def known_contrasts(self):
+        if not self.contrast_descriptions.keys() <= set(self.alternatives):
+            raise ValueError("a contrast description must name a declared alternative")
+        return self
 
 
 class Cue(Document):

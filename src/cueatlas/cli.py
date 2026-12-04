@@ -56,6 +56,10 @@ def parser():
     handoff.add_argument("--workflow-query")
     handoff.add_argument("--request", help="infer an eligible method from new wording")
     handoff.add_argument("--local-model")
+    handoff.add_argument(
+        "--embedding-model",
+        help="Local Ollama embedding model for per-task top-k retrieval",
+    )
     handoff.add_argument("--local-port", type=int, default=11434)
     observe.add_argument("--routine-label")
     observe.add_argument(
@@ -190,6 +194,10 @@ def execute(args):
     if args.command == "work":
         learning = Learning(atlas, require_behavior=args.require_behavior)
         if args.action == "handoff":
+            if args.embedding_model and args.request is None:
+                raise ValueError(
+                    "--embedding-model requires --request and --local-model"
+                )
             if args.request is not None:
                 if (
                     args.required_outcome is not None
@@ -202,7 +210,14 @@ def execute(args):
                 return learning.request_handoff(
                     args.work,
                     args.request,
-                    lambda q, m: choose_local(q, m, args.local_model, args.local_port),
+                    lambda q, m: choose_local(
+                        q,
+                        m,
+                        args.local_model,
+                        args.local_port,
+                        embedding_model=args.embedding_model,
+                    ),
+                    ranked=bool(args.embedding_model),
                 )
             return learning.handoff(
                 args.work, args.required_outcome, args.workflow_query
