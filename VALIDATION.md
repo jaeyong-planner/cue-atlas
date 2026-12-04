@@ -21,3 +21,7 @@ The automated suite covers the brief and licensing decisions, actual CLI and MCP
 The local Promptfoo suite calls the MCP tool dispatcher through a deterministic Python provider. It checks rejected instruction overrides, unlisted tools, read-only writes and a valid write. Set `PROMPTFOO_PYTHON` to the installed environment's Python executable and run `promptfoo eval -c eval/promptfooconfig.yaml --no-cache --no-write`. No model endpoint is required.
 
 The local pre-commit hook runs Semgrep OSS, Trivy filesystem vulnerability and secret scanning, and Gitleaks against staged contents. To enable it in a shell with these tools installed, use `git config core.hooksPath .githooks`. Unavailable scanners are explicitly reported.
+
+## Verified candidate
+
+Commit `0cc5600` was installed from a new private remote clone on Windows with Python 3.12. The README installation, Cue and Route example, CLI lint, stdio MCP round trip, 16 automated tests and Ruff checks passed. The local Promptfoo evaluation passed all four cases. Semgrep reported zero findings, Trivy reported zero dependency vulnerabilities and zero secrets, and Gitleaks reported zero findings on the staged tree and commit history. These results describe the checked revision and tool databases at the time of testing.
