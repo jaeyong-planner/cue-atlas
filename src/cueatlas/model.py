@@ -170,14 +170,30 @@ class Document(Model):
         return safe(value)
 
 
+class DecisionEffect(Model):
+    description: Annotated[str, Field(max_length=160), AfterValidator(safe)]
+    alternatives: list[Outcome] = Field(default_factory=list, max_length=6)
+
+
 class Cue(Document):
     behavior_digest: str | None = Field(default=None, pattern=r"^[A-F0-9]{32}$")
+    decision_effect: DecisionEffect | None = None
     verified_outcome: Outcome | None = None
     learned_criterion: str | None = None
     verified_workflow_label: str | None = None
 
     @model_validator(mode="after")
     def check_workflow_label(self):
+        if self.decision_effect is not None:
+            if (
+                not self.behavior_digest
+                or not self.learned_criterion
+                or not self.key.startswith("ACT-")
+            ):
+                raise ValueError(
+                    "a decision effect requires a behavior-checked learned method"
+                )
+            self.check_labels([self.decision_effect.description])
         if self.verified_outcome is not None and not self.behavior_digest:
             raise ValueError("a verified method outcome requires checked behavior")
         if self.verified_workflow_label is not None:

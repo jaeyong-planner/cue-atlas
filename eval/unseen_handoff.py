@@ -103,13 +103,21 @@ def setup(learn):
     return known, first_cues
 
 
-def run(model, port, cold=False, cases_file=ROOT / "unseen-projects.json"):
+def run(
+    model,
+    port,
+    cold=False,
+    cases_file=ROOT / "unseen-projects.json",
+    prepare_catalog=None,
+):
     cases = json.loads(cases_file.read_text(encoding="utf8"))["cases"]
     with tempfile.TemporaryDirectory() as folder:
         atlas = Atlas(Path(folder))
         atlas.init()
         learn = Learning(atlas)
         known, first_cues = setup(learn)
+        if prepare_catalog is not None:
+            prepare_catalog(learn, known, first_cues)
         workflows = {workflow: method for method, (workflow, _) in known.items()}
         wrong_proposals = 0
         before = atlas.documents().revision

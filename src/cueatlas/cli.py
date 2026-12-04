@@ -39,6 +39,11 @@ def parser():
     reinforce.add_argument("--instruction", required=True)
     reinforce.add_argument("--criterion")
     reinforce.add_argument("--behavior", type=json.loads)
+    reinforce.add_argument(
+        "--decision-effect",
+        type=json.loads,
+        help="JSON with a checked effect description and contrasting outcome names",
+    )
     reinforce.add_argument("--evidence", required=True)
     observe.add_argument("--distinct", action="store_true")
     publish.add_argument("--distinct", action="store_true")
@@ -210,6 +215,7 @@ def execute(args):
                 args.evidence,
                 args.criterion,
                 args.behavior,
+                args.decision_effect,
             )
         if args.action == "show":
             return learning.show(

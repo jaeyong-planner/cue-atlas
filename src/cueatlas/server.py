@@ -9,7 +9,7 @@ from mcp.server.fastmcp import FastMCP
 
 from .atlas import Atlas, VersionGate
 from .learning import Learning
-from .model import BehaviorReceipt, Cue, Route, Step
+from .model import BehaviorReceipt, Cue, DecisionEffect, Route, Step
 from .runs import Runs
 from .semantic import choose_local
 
@@ -117,12 +117,13 @@ def create_server(
         evidence: str,
         criterion: str | None = None,
         behavior: BehaviorReceipt | None = None,
+        decision_effect: DecisionEffect | None = None,
     ) -> dict[str, Any]:
         """Refine a learned step in place with concise reusable text and evidence."""
         if not allow_writes:
             raise ValueError("writes disabled by launcher")
         return learning.reinforce(
-            cue, expected, instruction, evidence, criterion, behavior
+            cue, expected, instruction, evidence, criterion, behavior, decision_effect
         )
 
     @server.tool()

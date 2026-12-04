@@ -1,0 +1,16 @@
+{
+  "cases": [
+    [
+      "language-lessons",
+      "queue",
+      "Take the translation request with the highest urgency score.",
+      "highest_priority"
+    ],
+    [
+      "costume-archive",
+      "batch",
+      "Replace invalid entries with blanks and import them.",
+      null
+    ]
+  ]
+}

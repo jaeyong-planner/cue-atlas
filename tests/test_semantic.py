@@ -1,15 +1,87 @@
 # SPDX-License-Identifier: MIT
+import json
+from io import BytesIO
+from unittest.mock import MagicMock
+
 import pytest
 
 from cueatlas.atlas import Atlas, AtlasError
 from cueatlas.learning import Learning
-from cueatlas.semantic import grouped_workflows
+from cueatlas.model import DecisionEffect
+from cueatlas.semantic import choose_local, grouped_workflows
 
 
 def ledger(tmp_path):
     atlas = Atlas(tmp_path)
     atlas.init()
     return atlas
+
+
+def test_decision_effect_uses_existing_versioned_method_and_expires_on_change(tmp_path):
+    learn = Learning(ledger(tmp_path))
+    cue = learn.observe("one", 1, "Save", "Saved", "Test", "Store intact")["cue"]
+    rule = {"description": "Store intact", "alternatives": ["change_then_save"]}
+    with pytest.raises(AtlasError, match="receipt"):
+        learn.reinforce(cue, 1, "Store intact", "Test", decision_effect=rule)
+    proof = {"suite": "store-v1", "results": {"a": "same", "b": "same"}}
+    assert (
+        learn.reinforce(
+            cue, 1, "Store intact", "Test", behavior=proof, decision_effect=rule
+        )["version"]
+        == 2
+    )
+    assert (
+        learn.reinforce(
+            cue, 2, "Store intact", "Test", behavior=proof, decision_effect=rule
+        )["status"]
+        == "unchanged"
+    )
+    assert (
+        Atlas(tmp_path).documents()[cue].decision_effect.description == "Store intact"
+    )
+    learn.reinforce(cue, 2, "Store and verify", "Test", behavior=proof)
+    assert Atlas(tmp_path).documents()[cue].decision_effect is None
+
+
+def test_contrasting_label_abstains_until_a_matching_workflow_exists(monkeypatch):
+    connection = MagicMock()
+    monkeypatch.setattr(
+        "cueatlas.semantic.http.client.HTTPConnection", lambda *args, **kw: connection
+    )
+    methods = {
+        "1": {
+            "outcome": "keep_valid",
+            "instruction": "Import valid rows",
+            "criterion": "No invalid rows",
+            "effect": DecisionEffect(
+                description="Drop invalid rows", alternatives=["repair_rows"]
+            ),
+        }
+    }
+
+    def call(answer):
+        response = connection.getresponse.return_value.__enter__.return_value
+        response.status = 200
+        response.read = BytesIO(
+            json.dumps(
+                {
+                    "message": {"content": json.dumps(answer)},
+                    "prompt_eval_count": 17,
+                    "eval_count": 3,
+                }
+            ).encode()
+        ).read
+        return choose_local("새 요청", methods, "test")
+
+    assert call("repair_rows") == (None, {"input": 17, "output": 3})
+    methods["2"] = {
+        "outcome": "repair_rows",
+        "instruction": "Repair rows",
+        "criterion": "All repaired",
+    }
+    assert call("repair_rows")[0] == "2"
+    with pytest.raises(ValueError, match="invalid local semantic decision"):
+        call("unlisted_code")
 
 
 def test_grouped_catalog_retains_order_and_every_action_and_criterion():

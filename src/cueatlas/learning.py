@@ -21,6 +21,7 @@ from .discovery import (
 from .model import (
     BehaviorReceipt,
     Cue,
+    DecisionEffect,
     Key,
     ObservationTrace,
     Outcome,
@@ -503,14 +504,22 @@ class Learning:
                 "total": total,
             }
         methods = {}
+        cards = {}
         for i, option in enumerate(options, 1):
             step = option["next_step"]
-            methods[str(i)] = {
+            doc = current[step["cue"]]
+            cards[str(i)] = {
                 **step,
                 "workflow": option["workflow_cue"],
-                "instruction": current[step["cue"]].body,
+                "instruction": doc.body,
             }
-        return self._decide_handoff(current, request, methods, methods, decide)
+            methods[str(i)] = {
+                **cards[str(i)],
+                "effect": doc.decision_effect
+                if step["criterion"] == doc.learned_criterion
+                else None,
+            }
+        return self._decide_handoff(current, request, methods, cards, decide)
 
     def _request_start(self, current, request, decide):
         """A new project has no observed step; compare complete published routines."""
@@ -542,6 +551,9 @@ class Learning:
                 "outcome": route.steps[-1].outcome,
                 "steps": evidence,
             }
+            terminal = current[index["keys"][-1]]
+            if terminal.learned_criterion == route.steps[-1].criterion:
+                methods[key]["effect"] = terminal.decision_effect
             starts[key] = {
                 "workflow": workflow,
                 "cue": refs[0],
@@ -853,7 +865,14 @@ class Learning:
         return result
 
     def reinforce(
-        self, cue, expected, instruction, evidence, criterion=None, behavior=None
+        self,
+        cue,
+        expected,
+        instruction,
+        evidence,
+        criterion=None,
+        behavior=None,
+        decision_effect=None,
     ):
         """Replace the canonical method in place without creating a work trace."""
         if self.require_behavior and behavior is None:
@@ -886,10 +905,30 @@ class Learning:
                 raise AtlasError(
                     "reinforcing this method requires its verified behavior"
                 )
-            if (old.body, old.learned_criterion, old.behavior_digest) == (
+            if decision_effect is not None and signature is None:
+                raise AtlasError(
+                    "a decision effect requires a verified behavior receipt"
+                )
+            effect = (
+                DecisionEffect.model_validate(decision_effect)
+                if decision_effect is not None
+                else None
+            )
+            if effect is None and (old.body, old.learned_criterion) == (
+                instruction,
+                resolved,
+            ):
+                effect = old.decision_effect
+            if (
+                old.body,
+                old.learned_criterion,
+                old.behavior_digest,
+                old.decision_effect,
+            ) == (
                 instruction,
                 resolved,
                 signature,
+                effect,
             ):
                 return [], {"status": "unchanged", "cue": cue, "version": old.version}
             updated = Cue(
@@ -898,6 +937,7 @@ class Learning:
                     "body": instruction,
                     "learned_criterion": resolved,
                     "behavior_digest": signature,
+                    "decision_effect": effect,
                     "version": expected + 1,
                 }
             )
