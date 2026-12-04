@@ -2,6 +2,21 @@
 
 The context-size fixture and historical verification below describe v0.1. The v0.2 checks are recorded in the task workflows section. Independent second review passed for the v0.1 candidate at `1da7719`. See the [second review](docs/review/second-review.ko.md). Public release remains pending.
 
+## Work resumption, same-script review and concurrent writers (v0.7)
+
+On v0.6.0, opening a partially completed JSONL job without repeating its outcome changed zero compatible options into one incompatible option. An unseen French paraphrase of an English method created a duplicate. The v0.7 fixtures cover resumption through CLI and MCP, read-only previews, unrelated and matching observations, retries of older positions, and a Latin-script alias confirmed on the original ID. An actual v0.6 wheel wrote a tagged workflow that v0.7 opened and linted with no writes and the original workflow ID. A requirement omitted from that old trace led to a choice on resume.
+
+The [twenty-pair replay](eval/three_projects/results-v07.json) uses the same twelve acceptance inputs. Run `uv run --locked python eval/three_projects/trial.py --pairs 20` to reproduce. The [multiwriter benchmark](eval/multiwriter.py) starts four independent processes with 257 seeded methods. Exactly one same-revision write wins, and each process then updates 64 different methods and reads an outcome-constrained work context after each update. The final check replays the history, verifies every method version and counts committed events.
+
+| Installed wheel test environment | Committed writes | Verified reads | Same-version conflicts | Write median / p95 | Read median / p95 |
+| --- | ---: | ---: | ---: | --- | --- |
+| Windows, Python 3.12.13 | 257 | 256 | 3 | 14.32 / 285.20 ms | 2.59 / 3.79 ms |
+| Ubuntu (WSL), Python 3.12.3 | 257 | 256 | 3 | 15.00 / 85.22 ms | 0.92 / 1.64 ms |
+
+The packaged source tests passed 44/44 on native Windows and 44/44 on Ubuntu under WSL against the installed wheel. Local Promptfoo passed 9/9. Semgrep reported zero findings or errors, Trivy reported zero vulnerabilities or secrets, and Gitleaks reported no leaks.
+
+Run `uv run --locked python eval/multiwriter.py`. These are local synthetic samples; the release checks ran concurrently on the same machine. Whole-ledger replacement, first-read replay costs and the need for a host to establish an initial outcome still apply.
+
 ## Required outcomes and ledger growth (v0.6)
 
 See the [Claude review and before/after history measurements](docs/review/v06-claude.ko.md) and the [twenty-pair replay](eval/three_projects/results-v06.json). Reproduce with `uv run --locked python eval/three_projects/trial.py --pairs 20` and `uv run --locked python eval/history_load.py --samples 10`. The CLI and MCP share the outcome filter. A separate-process test warms the reader, writes a revision from a CLI child, rejects the pinned page and confirms the stale workflow has left the actionable set.

@@ -72,6 +72,7 @@ def main():
             "Checked",
             "Report results",
             outcome="report",
+            distinct=True,
         )
         learning.publish("seed", 2, "Example", "Checked")
         learning.observe("live", 1, "Compare", None, "Checked", cue=start)

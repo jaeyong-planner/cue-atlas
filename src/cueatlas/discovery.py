@@ -39,15 +39,6 @@ def recipe_digest(steps):
     return digest([[s.cues[0], s.criterion, *outcome_suffix(s)] for s in steps])
 
 
-def scripts(text):
-    """Coarse script hint for unseen writing systems; never proves equivalence."""
-    return {
-        unicodedata.name(c, "").split(" ")[0]
-        for c in unicodedata.normalize("NFKC", text)
-        if c.isalpha()
-    }
-
-
 def step_tokens(steps, versions):
     return [
         digest([step.cues[0], version, step.criterion, *outcome_suffix(step)])

@@ -174,6 +174,7 @@ class Cue(Document):
 
 
 class ObservationTrace(Model):
+    required_outcome: Outcome | None = None
     work: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$")
     versions: list[Annotated[int, Field(ge=1)]] = Field(min_length=1, max_length=128)
 

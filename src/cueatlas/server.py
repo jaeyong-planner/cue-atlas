@@ -30,7 +30,7 @@ def create_server(
         required_outcome: str | None = None,
         expected_revision: int | None = None,
     ) -> dict[str, Any]:
-        """Read observations and revision notices. Pass required_outcome to filter next steps by exact outcome ID before paging."""
+        """Read observations and revision notices. Resumes the pending outcome from the trace. Pass required_outcome for a read-only override."""
         return learning.show(work, offset, limit, required_outcome, expected_revision)
 
     @server.tool()
@@ -52,7 +52,7 @@ def create_server(
         """After doing a novel step, extract a reusable instruction and success criterion.
         Supply an existing Cue key instead of an instruction when appropriate. Record only
         a short observation. Declare outcome on the observed step and required_outcome for the next step.
-        Use review_unmatched for possible translations; pass the review_revision to page or confirm. For review_existing, reuse a candidate or refine it with reinforce_cue. Set distinct only for a different method.
+        Unmatched methods return candidates in every language. Use review_unmatched to include additional candidates even with lexical matches; pass the review_revision to page or confirm. For review_existing, reuse a candidate or refine it with reinforce_cue. Set distinct only for a different method.
         """
         if not allow_writes:
             raise ValueError("writes disabled by launcher")

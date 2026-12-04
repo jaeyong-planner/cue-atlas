@@ -27,6 +27,7 @@ def test_empty_atlas_learns_across_hosts_and_reuses_common_segment(tmp_path):
             str(position),
             "--title",
             title,
+            "--distinct",
             "--criterion",
             title + " complete",
             "--instruction",
@@ -219,7 +220,13 @@ def test_recurring_sequences_preserve_order_and_distinct_work_support(tmp_path):
         result = None
         for position, action in enumerate(sequence, 1):
             result = learning.observe(
-                work, position, action, action + " done", "Checked", action
+                work,
+                position,
+                action,
+                action + " done",
+                "Checked",
+                action,
+                distinct=True,
             )
         return result["suggestion"]
 
@@ -239,7 +246,13 @@ def test_continuation_choices_rank_page_and_reject_drift(tmp_path, monkeypatch):
 
     def observe(work, position, name):
         return learner.observe(
-            work, position, name, name + " done", "Observed", "Perform " + name
+            work,
+            position,
+            name,
+            name + " done",
+            "Observed",
+            "Perform " + name,
+            distinct=True,
         )
 
     def publish(work, steps):
@@ -422,7 +435,7 @@ def test_stale_workflow_explains_and_reinforces_same_symbol(tmp_path):
 
     def step(w, pos, title):
         return learn.observe(
-            w, pos, title, title + " done", "Checked", "Perform " + title
+            w, pos, title, title + " done", "Checked", "Perform " + title, distinct=True
         )
 
     a = step("one", 1, "A")["cue"]

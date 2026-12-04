@@ -12,7 +12,6 @@ from .discovery import (
     fold,
     method_terms,
     recipe_digest,
-    scripts,
     trace_tokens,
     workflow_index,
 )
@@ -85,8 +84,6 @@ def related_sequence(keys, other):
 def method_match(current, title, fingerprint, criterion, instruction, review_unmatched):
     terms = set(method_terms(instruction))
     exact, related, inventory = [], [], []
-    proposed_scripts = scripts(title)
-    cross_script = False
     for key, event in current.latest.items():
         row = event.get("card", {})
         if not key.startswith("ACT-") or not row.get("criterion"):
@@ -105,8 +102,6 @@ def method_match(current, title, fingerprint, criterion, instruction, review_unm
             "criterion": row["criterion"],
         }
         inventory.append(info)
-        if proposed_scripts and scripts(row["summary"]).isdisjoint(proposed_scripts):
-            cross_script = True
         if row.get("method_fingerprint", key[4:]) == fingerprint:
             exact.append(info)
         elif (
@@ -126,7 +121,7 @@ def method_match(current, title, fingerprint, criterion, instruction, review_unm
     if review_unmatched:
         known = {item["cue"] for item in related}
         related.extend(item for item in inventory if item["cue"] not in known)
-    elif not related and cross_script:
+    elif not related:
         related = inventory
     return exact, related
 
@@ -227,6 +222,8 @@ class Learning:
         """Page eligible next steps and matching workflows that need rechecking."""
         if offset < 0 or not 1 <= limit <= 50:
             raise AtlasError("use offset >= 0 and limit between 1 and 50")
+        if required_outcome is None and trace is not None:
+            required_outcome = trace.trace.required_outcome
         length = len(trace.steps) if trace else 0
         page = {
             "as_of_position": length,
@@ -326,6 +323,27 @@ class Learning:
                 page[names].append(item)
         if required_outcome is not None and eligible:
             page["status"] = "matched"
+        elif required_outcome is None:
+            # Even one known result may contradict a new task's intent.
+            outcomes = sorted(
+                {
+                    index["outcomes"][-negative]
+                    for negative, _, _, index in eligible
+                    if index.get("outcomes")
+                    and index["outcomes"][-negative] is not None
+                }
+            )
+            if outcomes:
+                page.update(
+                    status="choose_outcome",
+                    revision=current.revision,
+                    outcome_choices=outcomes[offset : offset + limit],
+                    outcome_total=len(outcomes),
+                    exploratory_options=page["options"],
+                    exploratory_total=page["total"],
+                    options=[],
+                    total=0,
+                )
         return page
 
     def show(
@@ -479,6 +497,23 @@ class Learning:
             if position <= len(steps):
                 if steps[position - 1] != step:
                     raise AtlasError("position already contains another observation")
+                if required_outcome is not None:
+                    recorded = (
+                        trace
+                        if position == len(steps)
+                        else self.atlas.read(
+                            next(
+                                event
+                                for event in self.atlas.events()
+                                if event["key"] == trace.key
+                                and event["version"] == position
+                            )
+                        )
+                    )
+                    if recorded.trace.required_outcome != required_outcome:
+                        raise AtlasError(
+                            "position already contains another outcome requirement"
+                        )
                 return [], {**answer, "status": "already_recorded"}
             changes = []
             if doc is None and instruction is not None:
@@ -499,12 +534,19 @@ class Learning:
                 raise AtlasError("unknown, changed or conflicting step Cue")
             status = "created" if changes else "reused"
             version = trace.version if trace else 0
+            pending = trace.trace.required_outcome if trace is not None else None
+            if outcome == pending:
+                pending = None
             updated = Route(
                 key=answer["trace"],
                 summary="Observed work",
                 version=version + 1,
                 steps=[*steps, step],
-                trace=ObservationTrace(work=work, versions=[*pins, doc.version]),
+                trace=ObservationTrace(
+                    work=work,
+                    versions=[*pins, doc.version],
+                    required_outcome=required_outcome or pending,
+                ),
             )
             changes.append((updated, version))
             return changes, {**answer, "status": status}
@@ -515,9 +557,7 @@ class Learning:
         current = self.atlas.documents()
         trace = get_trace(current, work)
         result["suggestion"] = self.suggestion(current, trace, position)
-        result["continuations"] = self.continuations(
-            current, trace, required_outcome=required_outcome
-        )
+        result["continuations"] = self.continuations(current, trace)
         return result
 
     def reinforce(self, cue, expected, instruction, evidence, criterion=None):

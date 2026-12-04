@@ -69,6 +69,7 @@ def record_step(
     instruction=None,
     cue=None,
     distinct=False,
+    review_revision=None,
 ):
     required = "preserve_valid_rows" if project == "latency" else "reject_file"
     phase = "normal" if position == 1 else "invalid"
@@ -81,6 +82,7 @@ def record_step(
         instruction,
         cue,
         distinct,
+        review_revision=review_revision,
         required_outcome=required if position == 1 else None,
         outcome=required if position == 2 else None,
     )
@@ -128,6 +130,10 @@ def run_projects(root):
                 else None
             )
             if project == "latency":
+                checks["fresh_session_retains_requirement"] = (
+                    Learning(Atlas(root)).show(project)["continuations"]
+                    == first["continuations"]
+                )
                 checks["incompatible_next_step_withheld"] = (
                     not options and first["continuations"]["status"] == "no_match"
                 )
@@ -146,7 +152,16 @@ def run_projects(root):
         if not root:
             continue
         if project == "restock":
-            second = record(2, "Handle invalid input", REJECTED, STRICT)
+            proposed = record(2, "Handle invalid input", REJECTED, STRICT)
+            assert proposed["status"] == "review_existing"
+            second = record(
+                2,
+                "Handle invalid input",
+                REJECTED,
+                STRICT,
+                distinct=True,
+                review_revision=proposed["review_revision"],
+            )
         elif project == "checklist":
             assert compatible
             key = offered["cue"]
@@ -189,7 +204,9 @@ def run_projects(root):
                 and steps[1]["cue"] in [item["cue"] for item in similar["candidates"]]
                 and ledger.read_bytes() == before
             )
-            second = record(*args, distinct=True)
+            second = record(
+                *args, distinct=True, review_revision=similar["review_revision"]
+            )
             assert second["cue"] != steps[1]["cue"]
         steps.append({"cue": second["cue"], "status": second["status"]})
         title = (
@@ -288,9 +305,13 @@ def main():
         )
         context = learner.show("shared-prefix")
         details["options_after_learning_both"] = len(
-            context["continuations"]["options"]
+            context["continuations"]["exploratory_options"]
         )
         assert details["options_after_learning_both"] == 2
+        assert (
+            context["continuations"]["options"] == []
+            and context["continuations"]["status"] == "choose_outcome"
+        )
         for tag in ("reject_file", "preserve_valid_rows"):
             filtered = learner.show("shared-prefix", limit=1, required_outcome=tag)[
                 "continuations"
