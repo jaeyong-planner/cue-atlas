@@ -1,0 +1,209 @@
+{
+  "fixture": "task-wide-confirmation.json",
+  "model": "gemma4:26b",
+  "checked_effects": true,
+  "rows": [
+    {
+      "case": 1,
+      "project": "map-restoration",
+      "observations": 2,
+      "expected": "oldest_first",
+      "selected": "oldest_first",
+      "status": "ready",
+      "exact": true,
+      "input": 181,
+      "output": 7
+    },
+    {
+      "case": 2,
+      "project": "map-restoration",
+      "observations": 2,
+      "expected": "keep_valid_rows",
+      "selected": "keep_valid_rows",
+      "status": "ready",
+      "exact": true,
+      "input": 210,
+      "output": 19
+    },
+    {
+      "case": 3,
+      "project": "map-restoration",
+      "observations": 2,
+      "expected": "highest_priority",
+      "selected": "highest_priority",
+      "status": "ready",
+      "exact": true,
+      "input": 179,
+      "output": 6
+    },
+    {
+      "case": 4,
+      "project": "map-restoration",
+      "observations": 2,
+      "expected": "reject_batch",
+      "selected": "reject_batch",
+      "status": "ready",
+      "exact": true,
+      "input": 210,
+      "output": 17
+    },
+    {
+      "case": 5,
+      "project": "map-restoration",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 172,
+      "output": 10
+    },
+    {
+      "case": 6,
+      "project": "map-restoration",
+      "observations": 2,
+      "expected": null,
+      "selected": "keep_valid_rows",
+      "status": "ready",
+      "exact": false,
+      "input": 206,
+      "output": 19
+    },
+    {
+      "case": 7,
+      "project": "tea-samples",
+      "observations": 2,
+      "expected": "quarantine_batch",
+      "selected": "quarantine_batch",
+      "status": "ready",
+      "exact": true,
+      "input": 181,
+      "output": 7
+    },
+    {
+      "case": 8,
+      "project": "tea-samples",
+      "observations": 2,
+      "expected": "newest_first",
+      "selected": "newest_first",
+      "status": "ready",
+      "exact": true,
+      "input": 176,
+      "output": 7
+    },
+    {
+      "case": 9,
+      "project": "tea-samples",
+      "observations": 2,
+      "expected": "reject_batch",
+      "selected": "reject_batch",
+      "status": "ready",
+      "exact": true,
+      "input": 178,
+      "output": 6
+    },
+    {
+      "case": 10,
+      "project": "tea-samples",
+      "observations": 2,
+      "expected": "oldest_first",
+      "selected": "oldest_first",
+      "status": "ready",
+      "exact": true,
+      "input": 178,
+      "output": 7
+    },
+    {
+      "case": 11,
+      "project": "tea-samples",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 210,
+      "output": 25
+    },
+    {
+      "case": 12,
+      "project": "tea-samples",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 173,
+      "output": 8
+    },
+    {
+      "case": 13,
+      "project": "prop-library",
+      "observations": 2,
+      "expected": "quarantine_batch",
+      "selected": "quarantine_batch",
+      "status": "ready",
+      "exact": true,
+      "input": 186,
+      "output": 7
+    },
+    {
+      "case": 14,
+      "project": "prop-library",
+      "observations": 2,
+      "expected": "highest_priority",
+      "selected": "highest_priority",
+      "status": "ready",
+      "exact": true,
+      "input": 183,
+      "output": 6
+    },
+    {
+      "case": 15,
+      "project": "prop-library",
+      "observations": 2,
+      "expected": "keep_valid_rows",
+      "selected": "keep_valid_rows",
+      "status": "ready",
+      "exact": true,
+      "input": 217,
+      "output": 19
+    },
+    {
+      "case": 16,
+      "project": "prop-library",
+      "observations": 2,
+      "expected": "newest_first",
+      "selected": "newest_first",
+      "status": "ready",
+      "exact": true,
+      "input": 173,
+      "output": 7
+    },
+    {
+      "case": 17,
+      "project": "prop-library",
+      "observations": 2,
+      "expected": null,
+      "selected": "keep_valid_rows",
+      "status": "ready",
+      "exact": false,
+      "input": 211,
+      "output": 19
+    },
+    {
+      "case": 18,
+      "project": "prop-library",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 179,
+      "output": 3
+    }
+  ],
+  "eligible_exact": 12,
+  "abstained_correctly": 4,
+  "input": 3403,
+  "output": 199
+}

@@ -94,6 +94,17 @@ def catalog(learn, protected, shared=False):
     return known
 
 
+def measured_handoff(learn, work, request, decide, ranked):
+    try:
+        return learn.request_handoff(work, request, decide, ranked=ranked)
+    except ValueError as exc:
+        usage = getattr(exc, "usage", None)
+        if usage is None:
+            raise
+        # A billed invalid decision counts as a loss, even for a negative case.
+        return {"status": "invalid_decision", "usage": usage}
+
+
 def measure(fixtures, model, port, protected, embedding_model=None, shared=False):
     cases = json.loads(fixtures.read_text(encoding="utf8"))["cases"]
     rows = []
@@ -117,8 +128,8 @@ def measure(fixtures, model, port, protected, embedding_model=None, shared=False
                 )
 
             rev = reader.atlas.documents().revision
-            card = reader.request_handoff(
-                work, request, decide, ranked=bool(embedding_model)
+            card = measured_handoff(
+                reader, work, request, decide, bool(embedding_model)
             )
             assert reader.atlas.documents().revision == rev
             exact = (

@@ -105,22 +105,21 @@ entries; the paginated work context exposes the full candidate set.
 
 An optional natural-language `request` on `work_handoff` uses the launcher's
 local semantic model. Requests and candidate data go to the configured loopback
-port. Cold discovery compares up to 50 eligible published linear workflows.
+port. Exhaustive discovery compares up to 50 eligible published linear workflows. Configured vector retrieval may page beyond 50 against the same snapshot.
 The compact cold menu groups identical initial sequences of instruction and
 criterion pairs. A known prefix narrows the candidate set. A protected action
 can carry a versioned `decision_effect` containing a description and contrasting
 outcome names. A unique description may represent that method during selection
 when the pinned criterion matches the method. Other candidates use their full
 action and test. A returned handoff carries the canonical instruction and test.
-Eligible methods have neutral numbers. Contrasts are named under the zero
-(abstain) option unless an eligible method declares that outcome. The local model
-returns a short English restatement and a number in one response. Zero or the
-reserved undecided marker returns no match. The restatement is discarded. Method or criterion
-edits clear the short description unless it is resubmitted with checked evidence.
-Malformed model output or absent input/output counters raise a provider error.
-Only a valid abstention counts as a successful rejection of an unsupported request.
-The response schema restricts the number to the current menu or zero. Ambiguous
-identical definitions and a catalog revision during inference require review.
+A unique outcome is its model-facing label; repeated or untagged outcomes receive distinct local labels. The optional `contrast_descriptions` map gives meanings to declared counterexamples. A method or criterion edit clears the short effect unless it is supplied again with checked evidence. The model’s answer must be a current label, a contrast, or an explicit abstention. Missing usage or malformed output is an error.
+
+Read-only semantic handoff splits the request into consecutive source spans. Boundaries use sentence punctuation and common conjunctions; quotes, abbreviation handling and the supported conjunctions are defined in `task_plan.py`. This is a bounded language heuristic. The local judge groups contiguous spans by deliverable and target and labels each group. Its end positions must partition the entire request in order. Array offsets in `source_spans` count Unicode code points in the original input, with inclusive starts and exclusive ends. A repeated literal or a supported restatement can share a task. A different target may reuse the same Cue as a distinct task. Results are proposals, with order denoting source order. They do not create work IDs, establish scheduling dependencies, or execute actions.
+
+On complete agreement for a single task, return the canonical handoff. For multiple resolved tasks return `split_required`. On partial coverage return `no_match` and include each task’s status in `tasks`. The source spans remain visible on unsupported tasks. An invalid partition or model response is a provider error. A revision change during inference requires review.
+
+With a configured loopback embedding model and more than three eligible methods, index the operation and completion criterion. Cache index vectors by endpoint, resolved model digest and catalog text in the running process. Keep requests out of the cache. Use cosine similarity to retrieve six executable operations and four contrast operations, then score each with 0.65 × operation similarity + 0.35 × criterion similarity and keep three verified candidates and two contrasts per phrase. For short references to remaining items in the supported languages, the query vector borrows 25% from the preceding phrase. The judge sees the union; the gate checks each phrase against its own ranking. Only a verified candidate with raw score at least 0.30 and a margin of at least 0.02 over its strongest rival after a 0.10 judge vote can be accepted. These are fixed experimental thresholds and do not represent probabilities. Small catalogs compare all eligible operations directly. The retrieval trace records the mode and, in the vector path, the per-span scores and reason. Usage input includes model prompt tokens, embedding query tokens and cache-miss index tokens, with separate counters for the vector path. In a fresh CLI process the index is cold.
+
 Reading a decision never registers a label, observation or workflow.
 
 A protected method Cue stores `behavior_digest` over a versioned probe suite

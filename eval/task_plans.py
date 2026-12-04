@@ -7,7 +7,14 @@ from itertools import pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from resumed_effects import Atlas, Learning, catalog, choose_local, record_prefix
+from resumed_effects import (
+    Atlas,
+    Learning,
+    catalog,
+    choose_local,
+    measured_handoff,
+    record_prefix,
+)
 
 
 def measure(fixtures, port, model, embedding_model=None, shared=False):
@@ -23,7 +30,8 @@ def measure(fixtures, port, model, embedding_model=None, shared=False):
             work = f"plan-{i}"
             record_prefix(learn, work, family, shared)
             revision = atlas.documents().revision
-            card = learn.request_handoff(
+            card = measured_handoff(
+                learn,
                 work,
                 request,
                 lambda text, methods: choose_local(

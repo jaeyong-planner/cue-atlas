@@ -1,0 +1,416 @@
+{
+  "fixture": "task-span-confirmation.json",
+  "model": "gemma4:26b",
+  "checked_effects": true,
+  "rows": [
+    {
+      "case": 1,
+      "project": "instrument-shop",
+      "observations": 2,
+      "expected": "oldest_first",
+      "selected": "oldest_first",
+      "status": "ready",
+      "exact": true,
+      "input": 114,
+      "output": 7,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 2,
+      "project": "instrument-shop",
+      "observations": 2,
+      "expected": "newest_first",
+      "selected": "oldest_first",
+      "status": "ready",
+      "exact": false,
+      "input": 107,
+      "output": 7,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 3,
+      "project": "instrument-shop",
+      "observations": 2,
+      "expected": "highest_priority",
+      "selected": "highest_priority",
+      "status": "ready",
+      "exact": true,
+      "input": 109,
+      "output": 6,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 4,
+      "project": "instrument-shop",
+      "observations": 3,
+      "expected": "reject_batch",
+      "selected": "reject_batch",
+      "status": "ready",
+      "exact": true,
+      "input": 149,
+      "output": 17,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 5,
+      "project": "instrument-shop",
+      "observations": 3,
+      "expected": "keep_valid_rows",
+      "selected": "keep_valid_rows",
+      "status": "ready",
+      "exact": true,
+      "input": 151,
+      "output": 19,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 6,
+      "project": "instrument-shop",
+      "observations": 3,
+      "expected": "quarantine_batch",
+      "selected": "quarantine_batch",
+      "status": "ready",
+      "exact": true,
+      "input": 120,
+      "output": 7,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 7,
+      "project": "instrument-shop",
+      "observations": 3,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 152,
+      "output": 35,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 8,
+      "project": "instrument-shop",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 106,
+      "output": 10,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 9,
+      "project": "instrument-shop",
+      "observations": 3,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 115,
+      "output": 14,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 10,
+      "project": "museum-loans",
+      "observations": 2,
+      "expected": "oldest_first",
+      "selected": "oldest_first",
+      "status": "ready",
+      "exact": true,
+      "input": 113,
+      "output": 7,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 11,
+      "project": "museum-loans",
+      "observations": 2,
+      "expected": "newest_first",
+      "selected": "newest_first",
+      "status": "ready",
+      "exact": true,
+      "input": 115,
+      "output": 7,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 12,
+      "project": "museum-loans",
+      "observations": 2,
+      "expected": "highest_priority",
+      "selected": "highest_priority",
+      "status": "ready",
+      "exact": true,
+      "input": 108,
+      "output": 6,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 13,
+      "project": "museum-loans",
+      "observations": 3,
+      "expected": "reject_batch",
+      "selected": "reject_batch",
+      "status": "ready",
+      "exact": true,
+      "input": 117,
+      "output": 6,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 14,
+      "project": "museum-loans",
+      "observations": 3,
+      "expected": "keep_valid_rows",
+      "selected": "keep_valid_rows",
+      "status": "ready",
+      "exact": true,
+      "input": 147,
+      "output": 19,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 15,
+      "project": "museum-loans",
+      "observations": 3,
+      "expected": "quarantine_batch",
+      "selected": "quarantine_batch",
+      "status": "ready",
+      "exact": true,
+      "input": 118,
+      "output": 7,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 16,
+      "project": "museum-loans",
+      "observations": 3,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 148,
+      "output": 29,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 17,
+      "project": "museum-loans",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 109,
+      "output": 3,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 18,
+      "project": "museum-loans",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 105,
+      "output": 9,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 19,
+      "project": "tailor-orders",
+      "observations": 2,
+      "expected": "oldest_first",
+      "selected": "oldest_first",
+      "status": "ready",
+      "exact": true,
+      "input": 111,
+      "output": 7,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 20,
+      "project": "tailor-orders",
+      "observations": 2,
+      "expected": "newest_first",
+      "selected": "newest_first",
+      "status": "ready",
+      "exact": true,
+      "input": 107,
+      "output": 7,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 21,
+      "project": "tailor-orders",
+      "observations": 2,
+      "expected": "highest_priority",
+      "selected": "highest_priority",
+      "status": "ready",
+      "exact": true,
+      "input": 114,
+      "output": 6,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 22,
+      "project": "tailor-orders",
+      "observations": 3,
+      "expected": "reject_batch",
+      "selected": "reject_batch",
+      "status": "ready",
+      "exact": true,
+      "input": 118,
+      "output": 6,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 23,
+      "project": "tailor-orders",
+      "observations": 3,
+      "expected": "keep_valid_rows",
+      "selected": "keep_valid_rows",
+      "status": "ready",
+      "exact": true,
+      "input": 153,
+      "output": 19,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 24,
+      "project": "tailor-orders",
+      "observations": 3,
+      "expected": "quarantine_batch",
+      "selected": "quarantine_batch",
+      "status": "ready",
+      "exact": true,
+      "input": 114,
+      "output": 7,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 25,
+      "project": "tailor-orders",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 106,
+      "output": 7,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 26,
+      "project": "tailor-orders",
+      "observations": 3,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 149,
+      "output": 25,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    },
+    {
+      "case": 27,
+      "project": "tailor-orders",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 151,
+      "output": 30,
+      "retrieval": {
+        "mode": "exhaustive",
+        "eligible": 3
+      }
+    }
+  ],
+  "eligible_exact": 17,
+  "abstained_correctly": 9,
+  "input": 3326,
+  "output": 329
+}
