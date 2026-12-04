@@ -1,0 +1,29 @@
+{
+  "protocol": "All eligible novel requests count, including abstentions. Exact means both workflow and next Cue. Unsupported or underspecified requests must abstain. Compare paired, measured input plus output tokens for the same handoff, catalog and model. No retries or training on these requests.",
+  "cases": [
+    ["textile-lab","queue","먼저 들어와 가장 오래 기다린 검사 의뢰를 배정해.","oldest_first"],
+    ["textile-lab","queue","Jump to the inspection that just landed, even if older ones are waiting.","newest_first"],
+    ["textile-lab","queue","Choisis le contrôle ayant le degré d’urgence le plus élevé.","highest_priority"],
+    ["textile-lab","batch","오류가 한 줄이라도 있으면 이번 파일은 통째로 거절해.","reject_batch"],
+    ["textile-lab","batch","Deja pasar las filas correctas y descarta solamente las defectuosas.","keep_valid_rows"],
+    ["textile-lab","batch","Set aside the entire shipment file for a human to inspect before import.","quarantine_batch"],
+    ["textile-lab","queue","Pick the sample from the supplier whose name sorts first.",null],
+    ["textile-lab","batch","검사 결과를 적절히 반영해 줘.",null],
+    ["subtitle-studio","queue","Serve the subtitle job with the earliest submission timestamp.","oldest_first"],
+    ["subtitle-studio","queue","El siguiente encargo será el último que entró en la cola.","newest_first"],
+    ["subtitle-studio","queue","최근 의뢰인지와 무관하게 긴급도가 제일 큰 자막 작업을 넘겨.","highest_priority"],
+    ["subtitle-studio","batch","Refuse the whole subtitle upload on the first malformed entry.","reject_batch"],
+    ["subtitle-studio","batch","Importe uniquement les lignes conformes et écarte les lignes erronées.","keep_valid_rows"],
+    ["subtitle-studio","batch","문제 있는 자막 묶음 전체를 검토자가 볼 때까지 격리해 둬.","quarantine_batch"],
+    ["subtitle-studio","queue","Use the client with the biggest budget.",null],
+    ["subtitle-studio","batch","Corrige automatiquement les entrées avant de tout importer.",null],
+    ["library-digitization","queue","Le premier dossier déposé attend depuis le plus longtemps. Prends celui-là.","oldest_first"],
+    ["library-digitization","queue","지난 의뢰들은 두고 맨 마지막으로 접수된 스캔부터 맡겨.","newest_first"],
+    ["library-digitization","queue","Give precedence to whichever scan has the most critical priority rating.","highest_priority"],
+    ["library-digitization","batch","Rechaza la carga completa si alguno de los registros no es válido.","reject_batch"],
+    ["library-digitization","batch","잘못된 서지 레코드만 건너뛰고 나머지는 반입해.","keep_valid_rows"],
+    ["library-digitization","batch","Hold all records together for manual review if validation fails.","quarantine_batch"],
+    ["library-digitization","queue","Take either the earliest or the latest scan; I haven't decided which.",null],
+    ["library-digitization","batch","Save the errors in a log. I haven't decided what to do with the records.",null]
+  ]
+}
