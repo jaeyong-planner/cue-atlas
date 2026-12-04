@@ -97,9 +97,7 @@ On a behavior-checked action, `work reinforce` also accepts `--decision-effect`
 with JSON such as `{"description":"Import valid originals and discard invalid rows","alternatives":["repair_then_import"]}`.
 The corresponding MCP argument is `decision_effect`. Supply the current version,
 verified receipt and canonical instruction as for any reinforcement. Recheck the
-published workflow against the new method version. A matching alternative returns
-`no_match` unless an eligible method now declares that outcome. The method and
-workflow keep their IDs. This experimental matcher missed the release gate. Across 27 held-out continuation requests it retrieved 18/18 supported outcomes, abstained on 5/9 controls and used 6.9% fewer decision tokens than the previous matcher. See the [next-step retest (Korean)](docs/next-step-effects.ko.html).
+published workflow against the new method version. The local model restates the request and selects a numbered candidate in one call. It can abstain if the request adds work, changes the comparison, or leaves the policy undecided. Only a checked candidate may produce a handoff. The method and workflow keep their IDs. See the [Claude review and paired retest (Korean)](docs/claude-handoff-review.ko.html) and the [previous benchmark](docs/next-step-effects.ko.html).
 
 After the first matching observation, `observe_step` and `work_context` return `continuations` from workflows already published in the atlas. For example, two workflows might begin with “check the unit” and then offer “record the unit” or “request a second check.” Each option names the workflow, the consecutive observations it matched, the next Cue and its completion criterion. The host presents the choices or selects one that fits the current task. After performing it, the host calls `observe_step` with that Cue, criterion and new evidence.
 
