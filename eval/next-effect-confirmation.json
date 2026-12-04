@@ -1,0 +1,32 @@
+{
+  "protocol":"Final confirmation. In each of three new projects record either two or three verified earlier steps before matching. Eighteen supported new expressions and nine unsupported or ambiguous expressions. Score exact published workflow plus next step, explicit abstention, and sum all input/output tokens. Require 18/18, 9/9 and positive savings versus commit 90d73b2. Same local Gemma 4 26B once per scored request and arm. Do not adjust matcher, contracts, test wording or sample after seeing confirmation results.",
+  "cases":[
+    ["bookbinding","queue","Bind first the volume whose job slip was filed before the others.","oldest_first"],
+    ["bookbinding","batch","잘못 적힌 제본 기록만 제외하고 검사를 통과한 행은 반입해.","keep_valid_rows"],
+    ["bookbinding","queue","Le dernier travail de reliure reçu doit passer le premier.","newest_first"],
+    ["bookbinding","batch","Reject the whole binding manifest, even for a single bad entry.","reject_batch"],
+    ["bookbinding","queue","Pasa al encuadernador el trabajo que tenga la mayor urgencia asignada.","highest_priority"],
+    ["bookbinding","batch","Deja el lote completo en espera hasta que una persona revise los errores.","quarantine_batch"],
+    ["bookbinding","batch","누락된 값을 기본값으로 채운 다음 오류였던 행까지 모두 반입해.",null],
+    ["bookbinding","queue","Start with the book that must be returned to its owner soonest.",null],
+    ["bookbinding","batch","Skip bad rows, import the rest, and email a receipt to each submitter.",null],
+    ["plant-nursery","batch","Die ganze Lieferung soll bei einem fehlerhaften Datensatz zur manuellen Prüfung zurückgestellt werden.","quarantine_batch"],
+    ["plant-nursery","queue","묘목 신청 중 맨 나중에 들어온 주문을 다음 차례로 잡아.","newest_first"],
+    ["plant-nursery","batch","Only copy nursery records that passed validation. Discard the erroneous records.","keep_valid_rows"],
+    ["plant-nursery","queue","Give the nursery order that has waited the longest to the next worker.","oldest_first"],
+    ["plant-nursery","batch","Une seule ligne non conforme entraîne le refus de tout le fichier.","reject_batch"],
+    ["plant-nursery","queue","다음 작업자에게 우선순위 점수가 가장 높은 묘목 요청을 배정해.","highest_priority"],
+    ["plant-nursery","queue","Choose the order for the smallest number of seedlings.",null],
+    ["plant-nursery","batch","Corrige los valores no válidos y conserva esas mismas filas en la importación.",null],
+    ["plant-nursery","queue","Pick either the most urgent order or the last one received; we haven't settled that.",null],
+    ["photo-prints","queue","Regard the priority rating alone and assign the print with the greatest one.","highest_priority"],
+    ["photo-prints","batch","사진 목록의 어느 한 행이라도 틀리면 업로드 전체를 반려해.","reject_batch"],
+    ["photo-prints","queue","Comece pelo pedido de cópias que entrou antes dos outros.","oldest_first"],
+    ["photo-prints","batch","Carregue os registros válidos e descarte apenas os inválidos.","keep_valid_rows"],
+    ["photo-prints","queue","Der soeben als Letzter eingegangene Druckauftrag ist als Nächstes dran.","newest_first"],
+    ["photo-prints","batch","Set the entire suspect file aside pending the lab manager's inspection.","quarantine_batch"],
+    ["photo-prints","batch","Archive a list of errors. We have not chosen whether to import the file.",null],
+    ["photo-prints","queue","Choose the lowest-rated urgency, even if some urgent prints are waiting.",null],
+    ["photo-prints","batch","Use a blank for each invalid field and load every record, including the altered ones.",null]
+  ]
+}
