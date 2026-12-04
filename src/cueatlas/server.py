@@ -26,7 +26,7 @@ def create_server(
 
     @server.tool()
     def search_cues(query: str) -> list[dict[str, Any]]:
-        """Find literal text in Cue keys or summaries."""
+        """Rank Cues by key, translated label, initials or partial text."""
         return atlas.discover(query, "cue")
 
     @server.tool()

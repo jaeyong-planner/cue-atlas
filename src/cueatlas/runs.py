@@ -8,7 +8,7 @@ import uuid
 from filelock import FileLock
 
 from .atlas import AtlasError, atomic
-from .model import Cue, Task, safe, units
+from .model import Cue, SummaryBudgetError, Task, safe, units
 from .sources import inspect_many
 from .tasks import assemble
 
@@ -45,6 +45,8 @@ class Runs:
     def listing(self):
         result = []
         for path in sorted(self.atlas.path("runs").glob("*.json")):
+            if not re.fullmatch("[0-9a-f]{32}", path.stem):
+                continue
             state = self.load(path.stem)
             result.append(
                 {k: state[k] for k in ("id", "route", "step", "status", "seq")}
@@ -68,7 +70,15 @@ class Runs:
         if len(active) > 1:
             return {"action": "select_run", "key": key, "runs": active}
         if active:
-            run = self.show(active[0]["id"], budget)
+            try:
+                run = self.show(active[0]["id"], budget)
+            except SummaryBudgetError as exc:
+                return {
+                    "action": "increase_budget",
+                    "minimum_budget": exc.minimum,
+                    "key": key,
+                    "run_id": active[0]["id"],
+                }
             action = (
                 "review_inputs"
                 if run["review_required"]

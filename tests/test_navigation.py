@@ -470,6 +470,17 @@ def test_exact_discovery_and_non_task_key_shadow(tmp_path, source):
     add("SECOND", "MSG-170", "Next item")
     assert cli("guide", "MSG-17")["key"] == "FIRST"
     assert cli("guide", "AR")["key"] == "FIRST"
+    broad = [row["key"] for row in cli("find", "AR")]
+    assert broad[0] == "AR" and "FIRST" in broad
+    started = cli("run", "start", "FIRST")
+    atlas_dir = tmp_path / "atlas"
+    (atlas_dir / "runs" / "unrelated.json").write_text("{}", encoding="utf-8")
+    retry = cli("guide", "FIRST", "--budget", "0")
+    assert retry["action"] == "increase_budget" and retry["run_id"] == started["id"]
+    assert (
+        cli("guide", "FIRST", "--budget", str(retry["minimum_budget"]))["action"]
+        == "record_step"
+    )
     add("THIRD", "MSG-17", "Third")
     assert {r["key"] for r in cli("guide", "MSG-17")["candidates"]} == {
         "FIRST",

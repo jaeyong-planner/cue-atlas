@@ -214,6 +214,14 @@ def dependencies(doc: Cue | Route | Task) -> set[str]:
     return found
 
 
+class SummaryBudgetError(ValueError):
+    def __init__(self, minimum):
+        self.minimum = minimum
+        super().__init__(
+            f"budget does not fit all requested summaries (minimum {minimum})"
+        )
+
+
 class Resolve:
     """Reserve minimum summaries, then expand in priority order."""
 
@@ -224,7 +232,7 @@ class Resolve:
         blocks = [f"[[{cue.key}]] {cue.summary}" for cue in cues]
         size = units("\n".join(blocks))
         if size > budget:
-            raise ValueError("budget does not fit all requested summaries")
+            raise SummaryBudgetError(size)
         expanded = []
         for i, cue in enumerate(cues):
             delta = units(cue.body) + 1

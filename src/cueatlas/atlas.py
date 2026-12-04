@@ -222,7 +222,9 @@ class Atlas:
             key = key[2:-2]
         candidates = (
             [rows[key]]
-            if key in rows and (kind is None or rows[key]["kind"] == kind)
+            if prefer_exact
+            and key in rows
+            and (kind is None or rows[key]["kind"] == kind)
             else rows.values()
         )
         results = [
