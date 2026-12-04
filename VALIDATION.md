@@ -1,6 +1,6 @@
 # Reference implementation validation
 
-These checks exercise the v0.1 review candidate. Independent product acceptance remains pending.
+These checks exercise the v0.1 review candidate. Independent second review passed for the v0.1 candidate at `1da7719`. See the [second review](docs/review/second-review.ko.md). Public release remains pending.
 
 ## Context size
 
