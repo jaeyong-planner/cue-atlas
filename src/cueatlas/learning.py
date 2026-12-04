@@ -6,7 +6,7 @@ import re
 from pydantic import TypeAdapter
 
 from .atlas import AtlasError, VersionGate
-from .discovery import digest, trace_tokens
+from .discovery import digest, step_tokens, trace_tokens
 from .model import Cue, Key, ObservationTrace, Route, Step, Task, safe, units
 
 
@@ -72,11 +72,89 @@ class Learning:
             "workflow_cue": "WF-" + digest(tokens[-longest:]),
         }
 
-    def show(self, work):
+    @staticmethod
+    def continuations(current, trace, offset=0, limit=5):
+        """Match the latest observations against prefixes of published workflows."""
+        if offset < 0 or not 1 <= limit <= 50:
+            raise AtlasError("use offset >= 0 and limit between 1 and 50")
+        length = len(trace.steps) if trace else 0
+        page = {"as_of_position": length, "total": 0, "offset": offset, "options": []}
+        if not trace:
+            return page
+        observed = trace_tokens(trace)
+        starts = {}
+        for index, step in enumerate(trace.steps):
+            starts.setdefault(step.cues[0][2:-2], []).append(index)
+        options = []
+        for key, event in current.latest.items():
+            if not re.fullmatch(r"PT-[A-F0-9]{32}", key):
+                continue
+            route_card = event.get("card", {})
+            references = route_card.get("references", [])
+            if not references or references[0] not in starts:
+                continue
+            token = key[3:]
+            workflow = "WF-" + token
+            task = current.latest.get("TASK-" + token, {}).get("card", {})
+            cue = current.latest.get(workflow, {}).get("card", {})
+            if (
+                cue.get("kind") != "cue"
+                or task.get("routes") != [key]
+                or workflow not in task.get("origins", [])
+                or task.get("needs")
+            ):
+                continue
+            route = current[key]
+            if (
+                not isinstance(route, Route)
+                or route.trace
+                or any(
+                    len(s.cues) != 1
+                    or s.choices
+                    or s.on_fail is not None
+                    or s.max_retries != 2
+                    for s in route.steps
+                )
+            ):
+                continue
+            versions = [current.version(s.cues[0][2:-2]) for s in route.steps]
+            pattern = step_tokens(route.steps, versions)
+            if digest(pattern) != token:
+                continue
+            for start in starts[references[0]]:
+                matched = length - start
+                if matched > len(pattern) or observed[start:] != pattern[:matched]:
+                    continue
+                # A fully matched workflow has no next step, even when its first Cue repeats.
+                if matched < len(pattern):
+                    step = route.steps[matched]
+                    options.append(
+                        {
+                            "workflow_cue": workflow,
+                            "title": cue["summary"],
+                            "first": start + 1,
+                            "matched_steps": matched,
+                            "remaining_steps": len(pattern) - matched,
+                            "next_step": {
+                                "cue": step.cues[0][2:-2],
+                                "title": step.title,
+                                "criterion": step.criterion,
+                            },
+                        }
+                    )
+                break
+        options.sort(
+            key=lambda option: (-option["matched_steps"], option["workflow_cue"])
+        )
+        page.update(total=len(options), options=options[offset : offset + limit])
+        return page
+
+    def show(self, work, offset=0, limit=5):
         current = self.atlas.documents()
         trace = get_trace(current, work)
         return {
             "work": work,
+            "continuations": self.continuations(current, trace, offset, limit),
             "suggestion": self.suggestion(current, trace, len(trace.steps))
             if trace
             else None,
@@ -158,12 +236,10 @@ class Learning:
             return changes, {**answer, "status": status}
 
         result = self.gate.transaction(prepare, evidence)
-        result["suggestion"] = None
-        if position > 1:
-            current = self.atlas.documents()
-            result["suggestion"] = self.suggestion(
-                current, get_trace(current, work), position
-            )
+        current = self.atlas.documents()
+        trace = get_trace(current, work)
+        result["suggestion"] = self.suggestion(current, trace, position)
+        result["continuations"] = self.continuations(current, trace)
         return result
 
     def publish(self, work, expected, title, evidence, labels=(), first=1, last=None):

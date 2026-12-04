@@ -23,9 +23,9 @@ def create_server(
     learning = Learning(atlas)
 
     @server.tool()
-    def work_context(work: str) -> dict[str, Any]:
-        """Read observed steps, next position and any recurring workflow for an opaque work ID."""
-        return learning.show(work)
+    def work_context(work: str, offset: int = 0, limit: int = 5) -> dict[str, Any]:
+        """Read observed steps, recurring segments and paged next-step options from published workflows."""
+        return learning.show(work, offset, limit)
 
     @server.tool()
     def observe_step(
@@ -39,7 +39,7 @@ def create_server(
     ) -> dict[str, Any]:
         """After doing a novel step, extract a reusable instruction and success criterion.
         Supply an existing Cue key instead of an instruction when appropriate. Record only
-        a short, non-sensitive observation. Inspect the returned recurrence suggestion.
+        a short, non-sensitive observation. Inspect the returned recurrence suggestion and next-step options.
         """
         if not allow_writes:
             raise ValueError("writes disabled by launcher")

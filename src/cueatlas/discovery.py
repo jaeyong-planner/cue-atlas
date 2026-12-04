@@ -31,11 +31,15 @@ def digest(parts):
     return hashlib.sha256(canonical.encode()).hexdigest()[:32].upper()
 
 
-def trace_tokens(route):
+def step_tokens(steps, versions):
     return [
         digest([step.cues[0], version, step.criterion])
-        for step, version in zip(route.steps, route.trace.versions, strict=True)
+        for step, version in zip(steps, versions, strict=True)
     ]
+
+
+def trace_tokens(route):
+    return step_tokens(route.steps, route.trace.versions)
 
 
 def card(doc):

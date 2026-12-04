@@ -43,3 +43,11 @@ Work positions start at one. Replaying the same observation at a position preser
 Publication accepts the expected work revision and an optional inclusive range. A first occurrence may be published immediately. The workflow Cue identifies the ordered sequence, and its associated Task can be found through the guide. If a pinned Cue has changed, the operator must recheck that step before publishing it from a fresh trace. Repeated publication reuses the workflow and preserves new localized aliases on its Cue and Task. Observation and publication each validate all related revisions under one writer lock and commit them with one ledger replacement. A crash before replacement leaves readers on the prior committed state.
 
 Observation covers steps the host submits. Alternative branches, semantic equivalence between arbitrary descriptions and actual success of the reported action require host judgment. The learned sequence records the path actually observed.
+
+## v0.4 next-step recommendations
+
+At the latest recorded position, match a consecutive suffix of the current work to the prefix of a published, linear learned workflow. Check each Cue version and completion criterion against the content-derived workflow identifier. A workflow with changed Cue inputs, custom branch behavior or new task prerequisites requires explicit review through the usual task or run tools. Unpublished traces can propose recurrent segments for publication through the existing suggestion field.
+
+For each matching workflow return its longest match. A completed match has no next action. Sort unfinished options by descending matched step count and then by stable workflow Cue ID. Ties are alternatives. The result contains the one-based first observation, matched length, remaining length, and the next Cue, title and criterion. The matched range ends at the response's `as_of_position`, including when a client retries an older observation. Returning options leaves task execution and evidence unchanged.
+
+Both adapters read the existing v0.3 ledger format. `work_context` and `work show` accept an offset and a page limit of 1–50, defaulting to five. The total counts all eligible published workflows.

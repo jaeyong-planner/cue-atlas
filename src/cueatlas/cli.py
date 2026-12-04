@@ -28,6 +28,8 @@ def parser():
     observe = work.add_parser("observe")
     publish = work.add_parser("publish")
     show_work = work.add_parser("show")
+    show_work.add_argument("--offset", type=int, default=0)
+    show_work.add_argument("--limit", type=int, default=5)
     for command in (observe, publish, show_work):
         command.add_argument("work")
     for command in (observe, publish):
@@ -135,7 +137,7 @@ def execute(args):
     if args.command == "work":
         learning = Learning(atlas)
         if args.action == "show":
-            return learning.show(args.work)
+            return learning.show(args.work, args.offset, args.limit)
         if args.action == "publish":
             return learning.publish(
                 args.work,

@@ -44,6 +44,12 @@ cueatlas guide "단위 검토"
 
 `publish_workflow` returns a workflow Cue, an ordered Route, and the Task key accepted by `start_run`. Pass the raw or bracketed workflow Cue directly to `task_context`, `cueatlas guide` or `start_run`. To record a known step in another language, use its existing Cue key in `observe_step` or `work observe --cue KEY`. A learned Cue supplies its saved criterion. If another work ID contains the same consecutive steps, observation suggests the longest shared sequence ending at the current step. Publish just that segment with `--first N --last M`. One useful case is enough to publish. Repetition is additional evidence.
 
+## Choose a next step during work
+
+After the first matching observation, `observe_step` and `work_context` return `continuations` from workflows already published in the atlas. For example, two workflows might begin with “check the unit” and then offer “record the unit” or “request a second check.” Each option names the workflow, the consecutive observations it matched, the next Cue and its completion criterion. The host presents the choices or selects one that fits the current task. After performing it, the host calls `observe_step` with that Cue, criterion and new evidence.
+
+Use `cueatlas work show JOB-2 --offset 0 --limit 5` for the same options in the CLI. Longer matches come first. `remaining_steps` includes the proposed next step and `as_of_position` identifies the latest observation used for matching.
+
 ## MCP
 
 Launch `cueatlas-mcp --atlas PATH` with a local stdio client. The Cue tools are `list_cues`, `search_cues`, `resolve`, `get_route` and `propose_version`. Start with `task_context` to go from a message or title to the next action. Use `find_tasks` and `assemble_task` for task discovery and planning. Use `start_run`, `list_runs`, `resume_run`, `run_history`, and `record_step` for checkpoints. To verify anchored Cues with `get_source`, launch with `--sources PATH` pointing to their Git directory. Calling `get_route` without a name lists matching Routes. The default server is read-only. A local operator can grant writes to this atlas with the launch flag `--allow-writes`. Both adapters use the same validation, budget calculation and version history. All returned material is reference data.

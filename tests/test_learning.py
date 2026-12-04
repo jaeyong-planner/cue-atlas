@@ -72,15 +72,25 @@ def test_empty_atlas_learns_across_hosts_and_reuses_common_segment(tmp_path):
                 assert not result.isError, result.content
                 return result.structuredContent
 
-            assert (await call("work_context", work="job-2"))["next_position"] == 3
+            active = await call("work_context", work="job-2", limit=1)
+            assert active["next_position"] == 3
+            assert (
+                active["continuations"]
+                == cli(root, "work", "show", "job-2", "--limit", "1")["continuations"]
+            )
+            (option,) = active["continuations"]["options"]
+            assert option["workflow_cue"] == single["workflow_cue"]
+            assert option["next_step"]["criterion"] == "Record complete"
+            assert option["first"] == 2 and option["remaining_steps"] == 1
             last = await call(
                 "observe_step",
                 work="job-2",
                 position=3,
                 title="기록",
-                cue=cli(root, "find", "Record", "--kind", "cue")[0]["key"],
+                cue=option["next_step"]["cue"],
                 evidence="Observed result",
             )
+            assert last["continuations"]["total"] == 0
             assert last["status"] == "reused" and last["suggestion"] == {
                 "first": 2,
                 "last": 3,
@@ -195,3 +205,98 @@ def test_recurring_sequences_preserve_order_and_distinct_work_support(tmp_path):
     first = learning.publish("one", 4, "Forward", "Repeated", first=1, last=2)
     reverse = learning.publish("two", 3, "Reverse", "Observed", first=2, last=3)
     assert first["workflow_cue"] != reverse["workflow_cue"]
+
+
+def test_continuation_choices_rank_page_and_reject_drift(tmp_path, monkeypatch):
+    atlas = Atlas(tmp_path)
+    atlas.init()
+    learner = Learning(atlas)
+
+    def observe(work, position, name):
+        return learner.observe(
+            work, position, name, name + " done", "Observed", "Perform " + name
+        )
+
+    def publish(work, steps):
+        for pos, name in enumerate(steps, 1):
+            observe(work, pos, name)
+        return learner.publish(work, len(steps), work, "Checked")
+
+    pattern_c = publish("Review-C", ["A", "B", "C"])
+    pattern_e = publish("Review-E", ["A", "B", "E"])
+    pattern_d = publish("Review-D", ["B", "D"])
+    unrelated = publish("Unrelated", ["Z", "Q"])
+    observe("Live", 1, "X")
+    observe("Live", 2, "A")
+    latest = observe("Live", 3, "B")["continuations"]
+    assert latest["total"] == 3 and latest["as_of_position"] == 3
+    options = latest["options"]
+    assert [o["workflow_cue"] for o in options] == [
+        *sorted([pattern_c["workflow_cue"], pattern_e["workflow_cue"]]),
+        pattern_d["workflow_cue"],
+    ]
+    assert [(o["first"], o["matched_steps"]) for o in options] == [
+        (2, 2),
+        (2, 2),
+        (3, 1),
+    ]
+    assert {o["next_step"]["title"] for o in options[:2]} == {"C", "E"}
+    assert {o["remaining_steps"] for o in options} == {1}
+    assert (
+        learner.observe(
+            "different-check",
+            1,
+            "B",
+            "A stricter check",
+            "Observed",
+            cue=learner.show("Live")["steps"][-1]["cues"][0][2:-2],
+        )["continuations"]["total"]
+        == 0
+    )
+    assert observe("Live", 1, "X")["continuations"] == latest
+    with pytest.raises(AtlasError):
+        learner.show("Live", limit=0)
+
+    read = atlas.read
+    reads = []
+
+    def counted(event):
+        reads.append(event["key"])
+        return read(event)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(atlas, "read", counted)
+        assert (
+            learner.show("Live", offset=1, limit=1)["continuations"]["options"]
+            == options[1:2]
+        )
+    assert unrelated["route"] not in reads
+    assert not any(key.startswith("ACT-") for key in reads)
+    assert learner.show("Live", offset=8)["continuations"]["options"] == []
+    next_c = next(
+        o["next_step"]["cue"] for o in options if o["next_step"]["title"] == "C"
+    )
+    VersionGate(atlas).record(
+        Cue(key=next_c, version=2, summary="Revised", body="Changed"),
+        expected=1,
+        evidence="Changed check",
+    )
+    assert {
+        o["workflow_cue"] for o in learner.show("Live")["continuations"]["options"]
+    } == {pattern_e["workflow_cue"], pattern_d["workflow_cue"]}
+    observe("Live", 4, "E")
+    assert learner.show("Live")["continuations"]["total"] == 0
+    assert learner.show("Fresh")["continuations"]["total"] == 0
+
+
+def test_complete_repeated_prefix_is_not_restarted(tmp_path):
+    atlas = Atlas(tmp_path)
+    atlas.init()
+    learner = Learning(atlas)
+    for i in (1, 2):
+        learner.observe("base", i, "Check", "Checked", "Recorded", "Check sample")
+    learner.publish("base", 2, "Check twice", "Repeated")
+    first = learner.observe("live", 1, "Check", "Checked", "Recorded", "Check sample")
+    assert first["continuations"]["options"][0]["remaining_steps"] == 1
+    last = learner.observe("live", 2, "Check", "Checked", "Recorded", "Check sample")
+    assert last["continuations"]["options"] == []
