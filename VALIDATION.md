@@ -2,6 +2,12 @@
 
 The context-size fixture and historical verification below describe v0.1. The v0.2 checks are recorded in the task workflows section. Independent second review passed for the v0.1 candidate at `1da7719`. See the [second review](docs/review/second-review.ko.md). Public release remains pending.
 
+## Distribution verification (v0.5.0, 2026-12-04)
+
+A clean build of commit `b0a26b2` installed successfully, but its source distribution omitted `BRIEF_ECHO.md` and the examples used by the shipped tests. The acceptance test failed with a missing-file error. The source manifest now includes these inputs, the protocol and evaluation materials, and the lockfile.
+
+Built the source distribution and its wheel with `uv build`. Installed the wheel with its test extra in fresh Python 3.12 environments, extracted the source archive outside the Git checkout and ran its tests against the installed package. All 36 tests passed on Windows and all 36 passed on Ubuntu under WSL. Each run used its own pytest temporary directory. The Windows artifact also reproduced the three-project trial in one pair, including the incompatible next step for partial ingestion and the duplicate from an unregistered Korean paraphrase. These checks cover local CLI and stdio MCP operation.
+
 ## Three-project trial (v0.5)
 
 The [Korean evaluation report](docs/three-projects.ko.html) covers three working CLI tools, twelve fixed acceptance cases, twenty paired runs and one incorrect continuation. The [measurements](eval/three_projects/results.json) include per-run timings. Reproduce with `uv run --locked python eval/three_projects/trial.py --pairs 20`.

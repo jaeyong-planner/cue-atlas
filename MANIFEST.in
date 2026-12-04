@@ -1,0 +1,4 @@
+include BRIEF_ECHO.md SPEC.md VALIDATION.md uv.lock
+recursive-include examples *.txt *.md *.json
+recursive-include docs *.md *.html
+recursive-include eval *.py *.yaml *.json
