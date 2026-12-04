@@ -8,6 +8,16 @@ from collections import Counter
 from .model import safe, units
 
 
+class SemanticResponseError(ValueError):
+    """A model call completed but its decision could not be used."""
+
+    def __init__(self, message, usage):
+        self.usage = usage
+        super().__init__(
+            f"{message} (input={usage['input']}, output={usage['output']})"
+        )
+
+
 def grouped_workflows(identifiers, methods, effects=None):
     """Share verified prefix steps and describe each eligible final method."""
     groups = {}
@@ -40,6 +50,7 @@ def choose_local(request, methods, model, port=11434, *, full=False):
     }
     # Neutral identifiers keep outcome names from competing with abstentions.
     identifiers = {str(i): key for i, key in enumerate(methods, 1)}
+    signatures = {}
     if not full and all("steps" in row for row in methods.values()):
         groups = grouped_workflows(identifiers, methods, effects)
         lines = []
@@ -53,6 +64,10 @@ def choose_local(request, methods, model, port=11434, *, full=False):
                 )
             for label, action in group["final_steps"].items():
                 detail = action if isinstance(action, str) else " / ".join(action)
+                signatures[label] = (
+                    group["shared_steps"],
+                    " ".join(detail.splitlines()),
+                )
                 lines.append(f"{label}. {detail}")
     else:
         lines = []
@@ -66,6 +81,7 @@ def choose_local(request, methods, model, port=11434, *, full=False):
                     row["criterion"],
                 )
                 detail = " / ".join(part for part in parts if part)
+            signatures[label] = ((), " ".join(detail.splitlines()))
             lines.append(f"{label}. {detail}")
     alternatives = sorted(
         {
@@ -124,22 +140,35 @@ def choose_local(request, methods, model, port=11434, *, full=False):
         conn.close()
     try:
         usage = {"input": result["prompt_eval_count"], "output": result["eval_count"]}
+    except (KeyError, TypeError) as exc:
+        raise ValueError("missing local semantic token usage") from exc
+    if any(type(count) is not int or count < 0 for count in usage.values()):
+        raise ValueError("invalid local semantic token usage")
+    try:
         answer = json.loads(result["message"]["content"])
-        choice = answer["pick"]
+        intent, choice = answer["intent"], answer["pick"]
         if (
             set(answer) != {"intent", "pick"}
-            or not isinstance(answer["intent"], str)
-            or (not answer["intent"].strip() or len(answer["intent"]) > 100)
+            or not isinstance(intent, str)
+            or not intent.strip()
+            or len(intent) > 100
         ):
             raise ValueError("invalid intent summary")
     except (KeyError, TypeError, ValueError) as exc:
-        raise ValueError(
-            "invalid local semantic response or missing token usage"
-        ) from exc
-    if any(type(count) is not int or count < 0 for count in usage.values()):
-        raise ValueError("invalid local semantic token usage")
+        raise SemanticResponseError("invalid local semantic response", usage) from exc
     if type(choice) is not int or choice not in choices:
-        raise ValueError("invalid local semantic decision")
-    if answer["intent"].strip().casefold() == "#undecided":
+        raise SemanticResponseError("invalid local semantic decision", usage)
+    if (
+        not choice
+        or intent.strip().rstrip(".!?…。！？").strip().casefold() == "#undecided"
+    ):
         return None, usage
-    return identifiers.get(str(choice)), usage
+    label = str(choice)
+    same_display = [
+        methods[identifiers[k]]
+        for k, sig in signatures.items()
+        if sig == signatures[label]
+    ]
+    if len({(m["instruction"], m["criterion"]) for m in same_display}) > 1:
+        return None, usage
+    return identifiers[label], usage

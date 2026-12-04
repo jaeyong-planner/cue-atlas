@@ -8,7 +8,7 @@ import pytest
 from cueatlas.atlas import Atlas, AtlasError
 from cueatlas.learning import Learning
 from cueatlas.model import DecisionEffect
-from cueatlas.semantic import choose_local, grouped_workflows
+from cueatlas.semantic import SemanticResponseError, choose_local, grouped_workflows
 
 
 def ledger(tmp_path):
@@ -76,6 +76,7 @@ def test_contrasting_label_abstains_until_a_matching_workflow_exists(monkeypatch
         {"input": 17, "output": 3},
     )
     assert call({"intent": "#UNDECIDED", "pick": 1})[0] is None
+    assert call({"intent": " #undecided! ", "pick": 1})[0] is None
     assert call({"intent": "open", "pick": 1})[0] == "1"
 
     def prompt():
@@ -92,13 +93,22 @@ def test_contrasting_label_abstains_until_a_matching_workflow_exists(monkeypatch
     assert call({"intent": "correct bad rows", "pick": 2})[0] == "repair-method"
     assert "repair rows" not in prompt()
     for bad_pick in ("1", True, -1, 3):
-        with pytest.raises(ValueError, match="invalid local semantic decision"):
+        with pytest.raises(
+            SemanticResponseError, match="invalid local semantic decision"
+        ) as error:
             call({"intent": "read", "pick": bad_pick})
+        assert error.value.usage == {"input": 17, "output": 3}
     for invalid in ({"message": {}}, {"eval_count": None}, {"prompt_eval_count": True}):
         with pytest.raises(ValueError):
             call({"intent": "read", "pick": 1}, **invalid)
     with pytest.raises(ValueError):
         call({"intent": "", "pick": 1})
+
+    methods["1"]["effect"] = DecisionEffect(
+        description="Correct invalid inputs / All repaired"
+    )
+    assert call({"intent": "correct bad rows", "pick": 1})[0] is None
+    assert call({"intent": "correct bad rows", "pick": 2})[0] is None
 
 
 def test_grouped_catalog_retains_order_and_every_action_and_criterion():
