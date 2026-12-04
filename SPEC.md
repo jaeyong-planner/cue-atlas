@@ -107,9 +107,16 @@ An optional natural-language `request` on `work_handoff` uses the launcher's
 local semantic model. Requests and candidate data go to the configured loopback
 port. Cold discovery compares up to 50 eligible published linear workflows.
 The compact cold menu groups identical initial sequences of instruction and
-criterion pairs and retains each final action and test. A known prefix narrows
-the candidate set. Its continuation menu retains both the instruction and the
-completion criterion in one text field per eligible choice.
+criterion pairs. A known prefix narrows the candidate set. A protected action
+can carry a versioned `decision_effect` containing a description and contrasting
+outcome names. A unique description may represent that method during selection
+when the pinned criterion matches the method. Other candidates use their full
+action and test. A returned handoff carries the canonical instruction and test.
+Contrasts are explicit model choices and map to abstention. An actual eligible
+outcome takes precedence over a contrast of the same name. Method or criterion
+edits clear the short description unless it is resubmitted with checked evidence.
+Malformed model output raises a provider error. Only a valid abstention is
+counted as a successful rejection of an unsupported request.
 The schema restricts the reply to an enumerated choice or abstention. Ambiguous
 identical definitions and a catalog revision during inference require review.
 Reading a decision never registers a label, observation or workflow.
