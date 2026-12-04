@@ -30,6 +30,20 @@ python -m ruff check src tests
 
 The 30-unit example returns the key and summary. The 160-unit step includes the body. Edit a copy of the sample and submit a revision with `cueatlas gate CHECK --expected 1 --evidence "Checked revised headings" --from examples/check.txt`. Repeating a stale request returns a version conflict. Run the commands from the cloned repository. To use a separate atlas directory, prefix commands with `cueatlas --atlas PATH COMMAND`.
 
+## Learn from the first job
+
+An initialized atlas can be empty. When `task_context` returns `no_match`, the host LLM can perform the work and call `observe_step` after a meaningful action. It supplies an opaque work ID, the next position, a general instruction, its success criterion and a short account of what it observed. Cue Atlas assigns the step a stable Cue. A second session can recover the position with `work_context`.
+
+```sh
+cueatlas init
+cueatlas work observe JOB-1 --position 1 --title "Check units" --instruction "Compare the column unit with the source." --criterion "Both units match." --evidence "Checked the sample table."
+cueatlas work observe JOB-1 --position 2 --title "Record result" --instruction "Write down the verified unit." --criterion "The result names the unit." --evidence "Recorded the sample result."
+cueatlas work publish JOB-1 --expected 2 --title "Unit review" --label "단위 검토" --evidence "These two steps can be repeated."
+cueatlas guide "단위 검토"
+```
+
+`publish_workflow` returns a workflow Cue, an ordered Route, and the Task key accepted by `start_run`. Pass the raw or bracketed workflow Cue directly to `task_context`, `cueatlas guide` or `start_run`. To record a known step in another language, use its existing Cue key in `observe_step` or `work observe --cue KEY`. A learned Cue supplies its saved criterion. If another work ID contains the same consecutive steps, observation suggests the longest shared sequence ending at the current step. Publish just that segment with `--first N --last M`. One useful case is enough to publish. Repetition is additional evidence.
+
 ## MCP
 
 Launch `cueatlas-mcp --atlas PATH` with a local stdio client. The Cue tools are `list_cues`, `search_cues`, `resolve`, `get_route` and `propose_version`. Start with `task_context` to go from a message or title to the next action. Use `find_tasks` and `assemble_task` for task discovery and planning. Use `start_run`, `list_runs`, `resume_run`, `run_history`, and `record_step` for checkpoints. To verify anchored Cues with `get_source`, launch with `--sources PATH` pointing to their Git directory. Calling `get_route` without a name lists matching Routes. The default server is read-only. A local operator can grant writes to this atlas with the launch flag `--allow-writes`. Both adapters use the same validation, budget calculation and version history. All returned material is reference data.

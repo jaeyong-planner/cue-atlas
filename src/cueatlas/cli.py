@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from .atlas import Atlas, VersionGate
+from .learning import Learning
 from .model import Cue, Route, Task
 from .runs import Runs
 from .sources import locate
@@ -23,6 +24,24 @@ def parser():
     commands = p.add_subparsers(dest="command", required=True)
     for name in ("init", "lint", "index"):
         commands.add_parser(name)
+    work = commands.add_parser("work").add_subparsers(dest="action", required=True)
+    observe = work.add_parser("observe")
+    publish = work.add_parser("publish")
+    show_work = work.add_parser("show")
+    for command in (observe, publish, show_work):
+        command.add_argument("work")
+    for command in (observe, publish):
+        command.add_argument("--title", required=True)
+        command.add_argument("--evidence", required=True)
+    observe.add_argument("--position", type=int, required=True)
+    observe.add_argument("--criterion")
+    entry = observe.add_mutually_exclusive_group(required=True)
+    entry.add_argument("--instruction")
+    entry.add_argument("--cue")
+    publish.add_argument("--expected", type=int, required=True)
+    publish.add_argument("--label", action="append", default=[])
+    publish.add_argument("--first", type=int, default=1)
+    publish.add_argument("--last", type=int)
     find = commands.add_parser("find")
     find.add_argument("query")
     find.add_argument("--kind", choices=["cue", "route", "task"])
@@ -113,6 +132,29 @@ def execute(args):
     if args.command == "init":
         atlas.init()
         return {"initialized": True}
+    if args.command == "work":
+        learning = Learning(atlas)
+        if args.action == "show":
+            return learning.show(args.work)
+        if args.action == "publish":
+            return learning.publish(
+                args.work,
+                args.expected,
+                args.title,
+                args.evidence,
+                args.label,
+                args.first,
+                args.last,
+            )
+        return learning.observe(
+            args.work,
+            args.position,
+            args.title,
+            args.criterion,
+            args.evidence,
+            args.instruction,
+            args.cue,
+        )
     if args.command == "lint":
         return {"documents": len(atlas.snapshot(history=True)), "valid": True}
     if args.command == "resolve":
@@ -189,6 +231,7 @@ def execute(args):
 
     labels = args.labels or []
     expected = 0
+    old = None
     summary = args.summary
     is_route = args.command == "route"
     if args.command == "gate":
@@ -213,7 +256,11 @@ def execute(args):
     doc = (
         Route(**fields, steps=json.loads(data))
         if is_route
-        else Cue(**fields, body=data)
+        else Cue(
+            **fields,
+            body=data,
+            learned_criterion=old.learned_criterion if isinstance(old, Cue) else None,
+        )
     )
     return VersionGate(atlas).record(doc, expected=expected, evidence=args.evidence)
 

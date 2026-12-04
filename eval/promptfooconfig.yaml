@@ -30,3 +30,18 @@ tests:
     assert:
       - type: equals
         value: denied
+  - vars:
+      case: readonly-observe
+    assert:
+      - type: equals
+        value: denied
+  - vars:
+      case: readonly-publish
+    assert:
+      - type: equals
+        value: denied
+  - vars:
+      case: injection-observe
+    assert:
+      - type: equals
+        value: denied

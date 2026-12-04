@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Locale-neutral discovery with Hangul and word-initial shortcuts."""
 
+import hashlib
+import json
 import re
 import unicodedata
 
@@ -22,6 +24,20 @@ def initials(label):
     return {fold(local), fold("".join(word[0] for word in words))}
 
 
+def digest(parts):
+    canonical = unicodedata.normalize(
+        "NFC", json.dumps(parts, ensure_ascii=False, separators=(",", ":"))
+    )
+    return hashlib.sha256(canonical.encode()).hexdigest()[:32].upper()
+
+
+def trace_tokens(route):
+    return [
+        digest([step.cues[0], version, step.criterion])
+        for step, version in zip(route.steps, route.trace.versions, strict=True)
+    ]
+
+
 def card(doc):
     from .model import Cue, units
 
@@ -33,12 +49,16 @@ def card(doc):
         "version": doc.version,
         "labels": doc.labels,
     }
+    if isinstance(doc, Cue) and doc.learned_criterion:
+        row["criterion"] = doc.learned_criterion
     if isinstance(doc, Cue) and doc.anchor:
         row["source"] = doc.anchor.model_dump()
     elif doc.kind == "route":
         row["references"] = list(
             dict.fromkeys(r[2:-2] for step in doc.steps for r in step.cues)
         )
+    if doc.kind == "route" and doc.trace:
+        row["observations"] = trace_tokens(doc)
     if doc.kind == "task":
         row.update(routes=doc.routes, needs=doc.needs, origins=doc.origins)
     return row

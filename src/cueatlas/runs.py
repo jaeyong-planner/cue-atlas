@@ -53,16 +53,35 @@ class Runs:
             )
         return result
 
+    def workflow_target(self, query, documents=None):
+        name = query.strip().upper().removeprefix("[[").removesuffix("]]")
+        if query.strip().startswith("[[") != query.strip().endswith("]]"):
+            return query
+        if not re.fullmatch(r"WF-[A-F0-9]{32}", name):
+            return query
+        current = self.atlas.documents() if documents is None else documents
+        target = current.get("TASK-" + name[3:])
+        if (
+            isinstance(current.get(name), Cue)
+            and isinstance(target, Task)
+            and name in target.origins
+        ):
+            return target.key
+        return query
+
     def guide(self, query, budget=4096):
         """One read-only entry point for a host that only knows a task reference."""
         if not query.strip() or budget < 0:
             raise AtlasError("provide a task search query and a nonnegative budget")
-        hits = self.atlas.discover(query, "task", prefer_exact=True)
+        hits = self.atlas.discover(
+            self.workflow_target(query), "task", prefer_exact=True
+        )
         if len(hits) != 1:
             return {
                 "action": "select_task" if hits else "no_match",
                 "total": len(hits),
                 "candidates": hits[:10],
+                **({} if hits else {"next_tool": "observe_step"}),
             }
         key = hits[0]["key"]
         runs = [r for r in self.listing() if r["route"] == key]
@@ -99,7 +118,9 @@ class Runs:
 
     def start(self, key):
         with FileLock(self.atlas.path(".write.lock"), timeout=10):
-            plan = assemble(self.atlas.documents(), key)
+            current = self.atlas.documents()
+            key = self.workflow_target(key, current)
+            plan = assemble(current, key)
             versions = plan["versions"]
             state = {
                 "id": uuid.uuid4().hex,

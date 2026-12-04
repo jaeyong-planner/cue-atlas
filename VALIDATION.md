@@ -38,3 +38,11 @@ The [final Claude review](docs/review/v02-final.ko.md) passed all five follow-up
 A fresh Windows clone of `52dfcca` installed with Python 3.12 and `uv sync --locked --extra test` passed all 29 pytest cases, Ruff and five local Promptfoo scenarios. The staged Semgrep OSS, Trivy and Gitleaks checks reported zero findings. The tests also cover exact message references, ambiguous matches, checkpoints after a label edit, local retirement with evidence and guide retries using the reported minimum byte budget.
 
 For an efficiency comparison, the maintainer ran the same two-marker fixture against `4a4d41b` and `52dfcca`, counting actual Git subprocesses while recording one successful step. Both markers were in one file. Calls fell from 16 to 4. The regression test asserts the four operations and checks that both markers are returned. Service latency, LLM task success, and very large run histories have not been benchmarked.
+
+## v0.3 learning from observed work
+
+With the locked v0.3.0 installation on Windows, all 32 pytest cases, eight local Promptfoo scenarios and Ruff passed.
+
+The learning fixture starts with an initialized, empty atlas. CLI observations precede a new stdio MCP session that reuses a step in another language, identifies a shared two-step segment, publishes it and starts the workflow by its bracketed Cue. Independent checks cover publication on the first occurrence, distinct-work support counts, reversed order, duplicate concurrent observations, drift and interrupted multi-document commits. Promptfoo includes read-only denials for observation and publication and an injection rejection on the learning path.
+
+A separate live synthetic example used two independent Claude calls. The first received an English two-action table-review note and extracted reusable instructions and completion criteria. The second received a Korean paraphrase and only the synthetic Cue catalog. It selected both generated Cue IDs in the original order. Cue Atlas identified the two-step recurrence and started a run from the published workflow Cue. This one example demonstrates the handoff; it does not estimate general semantic matching accuracy.

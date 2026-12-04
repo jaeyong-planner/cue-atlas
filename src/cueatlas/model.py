@@ -143,6 +143,13 @@ class Document(Model):
 
 
 class Cue(Document):
+    learned_criterion: str | None = None
+
+    @field_validator("learned_criterion")
+    @classmethod
+    def check_learned_criterion(cls, value):
+        return safe(value) if value is not None else None
+
     anchor: Anchor | None = None
     kind: Literal["cue"] = "cue"
     body: str
@@ -153,7 +160,24 @@ class Cue(Document):
         return safe(value)
 
 
+class ObservationTrace(Model):
+    work: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$")
+    versions: list[Annotated[int, Field(ge=1)]] = Field(min_length=1, max_length=128)
+
+
 class Route(Document):
+    trace: ObservationTrace | None = None
+
+    @model_validator(mode="after")
+    def check_trace(self):
+        if self.trace:
+            safe(self.trace.work)
+            if len(self.trace.versions) != len(self.steps) or any(
+                len(s.cues) != 1 for s in self.steps
+            ):
+                raise ValueError("each observed step requires one pinned Cue")
+        return self
+
     kind: Literal["route"] = "route"
     steps: list[Step] = Field(min_length=1, max_length=128)
 
@@ -202,7 +226,7 @@ def dependencies(doc: Cue | Route | Task) -> set[str]:
     if isinstance(doc, Task):
         return found
     if isinstance(doc, Cue):
-        return found | refs(doc.body)
+        return found | refs(doc.body) | refs(doc.learned_criterion or "")
     for step in doc.steps:
         found.update(refs(step.title))
         if step.criterion:

@@ -44,7 +44,7 @@ def atomic(path: Path, data: bytes) -> None:
 
 
 def encode(doc: Cue | Route | Task) -> bytes:
-    meta = doc.model_dump(exclude={"body"})
+    meta = doc.model_dump(exclude={"body"}, exclude_none=True)
     body = doc.body if isinstance(doc, Cue) else ""
     return ("---\n" + json.dumps(meta, ensure_ascii=False) + "\n---\n" + body).encode()
 
@@ -194,6 +194,26 @@ class Atlas:
             and hashlib.sha256(doc.body.encode()).hexdigest() != doc.anchor.digest
         ):
             raise AtlasError("anchor digest differs from the pinned body")
+        if (
+            isinstance(old, Route)
+            and old.trace
+            and (
+                not doc.trace
+                or doc.trace.work != old.trace.work
+                or doc.steps[:-1] != old.steps
+                or doc.trace.versions[:-1] != old.trace.versions
+            )
+        ):
+            raise AtlasError("observations are append-only")
+        if isinstance(doc, Route) and doc.trace:
+            if doc.version != len(doc.steps) or (old and not old.trace):
+                raise AtlasError("invalid observation revision")
+            latest_cue = current.get(reference(doc.steps[-1].cues[0]))
+            if (
+                not isinstance(latest_cue, Cue)
+                or latest_cue.version != doc.trace.versions[-1]
+            ):
+                raise AtlasError("observation requires the current Cue revision")
         if isinstance(doc, Task):
             assemble(ChainMap({doc.key: doc}, current), doc.key)
         for dep in dependencies(doc):
@@ -232,6 +252,7 @@ class Atlas:
             for row in ranked(candidates, query, kind, prefer_exact=prefer_exact)
         ]
         for row in results:
+            row.pop("observations", None)
             if row["kind"] == "route":
                 row["sources"] = [
                     rows[key]["source"]
@@ -281,28 +302,45 @@ class VersionGate:
         self.atlas = atlas
 
     def record(self, doc: Cue | Route | Task, *, expected: int, evidence: str) -> dict:
+        def prepare(current):
+            return [(doc, expected)], {"key": doc.key, "version": doc.version}
+
+        return self.transaction(prepare, evidence)
+
+    def transaction(self, prepare, evidence):
+        """Prepare related revisions under one lock and publish one ledger replacement."""
         safe(evidence)
         if units(evidence) > 1000:
             raise AtlasError("evidence exceeds 1000 bytes")
         atlas = self.atlas
         with FileLock(atlas.path(".write.lock"), timeout=10):
-            current = atlas.documents()
-            old = current.get(doc.key)
-            if expected != (old.version if old else 0) or doc.version != expected + 1:
-                raise AtlasError("version conflict")
-            atlas.validate(doc, current)
-            raw = encode(doc)
-            row = {
-                "key": doc.key,
-                "version": doc.version,
-                "sha256": hashlib.sha256(raw).hexdigest(),
-                "card": card(doc),
-                "evidence": evidence,
-            }
+            current = ChainMap({}, atlas.documents())
+            revisions, result = prepare(current)
+            if not revisions:
+                return result
+            rows = []
+            pending = []
+            for doc, expected in revisions:
+                old = current.get(doc.key)
+                if (
+                    expected != (old.version if old else 0)
+                    or doc.version != expected + 1
+                ):
+                    raise AtlasError("version conflict")
+                atlas.validate(doc, current)
+                raw = encode(doc)
+                row = {
+                    "key": doc.key,
+                    "version": doc.version,
+                    "sha256": hashlib.sha256(raw).hexdigest(),
+                    "card": card(doc),
+                    "evidence": evidence,
+                }
+                rows.append(json.dumps(row, ensure_ascii=True) + "\n")
+                pending.append((atlas.revision(doc.key, doc.version), raw))
+                current[doc.key] = doc
+            for path, raw in pending:
+                atomic(path, raw)
             log = atlas.path("gate.log")
-            ledger = (
-                log.read_bytes() + (json.dumps(row, ensure_ascii=True) + "\n").encode()
-            )
-            atomic(atlas.revision(doc.key, doc.version), raw)
-            atomic(log, ledger)
-            return {"key": doc.key, "version": doc.version}
+            atomic(log, log.read_bytes() + "".join(rows).encode())
+            return result

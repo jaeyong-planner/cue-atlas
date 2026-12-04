@@ -8,6 +8,7 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 
 from .atlas import Atlas, VersionGate
+from .learning import Learning
 from .model import Cue, Route, Step
 from .runs import Runs
 
@@ -18,6 +19,52 @@ def create_server(
     server = FastMCP("Cue Atlas")
 
     runs = Runs(atlas, sources)
+
+    learning = Learning(atlas)
+
+    @server.tool()
+    def work_context(work: str) -> dict[str, Any]:
+        """Read observed steps, next position and any recurring workflow for an opaque work ID."""
+        return learning.show(work)
+
+    @server.tool()
+    def observe_step(
+        work: str,
+        position: int,
+        title: str,
+        evidence: str,
+        criterion: str | None = None,
+        instruction: str | None = None,
+        cue: str | None = None,
+    ) -> dict[str, Any]:
+        """After doing a novel step, extract a reusable instruction and success criterion.
+        Supply an existing Cue key instead of an instruction when appropriate. Record only
+        a short, non-sensitive observation. Inspect the returned recurrence suggestion.
+        """
+        if not allow_writes:
+            raise ValueError("writes disabled by launcher")
+        return learning.observe(
+            work, position, title, criterion, evidence, instruction, cue
+        )
+
+    @server.tool()
+    def publish_workflow(
+        work: str,
+        expected: int,
+        title: str,
+        evidence: str,
+        labels: list[str] | None = None,
+        first: int = 1,
+        last: int | None = None,
+    ) -> dict[str, Any]:
+        """Name a reusable observed sequence after a useful first case or a recurrence.
+        Use the reported first/last positions for a subflow. Pass the returned workflow Cue to task_context.
+        """
+        if not allow_writes:
+            raise ValueError("writes disabled by launcher")
+        return learning.publish(
+            work, expected, title, evidence, labels or [], first, last
+        )
 
     @server.tool()
     def list_cues() -> list[dict[str, Any]]:
@@ -68,7 +115,13 @@ def create_server(
             "version": expected + 1,
         }
         doc = (
-            Cue(**fields, body=body)
+            Cue(
+                **fields,
+                body=body,
+                learned_criterion=old.learned_criterion
+                if isinstance(old, Cue)
+                else None,
+            )
             if body is not None
             else Route(**fields, steps=steps)
         )
@@ -118,7 +171,7 @@ def create_server(
 
     @server.tool()
     def start_run(key: str) -> dict[str, Any]:
-        """Start a checkpointed run for an exact Task or Route key."""
+        """Start a checkpointed run for an exact Task, Route or published workflow Cue."""
         if not allow_writes:
             raise ValueError("writes disabled by launcher")
         return runs.start(key)
