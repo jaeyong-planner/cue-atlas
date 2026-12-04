@@ -46,3 +46,9 @@ For lower-level access:
 4. `record_step(run_id=…, expected=…, passed=true, choice="DETAILED", evidence=…)` records a result in a write-enabled session. Use `run_history` for older decisions.
 
 작업 번호, 메시지 참조, 언어별 별칭은 같은 Task를 찾는 진입점입니다. 같은 사전과 Git 원본을 사용할 수 있는 CLI·MCP 호스트끼리 이어집니다. 다른 기기에서는 원본 Git 커밋과 실행 체크포인트 파일도 함께 전달해야 합니다. 메신저 메시지를 Task로 등록하는 과정은 명시적이며, 메신저 계정 접근이나 자동 수집은 필요하지 않습니다.
+
+## Retiring a superseded run / 교체된 실행 닫기
+
+After a policy or task criterion changes, use `cueatlas run close RUN_ID --expected SEQ --evidence "Replaced after policy review"`. Supply the sequence shown by `run show`. This local operator action preserves history and stops guides from returning the old run. Start the reviewed Task again to pin the revised inputs. Updating only translated labels or message origins leaves existing runs usable.
+
+정책이나 완료 기준이 바뀌면 기존 실행을 닫은 근거를 남기고 새로 시작합니다. 별칭이나 메시지 참조만 바꾼 경우에는 진행 중인 단계에서 이어갑니다. Task 개정에서 생략한 별칭·메시지 참조·선행 작업은 보존되며, 의도적으로 비울 때는 `--clear-labels`, `--clear-origins`, `--clear-needs`를 사용합니다.

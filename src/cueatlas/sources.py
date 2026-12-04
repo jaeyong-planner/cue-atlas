@@ -29,9 +29,7 @@ def git(root, *args):
         raise ValueError("source repository or revision unavailable") from exc
 
 
-def locate(root: Path | None, path: str, marker: str):
-    if root is None:
-        raise ValueError("configure a Git source directory with --sources")
+def read_lines(root, commit, path):
     safe(path)
     rel = PurePosixPath(path)
     if (
@@ -45,9 +43,6 @@ def locate(root: Path | None, path: str, marker: str):
         raise ValueError(
             "expected a relative Markdown path in the configured source directory"
         )
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", marker):
-        raise ValueError("invalid anchor ID")
-    commit = git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
     entry = git(root, "ls-tree", "-z", commit, "--", path).rstrip(b"\0")
     meta, sep, name = entry.partition(b"\t")
     if (
@@ -59,7 +54,16 @@ def locate(root: Path | None, path: str, marker: str):
     blob = meta.split()[-1].decode()
     if int(git(root, "cat-file", "-s", blob)) > 8 * 1024 * 1024:
         raise ValueError("source file exceeds size limit")
-    lines = git(root, "cat-file", "blob", blob).decode("utf-8-sig").splitlines()
+    return git(root, "cat-file", "blob", blob).decode("utf-8-sig").splitlines()
+
+
+def head(root):
+    return git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+
+
+def extract(lines, path, marker, commit):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", marker):
+        raise ValueError("invalid anchor ID")
     start = f"<!-- cue:{marker} -->"
     finish = f"<!-- /cue:{marker} -->"
     starts = [i for i, line in enumerate(lines) if line.strip() == start]
@@ -76,17 +80,45 @@ def locate(root: Path | None, path: str, marker: str):
     return anchor, section, starts[0] + 2
 
 
-def inspect(root, anchor):
-    result = anchor.model_dump()
+def locate(root: Path | None, path: str, marker: str):
     if root is None:
-        return {**result, "status": "unverified"}
-    try:
-        latest, _, line = locate(root, anchor.path, anchor.marker)
-    except ValueError:
-        return {**result, "status": "unavailable"}
-    return {
-        **result,
-        "status": "current" if latest.digest == anchor.digest else "changed",
-        "current_commit": latest.commit,
-        "line": line,
+        raise ValueError("configure a Git source directory with --sources")
+    commit = head(root)
+    return extract(read_lines(root, commit, path), path, marker, commit)
+
+
+def inspect_many(root, anchors):
+    status = "unverified" if root is None else "unavailable"
+    results = {
+        key: {**anchor.model_dump(), "status": status}
+        for key, anchor in anchors.items()
     }
+    if not anchors or root is None:
+        return results
+    try:
+        commit = head(root)
+    except ValueError:
+        return results
+    groups = {}
+    for key, anchor in anchors.items():
+        groups.setdefault(anchor.path, []).append((key, anchor))
+    for path, group in groups.items():
+        try:
+            lines = read_lines(root, commit, path)
+        except ValueError:
+            continue
+        for key, anchor in group:
+            try:
+                current, _, line = extract(lines, path, anchor.marker, commit)
+            except ValueError:
+                continue
+            results[key].update(
+                status="current" if current.digest == anchor.digest else "changed",
+                current_commit=commit,
+                line=line,
+            )
+    return results
+
+
+def inspect(root, anchor):
+    return inspect_many(root, {"source": anchor})["source"]

@@ -434,3 +434,168 @@ def test_mcp_offers_options_and_records_a_nondefault_choice(tmp_path, source):
             )
 
     asyncio.run(choose())
+
+
+def test_exact_discovery_and_non_task_key_shadow(tmp_path, source):
+    cli = configure(tmp_path / "atlas", source)
+    cli(
+        "add",
+        "AR",
+        "--summary",
+        "Other kind",
+        "--from",
+        str(EXAMPLES / "policy.md"),
+        "--evidence",
+        "Registered",
+    )
+
+    def add(key, origin, label):
+        cli(
+            "task",
+            "add",
+            key,
+            "--summary",
+            "Work item",
+            "--route",
+            "ACCESS-REVIEW",
+            "--origin",
+            origin,
+            "--label",
+            label,
+            "--evidence",
+            "Checked request",
+        )
+
+    add("FIRST", "MSG-17", "Access Review")
+    add("SECOND", "MSG-170", "Next item")
+    assert cli("guide", "MSG-17")["key"] == "FIRST"
+    assert cli("guide", "AR")["key"] == "FIRST"
+    add("THIRD", "MSG-17", "Third")
+    assert {r["key"] for r in cli("guide", "MSG-17")["candidates"]} == {
+        "FIRST",
+        "THIRD",
+    }
+    assert len(cli("find", "MSG-17", "--kind", "task")) == 3
+
+
+def test_task_metadata_revisions_and_retired_run(tmp_path, source):
+    cli = configure(tmp_path / "atlas", source)
+
+    def put(key, expected, summary="Check roles", *options):
+        return cli(
+            "task",
+            "add",
+            key,
+            "--expected",
+            str(expected),
+            "--summary",
+            summary,
+            "--route",
+            "ACCESS-REVIEW",
+            "--evidence",
+            "Reviewed",
+            *options,
+        )
+
+    put("PREP", 0)
+    put(
+        "WORK",
+        0,
+        "Check roles",
+        "--origin",
+        "MSG-1",
+        "--needs",
+        "PREP",
+        "--label",
+        "Permission audit",
+    )
+    old = cli("run", "start", "WORK")
+    put("WORK", 1, "Check roles", "--label", "Updated audit")
+    found = cli("find", "MSG-1", "--kind", "task")[0]
+    assert found["needs"] == ["PREP"] and found["origins"] == ["MSG-1"]
+    assert cli("guide", "MSG-1")["action"] == "record_step"
+    assert cli("run", "show", old["id"])["versions"]["WORK"] == 1
+    put("WORK", 2, "Revised criteria", "--clear-needs")
+    found = cli("find", "MSG-1", "--kind", "task")[0]
+    assert found["labels"] == ["Updated audit"] and found["needs"] == []
+    assert cli("guide", "WORK")["action"] == "review_inputs"
+    new = cli("run", "start", "WORK")
+    assert cli("guide", "WORK")["action"] == "select_run"
+    with pytest.raises(subprocess.CalledProcessError):
+        cli(
+            "run",
+            "close",
+            old["id"],
+            "--expected",
+            "5",
+            "--evidence",
+            "Incorrect sequence",
+        )
+    cli(
+        "run",
+        "close",
+        old["id"],
+        "--expected",
+        "0",
+        "--evidence",
+        "Superseded after review",
+    )
+    assert cli("run", "history", old["id"])["events"][-1]["outcome"] == "close"
+    assert cli("guide", "WORK")["run"]["id"] == new["id"]
+    cli(
+        "run",
+        "close",
+        new["id"],
+        "--expected",
+        "0",
+        "--evidence",
+        "Operator closed duplicate",
+    )
+    assert cli("guide", "WORK")["action"] == "start_run"
+    put("WORK", 3, "Revised criteria", "--clear-labels", "--clear-origins")
+    assert not cli("find", "MSG-1", "--kind", "task")
+
+
+def test_record_uses_one_git_snapshot_for_same_file(tmp_path, source, monkeypatch):
+    from cueatlas import sources
+
+    policy = source / "policy.md"
+    policy.write_text(
+        policy.read_text("utf-8")
+        + "\n<!-- cue:extra -->\nSecond role\n<!-- /cue:extra -->\n",
+        "utf-8",
+    )
+    git(source, "commit", "-qam", "Add second source marker")
+    root = tmp_path / "atlas"
+    cli = configure(root, source)
+    cli(
+        "link",
+        "SECOND",
+        "policy.md",
+        "extra",
+        "--summary",
+        "Second",
+        "--evidence",
+        "Reviewed",
+    )
+    atlas = Atlas(root)
+    step = Step(title="Compare", cues=["[[ACCESS-RULE]]", "[[SECOND]]"])
+    VersionGate(atlas).record(
+        Route(key="BOTH", summary="Compare", version=1, steps=[step, step]),
+        expected=0,
+        evidence="Reviewed",
+    )
+    runs = Runs(atlas, source)
+    state = runs.start("BOTH")
+    original = sources.git
+    calls = []
+
+    def counted(root, *args):
+        calls.append(args[0])
+        return original(root, *args)
+
+    monkeypatch.setattr(sources, "git", counted)
+    result = runs.record(state["id"], 0, "pass", "Checked both")
+    assert result["step"] == 2
+    assert calls == ["rev-parse", "ls-tree", "cat-file", "cat-file"]
+    assert set(result["sources"]) == {"ACCESS-RULE", "SECOND"}

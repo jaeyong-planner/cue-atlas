@@ -146,3 +146,45 @@ def test_portable_key_summary_and_evidence(atlas):
         cue(summary="line\n")
     save(atlas, cue(), evidence="Sample\u2028checked")
     assert atlas.snapshot(history=True)["CHECK"].version == 1
+
+
+@pytest.mark.parametrize("text_field", ["criterion", "label", "reason"])
+def test_gate_validates_references_in_decision_text(atlas, text_field):
+    save(atlas, cue())
+    fields = {"label": "Standard", "reason": "Previously checked", "key": "STANDARD"}
+    step = {"criterion": "Check result", "title": "Review", "cues": ["[[CHECK]]"]}
+    if text_field == "criterion":
+        step["criterion"] = "Review [[MISSING]]"
+    else:
+        fields[text_field] = "Review [[MISSING]]"
+    with pytest.raises(ValueError, match="existing Cue"):
+        save(
+            atlas,
+            Route(
+                key="REVIEW",
+                summary="Review",
+                version=1,
+                steps=[Step(**step, choices=[fields])],
+            ),
+        )
+
+
+def test_atomic_replacement_recovers_after_short_lived_reader(tmp_path, monkeypatch):
+    from cueatlas import atlas as implementation
+
+    target = tmp_path / "checkpoint"
+    target.write_bytes(b"before")
+    original = implementation.os.replace
+    attempts = []
+
+    def replace(source, destination):
+        attempts.append(destination)
+        if len(attempts) == 1:
+            error = PermissionError("transient reader")
+            error.winerror = 32
+            raise error
+        original(source, destination)
+
+    monkeypatch.setattr(implementation.os, "replace", replace)
+    implementation.atomic(target, b"after")
+    assert target.read_bytes() == b"after" and len(attempts) == 2

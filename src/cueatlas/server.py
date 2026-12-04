@@ -118,7 +118,7 @@ def create_server(
 
     @server.tool()
     def start_run(key: str) -> dict[str, Any]:
-        """Start a checkpointed run for an exact Route key."""
+        """Start a checkpointed run for an exact Task or Route key."""
         if not allow_writes:
             raise ValueError("writes disabled by launcher")
         return runs.start(key)

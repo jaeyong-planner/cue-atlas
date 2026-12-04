@@ -6,6 +6,7 @@ import json
 import os
 import re
 import tempfile
+import time
 from collections import ChainMap
 from collections.abc import Mapping
 from pathlib import Path
@@ -29,7 +30,15 @@ def atomic(path: Path, data: bytes) -> None:
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(temporary, path)
+        for attempt in range(7):
+            try:
+                os.replace(temporary, path)
+                break
+            except PermissionError as exc:
+                # Windows readers can briefly deny replacement of an open file.
+                if getattr(exc, "winerror", None) not in {5, 32, 33} or attempt == 6:
+                    raise
+                time.sleep(0.005 * 2**attempt)
     finally:
         Path(temporary).unlink(missing_ok=True)
 
@@ -195,7 +204,7 @@ class Atlas:
     def index(current, *, kind="cue", query=""):
         return ranked((card(d) for d in current.values()), query, kind)
 
-    def discover(self, query="", kind=None):
+    def discover(self, query="", kind=None, *, prefer_exact=False):
         stat = self.path("gate.log").stat()
         signature = (stat.st_size, stat.st_mtime_ns, stat.st_ino)
         cached = self._catalog_cache
@@ -211,8 +220,15 @@ class Atlas:
         key = query.strip().upper()
         if key.startswith("[[") and key.endswith("]]"):
             key = key[2:-2]
-        candidates = [rows[key]] if key in rows else rows.values()
-        results = [dict(row) for row in ranked(candidates, query, kind)]
+        candidates = (
+            [rows[key]]
+            if key in rows and (kind is None or rows[key]["kind"] == kind)
+            else rows.values()
+        )
+        results = [
+            dict(row)
+            for row in ranked(candidates, query, kind, prefer_exact=prefer_exact)
+        ]
         for row in results:
             if row["kind"] == "route":
                 row["sources"] = [

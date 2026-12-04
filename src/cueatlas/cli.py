@@ -33,8 +33,11 @@ def parser():
     register = tasks.add_parser("add")
     register.add_argument("key")
     register.add_argument("--route", dest="routes", action="append", required=True)
-    register.add_argument("--needs", action="append", default=[])
-    register.add_argument("--origin", action="append", default=[])
+    for flag, dest in (("needs", "needs"), ("origin", "origins"), ("label", "labels")):
+        group = register.add_mutually_exclusive_group()
+        group.add_argument("--" + flag, action="append", dest=dest)
+        group.add_argument("--clear-" + dest, action="store_const", const=[], dest=dest)
+
     register.add_argument("--summary", required=True)
     register.add_argument("--expected", type=int, default=0)
     register.add_argument("--evidence", required=True)
@@ -61,7 +64,7 @@ def parser():
     show = runs.add_parser("show")
     show.add_argument("id")
     show.add_argument("--budget", type=int, default=16384)
-    for action in ("pass", "fail", "retry"):
+    for action in ("pass", "fail", "retry", "close"):
         command = runs.add_parser(action)
         command.add_argument("id")
         if action == "pass":
@@ -95,7 +98,7 @@ def parser():
     new.add_argument("--summary", required=True)
     new.add_argument("--from", dest="source", type=Path, required=True)
     new.add_argument("--evidence", required=True)
-    for command in (add, gate, new, link, register):
+    for command in (add, gate, new, link):
         command.add_argument(
             "--label",
             dest="labels",
@@ -121,13 +124,21 @@ def execute(args):
     if args.command == "task":
         if args.action == "assemble":
             return atlas.plan(args.key, args.offset, args.limit)
+        old = atlas.documents().get(args.key)
+        preserved = (
+            old.model_dump(include={"labels", "origins", "needs"})
+            if isinstance(old, Task)
+            else {}
+        )
+        for field in ("labels", "origins", "needs"):
+            supplied = getattr(args, field)
+            if supplied is not None:
+                preserved[field] = supplied
         doc = Task(
             key=args.key,
             summary=args.summary,
-            labels=args.labels or [],
-            needs=args.needs,
+            **preserved,
             routes=args.routes,
-            origins=args.origin,
             version=args.expected + 1,
         )
         return VersionGate(atlas).record(
@@ -160,6 +171,8 @@ def execute(args):
             return runs.history(args.id, args.offset, args.limit)
         if args.action == "list":
             return runs.listing()
+        if args.action == "close":
+            return runs.close(args.id, args.expected, args.evidence)
         if args.action == "show":
             return runs.show(args.id, args.budget)
         return runs.record(

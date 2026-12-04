@@ -8,8 +8,8 @@ import uuid
 from filelock import FileLock
 
 from .atlas import AtlasError, atomic
-from .model import Cue, safe, units
-from .sources import inspect
+from .model import Cue, Task, safe, units
+from .sources import inspect_many
 from .tasks import assemble
 
 
@@ -55,7 +55,7 @@ class Runs:
         """One read-only entry point for a host that only knows a task reference."""
         if not query.strip() or budget < 0:
             raise AtlasError("provide a task search query and a nonnegative budget")
-        hits = self.atlas.discover(query, "task")
+        hits = self.atlas.discover(query, "task", prefer_exact=True)
         if len(hits) != 1:
             return {
                 "action": "select_task" if hits else "no_match",
@@ -64,7 +64,7 @@ class Runs:
             }
         key = hits[0]["key"]
         runs = [r for r in self.listing() if r["route"] == key]
-        active = [r for r in runs if r["status"] != "complete"]
+        active = [r for r in runs if r["status"] not in {"complete", "closed"}]
         if len(active) > 1:
             return {"action": "select_run", "key": key, "runs": active}
         if active:
@@ -76,11 +76,14 @@ class Runs:
                     "owner_retry" if run["status"] == "needs_owner" else "record_step"
                 )
             )
+            if any(item["status"] == "unverified" for item in run["sources"].values()):
+                action = "configure_sources"
             return {"action": action, "key": key, "run": run}
+        completed = [r["id"] for r in runs if r["status"] == "complete"]
         return {
-            "action": "completed" if runs else "start_run",
+            "action": "completed" if completed else "start_run",
             "key": key,
-            "completed_runs": [r["id"] for r in runs],
+            "completed_runs": completed,
             "plan": self.atlas.plan(key, 0, 1),
         }
 
@@ -99,6 +102,8 @@ class Runs:
                 "history": [],
             }
             view = self.view(state)
+            if any(item["status"] == "unverified" for item in view["sources"].values()):
+                raise AtlasError("configure a Git source directory with --sources")
             if view["review_required"]:
                 raise AtlasError(
                     "review and refresh the source anchors before starting"
@@ -107,10 +112,10 @@ class Runs:
             self.save(state)
             return view
 
-    def view(self, state, budget=16384):
+    def inputs(self, state):
         versions = state["versions"]
         events = self.atlas.events()
-        latest = {e["key"]: e["version"] for e in events}
+        latest = {e["key"]: e for e in events}
         pinned = {
             e["key"]: self.atlas.read(e)
             for e in events
@@ -119,17 +124,34 @@ class Runs:
         if set(pinned) != set(versions):
             raise AtlasError("missing pinned version")
         steps = assemble(pinned, state["route"])["steps"]
+        anchors = inspect_many(
+            self.sources,
+            {k: d.anchor for k, d in pinned.items() if isinstance(d, Cue) and d.anchor},
+        )
+        changed = set()
+        for key, version in versions.items():
+            event = latest[key]
+            if event["version"] == version:
+                continue
+            old = pinned[key]
+            if isinstance(old, Task):
+                new = self.atlas.read(event)
+                if old.model_dump(
+                    exclude={"labels", "origins", "version"}
+                ) == new.model_dump(exclude={"labels", "origins", "version"}):
+                    continue
+            changed.add(key)
+        changed.update(k for k, item in anchors.items() if item["status"] != "current")
+        return pinned, steps, anchors, sorted(changed)
+
+    def view(self, state, budget=16384, *, inputs=None):
+        pinned, steps, anchors, changed = (
+            self.inputs(state) if inputs is None else inputs
+        )
         step = steps[state["step"] - 1]
-        anchors = {
-            k: inspect(self.sources, d.anchor)
-            for k, d in pinned.items()
-            if isinstance(d, Cue) and d.anchor
-        }
-        changed = [k for k, v in versions.items() if latest.get(k) != v]
-        unverified = [k for k, item in anchors.items() if item["status"] != "current"]
         recommendation = None
         rules = {c["recommend_when"]: c for c in step["choices"] if c["recommend_when"]}
-        if state["status"] == "active" and not (changed or unverified):
+        if state["status"] == "active" and not changed:
             previous = state["history"][-1] if state["history"] else {}
             returning = (
                 previous.get("outcome") in {"fail", "retry"}
@@ -149,7 +171,7 @@ class Runs:
             "recommendation": recommendation,
             "history": state["history"][-5:],
             "history_count": len(state["history"]),
-            "review_required": sorted(set(changed + unverified)),
+            "review_required": changed,
             "sources": anchors,
             "task": step["task"],
             "active_route": step["route"],
@@ -164,6 +186,32 @@ class Runs:
     def show(self, run_id, budget=16384):
         return self.view(self.load(run_id), budget)
 
+    def close(self, run_id, expected, evidence):
+        """Retire a checkpoint locally, preserving its pins and all prior evidence."""
+        safe(evidence)
+        if units(evidence) > 1000:
+            raise AtlasError("evidence exceeds 1000 bytes")
+        with FileLock(self.atlas.path(".write.lock"), timeout=10):
+            state = self.load(run_id)
+            if state["seq"] != expected:
+                raise AtlasError("checkpoint conflict; reload the run")
+            if state["status"] not in {"active", "needs_owner"}:
+                raise AtlasError("only an open run can be closed")
+            state["seq"] += 1
+            state["status"] = "closed"
+            state["history"].append(
+                {
+                    "seq": state["seq"],
+                    "step": state["step"],
+                    "outcome": "close",
+                    "choice": None,
+                    "evidence": evidence,
+                    "next_step": state["step"],
+                }
+            )
+            self.save(state)
+            return {k: state[k] for k in ("id", "seq", "status")}
+
     def record(self, run_id, expected, outcome, evidence, choice=None):
         if outcome not in {"pass", "fail", "retry"}:
             raise AtlasError("invalid outcome")
@@ -174,7 +222,10 @@ class Runs:
             state = self.load(run_id)
             if state["seq"] != expected:
                 raise AtlasError("checkpoint conflict; reload the run")
-            view = self.view(state)
+            inputs = self.inputs(state)
+            view = self.view(state, inputs=inputs)
+            if any(item["status"] == "unverified" for item in view["sources"].values()):
+                raise AtlasError("configure a Git source directory with --sources")
             if view["review_required"]:
                 raise AtlasError(
                     "pinned inputs need review; refresh the atlas and start a new run"
@@ -220,6 +271,6 @@ class Runs:
                 }
             )
             # Validate the next view before publishing the checkpoint.
-            result = self.view(state)
+            result = self.view(state, inputs=inputs)
             self.save(state)
             return result

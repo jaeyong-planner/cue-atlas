@@ -205,6 +205,11 @@ def dependencies(doc: Cue | Route | Task) -> set[str]:
         return found | refs(doc.body)
     for step in doc.steps:
         found.update(refs(step.title))
+        if step.criterion:
+            found.update(refs(step.criterion))
+        for choice in step.choices:
+            found.update(refs(choice.label))
+            found.update(refs(choice.reason))
         found.update(reference(item) for item in step.cues)
     return found
 

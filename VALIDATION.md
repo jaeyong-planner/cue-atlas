@@ -19,7 +19,7 @@ For the one-Cue task the selective context saved 55 tokens (38.2%) against the r
 
 The automated suite covers the brief and licensing decisions, actual CLI and MCP entry points, summary fallback, missing references, per-step rendering, write permissions, stale writes, recoverable ledger interruption and revision integrity. Follow the README in a clean clone for the installation and tutorial.
 
-The local Promptfoo suite calls the MCP tool dispatcher through a deterministic Python provider. It checks rejected instruction overrides, unlisted tools, read-only writes and a valid write. Set `PROMPTFOO_PYTHON` to the installed environment's Python executable and run `promptfoo eval -c eval/promptfooconfig.yaml --no-cache --no-write`. No model endpoint is required.
+The local Promptfoo suite calls the MCP tool dispatcher through a deterministic Python provider. It checks rejected instruction overrides, unlisted tools, read-only proposals, read-only run starts and a valid write. Set `PROMPTFOO_PYTHON` to the installed environment's Python executable and run `promptfoo eval -c eval/promptfooconfig.yaml --no-cache --no-write`. No model endpoint is required.
 
 The local pre-commit hook runs Semgrep OSS, Trivy filesystem vulnerability and secret scanning, and Gitleaks against staged contents. To enable it in a shell with these tools installed, use `git config core.hooksPath .githooks`. Unavailable scanners are explicitly reported.
 

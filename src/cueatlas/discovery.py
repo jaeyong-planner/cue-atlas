@@ -44,7 +44,7 @@ def card(doc):
     return row
 
 
-def ranked(rows, query, kind=None):
+def ranked(rows, query, kind=None, *, prefer_exact=False):
     query = fold(query)
     matches = []
     for row in rows:
@@ -70,4 +70,8 @@ def ranked(rows, query, kind=None):
         else:
             continue
         matches.append((-rank, row["key"], row))
-    return [r for _, _, r in sorted(matches, key=lambda m: m[:2])]
+    matches.sort(key=lambda m: m[:2])
+    if prefer_exact and matches and matches[0][0] <= -4:
+        best = matches[0][0]
+        return [row for score, _, row in matches if score == best]
+    return [row for _, _, row in matches]
