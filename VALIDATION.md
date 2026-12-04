@@ -8,11 +8,12 @@ Run `uv run --locked --with tiktoken python eval/budget.py` from the repository.
 
 | Context | Tokens |
 | --- | ---: |
-| Full bodies of all four Cues | 174 |
-| Compact index plus the one needed body | 89 |
-| Compact index plus all four bodies | 204 |
+| Task plus four raw bodies (no keys or summaries) | 144 |
+| Task plus four Resolve results, each with its key and summary | 174 |
+| Task plus compact index and one Resolve result | 89 |
+| Task plus compact index and all four Resolve results | 204 |
 
-For the one-Cue task this saved 85 tokens (48.9%). When all four bodies were needed, retaining the index added 30 tokens (17.2%). This is a deterministic fixture result. Model task success and production workload savings are unmeasured.
+For the one-Cue task the selective context saved 55 tokens (38.2%) against the raw-body baseline, or 85 tokens (48.9%) against the fully resolved baseline. When all four bodies were needed, retaining the index cost 30 extra tokens (17.2%) over fully resolved output. This is a deterministic fixture result. Model task success and production workload savings are unmeasured.
 
 ## Acceptance checks
 
@@ -22,6 +23,6 @@ The local Promptfoo suite calls the MCP tool dispatcher through a deterministic 
 
 The local pre-commit hook runs Semgrep OSS, Trivy filesystem vulnerability and secret scanning, and Gitleaks against staged contents. To enable it in a shell with these tools installed, use `git config core.hooksPath .githooks`. Unavailable scanners are explicitly reported.
 
-## Verified candidate
+## Historical verification
 
-Commit `0cc5600` was installed from a new private remote clone on Windows with Python 3.12. The README installation, Cue and Route example, CLI lint, stdio MCP round trip, 16 automated tests and Ruff checks passed. The local Promptfoo evaluation passed all four cases. Semgrep reported zero findings, Trivy reported zero dependency vulnerabilities and zero secrets, and Gitleaks reported zero findings on the staged tree and commit history. These results describe the checked revision and tool databases at the time of testing.
+The documentation-only change from `0cc5600` to `d412b71` recorded this historical run. Commit `0cc5600` was installed from a new private remote clone on Windows with Python 3.12. The README installation, Cue and Route example, CLI lint, stdio MCP round trip, 16 automated tests and Ruff checks passed. The local Promptfoo evaluation passed all four cases. Semgrep reported zero findings, Trivy reported zero dependency vulnerabilities and zero secrets, and Gitleaks reported zero findings on the staged tree and commit history. These results describe the checked revision and tool databases at the time of testing.

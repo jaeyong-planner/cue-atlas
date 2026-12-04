@@ -67,7 +67,8 @@ def main():
         )
         current = atlas.snapshot()
         keys = [f"[[{key}]]" for key in CARDS]
-        baseline = title + "\n" + atlas.resolve(current, keys, 2000)["text"]
+        raw_bodies = "\n".join([title, *(current[key].body for key in CARDS)])
+        resolved = title + "\n" + atlas.resolve(current, keys, 2000)["text"]
         index = "\n".join(
             f"[[{row['key']}]] {row['summary']}" for row in atlas.index(current)
         )
@@ -77,7 +78,8 @@ def main():
             title + "\n" + index + "\n" + atlas.resolve(current, keys, 2000)["text"]
         )
         for label, text in [
-            ("full", baseline),
+            ("bodies_only", raw_bodies),
+            ("all_resolved", resolved),
             ("index_and_selected", selective),
             ("index_and_all", all_needed),
         ]:
