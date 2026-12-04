@@ -1,0 +1,155 @@
+{
+  "fixture": "parallel-target-final-check.json",
+  "model": "gemma4:26b",
+  "embedding_model": "qwen3-embedding:0.6b",
+  "exact": 3,
+  "total": 4,
+  "rows": [
+    {
+      "case": 1,
+      "expected": [
+        "highest_priority",
+        "highest_priority"
+      ],
+      "actual": [
+        "highest_priority",
+        "highest_priority"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            58
+          ],
+          "selected": "highest_priority",
+          "status": "ready"
+        },
+        {
+          "span": [
+            58,
+            115
+          ],
+          "selected": "highest_priority",
+          "status": "ready"
+        }
+      ],
+      "status": "split_required",
+      "exact": true,
+      "input": 431,
+      "output": 52,
+      "llm_input": 181,
+      "embedding_query_input": 24,
+      "embedding_index_input": 226
+    },
+    {
+      "case": 2,
+      "expected": [
+        "keep_valid_rows",
+        "keep_valid_rows"
+      ],
+      "actual": [
+        "keep_valid_rows",
+        "keep_valid_rows"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            20
+          ],
+          "selected": "keep_valid_rows",
+          "status": "ready"
+        },
+        {
+          "span": [
+            20,
+            39
+          ],
+          "selected": "keep_valid_rows",
+          "status": "ready"
+        }
+      ],
+      "status": "split_required",
+      "exact": true,
+      "input": 225,
+      "output": 56,
+      "llm_input": 191,
+      "embedding_query_input": 34,
+      "embedding_index_input": 0
+    },
+    {
+      "case": 3,
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        "highest_priority",
+        "highest_priority"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            58
+          ],
+          "selected": "highest_priority",
+          "status": "ready"
+        },
+        {
+          "span": [
+            58,
+            115
+          ],
+          "selected": "highest_priority",
+          "status": "ready"
+        }
+      ],
+      "status": "split_required",
+      "exact": false,
+      "input": 212,
+      "output": 31,
+      "llm_input": 182,
+      "embedding_query_input": 30,
+      "embedding_index_input": 0
+    },
+    {
+      "case": 4,
+      "expected": [
+        "quarantine_batch",
+        "reject_batch"
+      ],
+      "actual": [
+        "quarantine_batch",
+        "reject_batch"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            65
+          ],
+          "selected": "quarantine_batch",
+          "status": "ready"
+        },
+        {
+          "span": [
+            65,
+            116
+          ],
+          "selected": "reject_batch",
+          "status": "ready"
+        }
+      ],
+      "status": "split_required",
+      "exact": true,
+      "input": 226,
+      "output": 53,
+      "llm_input": 198,
+      "embedding_query_input": 28,
+      "embedding_index_input": 0
+    }
+  ],
+  "input": 1094,
+  "output": 192
+}

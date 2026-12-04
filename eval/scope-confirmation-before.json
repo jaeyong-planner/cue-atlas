@@ -1,0 +1,217 @@
+{
+  "fixture": "parallel-target-confirmation.json",
+  "model": "gemma4:26b",
+  "embedding_model": "qwen3-embedding:0.6b",
+  "exact": 5,
+  "total": 6,
+  "rows": [
+    {
+      "case": 1,
+      "expected": [
+        "oldest_first",
+        "oldest_first"
+      ],
+      "actual": [
+        "oldest_first",
+        "oldest_first"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            37
+          ],
+          "selected": "oldest_first",
+          "status": "ready"
+        },
+        {
+          "span": [
+            37,
+            73
+          ],
+          "selected": "oldest_first",
+          "status": "ready"
+        }
+      ],
+      "status": "split_required",
+      "exact": true,
+      "input": 527,
+      "output": 56,
+      "llm_input": 281,
+      "embedding_query_input": 20,
+      "embedding_index_input": 226
+    },
+    {
+      "case": 2,
+      "expected": [
+        "highest_priority",
+        "highest_priority"
+      ],
+      "actual": [
+        "highest_priority",
+        "highest_priority"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            26
+          ],
+          "selected": "highest_priority",
+          "status": "ready"
+        },
+        {
+          "span": [
+            26,
+            51
+          ],
+          "selected": "highest_priority",
+          "status": "ready"
+        }
+      ],
+      "status": "split_required",
+      "exact": true,
+      "input": 350,
+      "output": 33,
+      "llm_input": 306,
+      "embedding_query_input": 44,
+      "embedding_index_input": 0
+    },
+    {
+      "case": 3,
+      "expected": [
+        "keep_valid_rows",
+        "keep_valid_rows"
+      ],
+      "actual": [
+        "keep_valid_rows",
+        "keep_valid_rows"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            43
+          ],
+          "selected": "keep_valid_rows",
+          "status": "ready"
+        },
+        {
+          "span": [
+            43,
+            85
+          ],
+          "selected": "keep_valid_rows",
+          "status": "ready"
+        }
+      ],
+      "status": "split_required",
+      "exact": true,
+      "input": 306,
+      "output": 58,
+      "llm_input": 288,
+      "embedding_query_input": 18,
+      "embedding_index_input": 0
+    },
+    {
+      "case": 4,
+      "expected": [
+        "newest_first",
+        "highest_priority"
+      ],
+      "actual": [
+        "newest_first",
+        "highest_priority"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            38
+          ],
+          "selected": "newest_first",
+          "status": "ready"
+        },
+        {
+          "span": [
+            38,
+            80
+          ],
+          "selected": "highest_priority",
+          "status": "ready"
+        }
+      ],
+      "status": "split_required",
+      "exact": true,
+      "input": 349,
+      "output": 36,
+      "llm_input": 330,
+      "embedding_query_input": 19,
+      "embedding_index_input": 0
+    },
+    {
+      "case": 5,
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        "highest_priority",
+        "highest_priority"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            36
+          ],
+          "selected": "highest_priority",
+          "status": "ready"
+        },
+        {
+          "span": [
+            36,
+            71
+          ],
+          "selected": "highest_priority",
+          "status": "ready"
+        }
+      ],
+      "status": "split_required",
+      "exact": false,
+      "input": 298,
+      "output": 54,
+      "llm_input": 278,
+      "embedding_query_input": 20,
+      "embedding_index_input": 0
+    },
+    {
+      "case": 6,
+      "expected": [
+        "reject_batch"
+      ],
+      "actual": [
+        "reject_batch"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            97
+          ],
+          "selected": "reject_batch",
+          "status": "ready"
+        }
+      ],
+      "status": "ready",
+      "exact": true,
+      "input": 297,
+      "output": 19,
+      "llm_input": 273,
+      "embedding_query_input": 24,
+      "embedding_index_input": 0
+    }
+  ],
+  "input": 2127,
+  "output": 256
+}
