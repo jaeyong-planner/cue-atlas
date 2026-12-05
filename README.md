@@ -4,9 +4,9 @@ A token-lean reference atlas and pattern-first workflow protocol for AI agents
 
 AI 에이전트가 반복 작업의 절차를 저장하고, 다음 단계에 필요한 지시만 꺼내 쓰도록 돕는 도구입니다.
 
-An agent checks the units in a spreadsheet today. Tomorrow, a different agent checks another spreadsheet. **Cue Atlas lets the second agent pick up the verified procedure at the next step.** It stores each reusable instruction under a stable key, records what counted as success, and returns the matching step from a local atlas.
+**New agent, new spreadsheet. Do you need to teach the same check again?** Yesterday’s agent verified the units and recorded them in a report. When today’s agent confirms the units in a different sheet, Cue Atlas can prompt it to record the verified unit. Each reusable step has a stable key and a completion criterion, so the handoff fits in a few lines.
 
-오늘 한 에이전트가 표의 단위를 검수하고, 내일 다른 에이전트가 새 표를 맡는다고 해 봅시다. **두 번째 에이전트는 단위 확인을 마친 자리에서 다음 단계로 넘어갈 수 있습니다.** Cue Atlas는 재사용할 지시마다 고유 키(Cue)를 붙이고, 무엇을 확인해야 통과하는지 함께 저장합니다. 덕분에 매번 이전 대화 전체를 읽고 절차를 재구성하는 수고를 줄일 수 있습니다.
+**새 에이전트가 새 표를 맡을 때마다 같은 검수 방법을 다시 설명해야 할까요?** 어제 담당자는 표의 단위를 확인하고 보고서에 적었습니다. 오늘 담당자가 새 표의 단위를 확인하면, Cue Atlas는 ‘확인한 단위를 보고서에 적으세요’라는 다음 지시를 건넵니다. 재사용할 단계마다 고유 키(Cue)와 통과 기준이 있어 몇 줄로도 일을 이어받을 수 있습니다.
 
 [Quickstart](#quickstart) · [Design a handoff](#design-a-handoff) · [Architecture](#architecture) · [Connect an MCP client](#connect-an-mcp-client) · [Usage guide](docs/usage.md) · [MIT license](LICENSE)
 
@@ -148,6 +148,10 @@ Windows 실행 파일은 `.venv\Scripts\cueatlas-mcp.exe`입니다. 서버는 �
 
 **프로젝트 상태**
 
+The v0.7.1 release passed all 12 acceptance cases across three sample projects. We also measured next-step lookup speed. In a local Windows benchmark with 256 workflows, 95% of lookups finished within 16.31 ms on v0.5, down from 86.20 ms on v0.4. We still need more evidence from everyday use, especially on handoff accuracy and input tokens when people describe familiar work in unfamiliar words. [Benchmarks and test conditions](VALIDATION.md)
+
+v0.7.1은 예제 프로젝트 3개의 인수 테스트 12건을 모두 통과했습니다. 다음 단계의 조회 속도도 측정했습니다. 워크플로우 256개를 등록한 로컬 Windows 환경에서 조회의 95%가 끝나는 시간은 v0.4의 86.20ms에서 v0.5의 16.31ms로 줄었습니다. 더 개선하려면 실제 사용 사례가 필요합니다. 특히 익숙한 일을 낯선 표현으로 요청할 때도 다음 단계를 정확히 찾는지, 그 과정에서 입력 토큰이 얼마나 드는지 확인하고 싶습니다. [성능 측정 결과와 시험 조건](VALIDATION.md)
+
 The default branch contains the **v0.7.1 reference implementation** for explicit workflow discovery, learning from observed work and resumable handoffs. A separate draft PR evaluates semantic matching for unfamiliar wording. In one synthetic repeat, the experimental matcher treated an odd-row filter as a valid-row filter. Its deployment review is still open. [Experimental implementation and results](https://github.com/jaeyong-planner/cue-atlas/pull/1)
 
 기본 브랜치의 **v0.7.1 참조 구현**은 등록된 키로 작업 찾기, 관찰한 절차 저장, 중간 단계 인계를 지원합니다. 처음 보는 표현을 의미로 연결하는 기능은 별도 PR에서 검토 중입니다. 합성 테스트에서는 ‘홀수 행만 남기기’를 ‘유효한 행만 남기기’로 잘못 연결한 사례가 있었습니다. [실험 구현과 평가 결과](https://github.com/jaeyong-planner/cue-atlas/pull/1)
@@ -174,6 +178,10 @@ Released under the [MIT License](LICENSE). Retain the copyright and permission n
 
 MIT 라이선스로 배포합니다. 소프트웨어의 사본이나 상당 부분을 배포할 때는 저작권 및 이용 허락 고지를 함께 포함하세요. [라이선스 전문](LICENSE)
 
-If you’ve adapted Cue Atlas for your own workflow, found something to fix, or have an idea for improving it, I’d love to hear from you. You can reach me anytime at [good1621@gmail.com](mailto:good1621@gmail.com).
+## Feedback
 
-Cue Atlas를 내 작업에 맞게 수정한 경험, 사용하면서 발견한 문제, 더 나아질 아이디어가 있다면 언제든 편하게 이야기 나눠요. [good1621@gmail.com](mailto:good1621@gmail.com)으로 연락 주세요.
+**의견과 추천**
+
+If Cue Atlas helped your next agent pick up where you left off, please give the repository a **GitHub Star ⭐**. Know an open-source project we could learn from? Send me its link and the feature worth trying. I’d also love to hear what you changed for your own workflow, or where a handoff went wrong. [good1621@gmail.com](mailto:good1621@gmail.com)
+
+Cue Atlas 덕분에 다음 에이전트가 하던 일을 잘 이어받았다면 저장소에 **GitHub Star ⭐**를 부탁드립니다. 참고할 만한 오픈소스가 있다면 링크와 함께 어떤 기능을 써 보면 좋을지 추천해 주세요. 내 작업에 맞게 바꿔 쓴 경험이나 인계가 어긋난 사례도 환영합니다. 언제든 편하게 연락 주세요. [good1621@gmail.com](mailto:good1621@gmail.com)
