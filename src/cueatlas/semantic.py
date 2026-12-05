@@ -11,6 +11,7 @@ from .task_plan import (
     ADDITIVE,
     CHOICE_FRAME,
     CONNECTOR,
+    changed_target_starts,
     group_parts,
     named_targets,
     parts,
@@ -302,35 +303,72 @@ def choose_local(
     if independent_scopes:
         # The source already fixes every task boundary. Judge the actual selection
         # criterion at each named target without borrowing another target's label.
-        pattern, ids = scope
-        options = {"Other or unclear": "?"}
-        for label in displayed:
-            prefix, detail = signatures[label]
-            if prefix:
-                detail = " → ".join([" / ".join(step) for step in prefix] + [detail])
-            options[detail] = label if detail not in options else "?"
-        for key in displayed.values():
-            effect = methods[key].get("effect")
+        _, ids = scope
+        ranked_labels = (
+            [dict(ranking) for ranking in rankings] if rankings is not None else None
+        )
+        permitted = (
+            set().union(*ranked_labels) if ranked_labels is not None else displayed
+        )
+        menu = {}
+        exclusions = {}
+        for label, key in displayed.items():
+            if label not in permitted:
+                continue
+            row = methods[key]
+            # The checked summary can omit a target limitation in the original contract.
+            menu[label] = " / ".join(
+                dict.fromkeys(
+                    field for field in (row["instruction"], row["criterion"]) if field
+                )
+            )
+            effect = row.get("effect")
             if effect:
-                for label in dict.fromkeys(
-                    [*effect.contrast_descriptions, *effect.alternatives]
-                ):
-                    if label not in identifiers:
-                        explanation = effect.contrast_descriptions.get(
-                            label, label.replace("_", " ")
+                for name in effect.alternatives:
+                    if name not in names:
+                        description = effect.contrast_descriptions.get(
+                            name, name.replace("_", " ")
                         )
-                        options[explanation] = "?"
+                        exclusions[description] = None
+        counts = Counter(menu.values())
+        menu = {
+            label: rule
+            for label, rule in menu.items()
+            if counts[rule] == 1
+            and rule not in exclusions
+            and rule != "Other or unclear"
+        }
+        menu["?"] = "Other or unclear"
         lines = [
-            "Which definition describes the actual selection rule or operation at each target? Choose Other or unclear when none is exact. Definitions:",
-            *options,
+            "Match each clause to its exact rule and target.",
+            *(f"{name}: {definition}" for name, definition in menu.items()),
         ]
-        content = json.dumps({"request": pattern, "targets": ids}, ensure_ascii=False)
+        if exclusions:
+            lines.append("Also answer ? for: " + " ".join(exclusions))
+        content = json.dumps(
+            {
+                target: request[span.start : span.end].strip()
+                for target, span in zip(ids, spans, strict=True)
+            },
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
         schema = {
             "type": "object",
             "required": ids,
             "additionalProperties": False,
             "properties": {
-                target: {"type": "string", "enum": list(options)} for target in ids
+                target: {
+                    "type": "string",
+                    "enum": [
+                        name
+                        for name in menu
+                        if name == "?"
+                        or ranked_labels is None
+                        or name in ranked_labels[pos]
+                    ],
+                }
+                for pos, target in enumerate(ids)
             },
         }
     elif count == 1 or additive_pair:
@@ -384,19 +422,22 @@ def choose_local(
             not isinstance(answer, dict)
             or set(answer) != set(ids)
             or any(
-                not isinstance(value, str) or value not in options
+                not isinstance(value, str) or value not in menu
                 for value in answer.values()
             )
         ):
             raise SemanticResponseError("invalid named-target decisions", usage)
-        groups = [
-            {"end": i, "op": options[answer[target]]} for i, target in enumerate(ids, 1)
-        ]
+        groups = [{"end": i, "op": answer[target]} for i, target in enumerate(ids, 1)]
     elif additive_pair:
         # The second phrase is resolved independently in the per-span pass.
         groups = [{"end": 1, "op": answer}, {"end": 2, "op": "?"}]
-    if not _partition_covers(groups, choices, count):
-        if rankings is None or count == 1 or additive_pair:
+    scope_starts = (
+        changed_target_starts(request, spans) if not independent_scopes else set()
+    )
+    if not _partition_covers(groups, choices, count) or not scope_starts.issubset(
+        {group["end"] for group in groups}
+    ):
+        if (rankings is None and not scope_starts) or count == 1 or additive_pair:
             raise SemanticResponseError("invalid local semantic decision", usage)
         # Recover once using one independent label per original phrase. Never
         # infer the missing tail from a partial or overlapping partition.
@@ -495,6 +536,7 @@ def choose_local(
         if (
             new_group
             and not independent_scopes
+            and pos not in scope_starts
             and preceding_key is not None
             and rankings is not None
             and (
@@ -547,7 +589,7 @@ def choose_local(
                 "margin": round(margin, 4) if margin is not None else None,
             }
             if independent_scopes:
-                trace["matched_definition"] = answer[ids[pos]]
+                trace["matched_definition"] = menu[answer[ids[pos]]]
             if continuation and key is not None:
                 if selections[-1][0] != key:
                     reason = "unverified_preceding_task"

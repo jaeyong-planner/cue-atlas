@@ -1,0 +1,10 @@
+{
+  "protocol":"Fixed before changing compound-target boundaries. Score every source span, status and Cue. Cases 1 and 2 refine a rule within each target, case 3 adds separate unsupported duties, and case 4 is unsupported.",
+  "cases":[
+    ["batch","In manifest 47 import the passing records and discard the failed records. In manifest 52 import the passing records and discard the failed records.",["keep_valid_rows","keep_valid_rows"]],
+    ["batch","En lote 21 conserva las filas válidas y descarta las inválidas. En lote 43 conserva las filas válidas y descarta las inválidas.",["keep_valid_rows","keep_valid_rows"]],
+    ["queue","From cabinet C take the request with the longest wait and also print a receipt. From cabinet G take the request with the longest wait and also print a receipt.",["oldest_first",null,"oldest_first",null]],
+    ["queue","In tray J pick the sample with the lowest storage cost. In tray T pick the sample with the lowest storage cost.",[null,null]]
+  ],
+  "task_boundaries":{"1":["In manifest 52"],"2":["En lote 43"],"3":["and also print a receipt. From","From cabinet G","and also print a receipt."],"4":["In tray T"]}
+}

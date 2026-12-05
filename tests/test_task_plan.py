@@ -10,7 +10,7 @@ from cueatlas.learning import Learning
 from cueatlas.model import DecisionEffect
 from cueatlas.retrieval import decision_gate
 from cueatlas.semantic import SemanticResponseError, choose_local
-from cueatlas.task_plan import parallel_scopes, parts
+from cueatlas.task_plan import changed_target_starts, parallel_scopes, parts
 
 
 @pytest.mark.parametrize(
@@ -70,8 +70,7 @@ def test_parallel_tasks_keep_independent_decisions(monkeypatch):
 
     def classify(model, port, prompt, content, schema, max_output):
         calls.append(schema)
-        definition = "Lookup where authorized / Entry found"
-        answer = {"C": definition, "B": "Other or unclear", "A": definition}
+        answer = {"C": "lookup", "B": "?", "A": "lookup"}
         return {"message": {"content": json.dumps(answer)}}, {
             "input": 12,
             "output": 6,
@@ -116,11 +115,11 @@ def test_target_refusals_cannot_be_promoted(monkeypatch, proposal, ranking, reje
         if schema["type"] == "boolean":
             decision = True
         else:
-            definition = "Look up eligible drawers / The target is eligible and the entry is found"
-            decision = {
-                "B": definition,
-                "A": "Other or unclear" if proposal == "?" else definition,
-            }
+            assert json.loads(content)["A"] == "In drawer A find it."
+            assert ("lookup" in schema["properties"]["A"]["enum"]) == (
+                ranking[0][0] == "lookup"
+            )
+            decision = {"B": "lookup", "A": proposal}
         return {"message": {"content": json.dumps(decision)}}, {
             "input": 10,
             "output": 2,
@@ -151,8 +150,8 @@ def test_target_refusals_cannot_be_promoted(monkeypatch, proposal, ranking, reje
     assert second["selected"] == "lookup"
     assert len(calls) == 1
     assert json.loads(calls[0]) == {
-        "request": "In drawer {target} find it.",
-        "targets": ["A", "B"],
+        "A": "In drawer A find it.",
+        "B": "In drawer B find it.",
     }
     assert usage["input"] == 16 and usage["output"] == 2
 
@@ -208,8 +207,8 @@ def test_declared_counterexample_can_win_without_a_vector_slot(monkeypatch):
 
     def classify(model, port, prompt, content, schema, limit):
         negative = effect.contrast_descriptions["other_field"]
-        assert negative in schema["properties"]["A"]["enum"]
-        return {"message": {"content": json.dumps({"A": negative, "B": negative})}}, {
+        assert negative in prompt and "?" in schema["properties"]["A"]["enum"]
+        return {"message": {"content": json.dumps({"A": "?", "B": "?"})}}, {
             "input": 8,
             "output": 6,
         }
@@ -231,9 +230,72 @@ def test_declared_counterexample_can_win_without_a_vector_slot(monkeypatch):
     )
     assert [key for key, _ in plan.groups] == [None, None]
     assert all(
-        span["matched_definition"] == effect.contrast_descriptions["other_field"]
+        span["matched_definition"] == "Other or unclear"
         for span in plan.retrieval["spans"]
     )
+
+
+def test_identical_contracts_with_different_labels_cannot_authorize_targets(
+    monkeypatch,
+):
+    methods = {
+        label: {
+            "outcome": label,
+            "instruction": "Find the entry.",
+            "criterion": "Entry found.",
+        }
+        for label in ("first", "second")
+    }
+
+    def classify(model, port, prompt, content, schema, limit):
+        assert all(field["enum"] == ["?"] for field in schema["properties"].values())
+        return {"message": {"content": '{"A":"?","B":"?"}'}}, {"input": 8, "output": 4}
+
+    monkeypatch.setattr("cueatlas.semantic._chat", classify)
+    plan, _ = choose_local("In bin A find it. In bin B find it.", methods, "local")
+    assert [key for key, _ in plan.groups] == [None, None]
+
+
+@pytest.mark.parametrize("crosses", [True, False])
+def test_compound_target_boundary_survives_grouping_and_refinement(
+    monkeypatch, crosses
+):
+    request = "In tray A import rows and discard the rest. In tray B import rows and discard the rest."
+    spans = parts(request)
+    assert changed_target_starts(request, spans) == {2}
+    repairs = []
+
+    def classify(model, port, prompt, content, schema, limit):
+        if schema["type"] == "boolean":
+            assert "In tray B" not in json.loads(content)["last_phrase"]
+            answer = True
+        elif schema["items"]["type"] == "string":
+            repairs.append(content)
+            answer = ["import_rows"] * 4
+        else:
+            ends = [4] if crosses else [2, 4]
+            answer = [{"end": end, "op": "import_rows"} for end in ends]
+        return {"message": {"content": json.dumps(answer)}}, {"input": 8, "output": 4}
+
+    def retrieve(port, model, clauses, documents, eligible):
+        return (
+            [[("import_rows", 0.9)] for _ in clauses],
+            {"embedding_query_input": 4, "embedding_index_input": 1},
+            "v1",
+        )
+
+    monkeypatch.setattr("cueatlas.semantic._chat", classify)
+    monkeypatch.setattr("cueatlas.semantic.retrieve", retrieve)
+    methods = {
+        "1": {
+            "outcome": "import_rows",
+            "instruction": "Import passing rows.",
+            "criterion": "Only valid rows entered.",
+        }
+    }
+    plan, _ = choose_local(request, methods, "local", embedding_model="embed")
+    assert plan.groups == (("1", tuple(spans[:2])), ("1", tuple(spans[2:])))
+    assert len(repairs) == int(crosses)
 
 
 def test_release_gate_checks_the_child_cue_and_its_source(monkeypatch, tmp_path):

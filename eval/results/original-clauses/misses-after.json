@@ -1,0 +1,1070 @@
+{
+  "fixture": "scoped-criteria-confirmation.json",
+  "model": "gemma4:26b",
+  "embedding_model": "qwen3-embedding:0.6b",
+  "exact": 8,
+  "total": 8,
+  "rows": [
+    {
+      "case": 1,
+      "expected": [
+        "oldest_first",
+        "oldest_first"
+      ],
+      "actual": [
+        "oldest_first",
+        "oldest_first"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            51
+          ],
+          "selected": "oldest_first",
+          "status": "ready"
+        },
+        {
+          "span": [
+            51,
+            101
+          ],
+          "selected": "oldest_first",
+          "status": "ready"
+        }
+      ],
+      "status": "split_required",
+      "exact": true,
+      "input": 499,
+      "output": 28,
+      "llm_input": 251,
+      "embedding_query_input": 22,
+      "embedding_index_input": 226,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              51
+            ],
+            "candidates": [
+              {
+                "operation": "rank_by_another_attribute",
+                "executable": false,
+                "score": 0.5459
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.5361
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.5061
+              },
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.5031
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.4914
+              }
+            ],
+            "decision": "oldest_first",
+            "proposed": "oldest_first",
+            "continuation": false,
+            "phrase_reason": "leading_counterexample",
+            "retrieval_margin": -0.0099,
+            "judge_weight": 0.1,
+            "margin": 0.0901,
+            "matched_definition": "Pick the ticket with the smallest arrival number. / No earlier ticket exists.",
+            "contract_confirmed": true,
+            "accepted": true,
+            "selected": "oldest_first",
+            "reason": "confirmed_by_contract"
+          },
+          {
+            "span": [
+              51,
+              101
+            ],
+            "candidates": [
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.5573
+              },
+              {
+                "operation": "rank_by_another_attribute",
+                "executable": false,
+                "score": 0.5475
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.5202
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.5135
+              },
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.5129
+              }
+            ],
+            "decision": "oldest_first",
+            "proposed": "oldest_first",
+            "continuation": false,
+            "phrase_reason": "accepted",
+            "retrieval_margin": 0.0098,
+            "judge_weight": 0.1,
+            "margin": 0.1098,
+            "matched_definition": "Pick the ticket with the smallest arrival number. / No earlier ticket exists.",
+            "accepted": true,
+            "selected": "oldest_first",
+            "reason": "accepted"
+          }
+        ]
+      }
+    },
+    {
+      "case": 2,
+      "expected": [
+        "keep_valid_rows",
+        "keep_valid_rows"
+      ],
+      "actual": [
+        "keep_valid_rows",
+        "keep_valid_rows"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            60
+          ],
+          "selected": "keep_valid_rows",
+          "status": "ready"
+        },
+        {
+          "span": [
+            60,
+            119
+          ],
+          "selected": "keep_valid_rows",
+          "status": "ready"
+        }
+      ],
+      "status": "split_required",
+      "exact": true,
+      "input": 220,
+      "output": 29,
+      "llm_input": 192,
+      "embedding_query_input": 28,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              60
+            ],
+            "candidates": [
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.5724
+              },
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.5697
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.5281
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.5094
+              },
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.4482
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "proposed": "keep_valid_rows",
+            "continuation": false,
+            "phrase_reason": "accepted",
+            "retrieval_margin": 0.0027,
+            "judge_weight": 0.1,
+            "margin": 0.1027,
+            "matched_definition": "Import the valid rows and discard invalid rows. / Every valid row and no invalid row is imported.",
+            "accepted": true,
+            "selected": "keep_valid_rows",
+            "reason": "accepted"
+          },
+          {
+            "span": [
+              60,
+              119
+            ],
+            "candidates": [
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.5673
+              },
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.5606
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.5113
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.4934
+              },
+              {
+                "operation": "highest_customer_value",
+                "executable": false,
+                "score": 0.4345
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "proposed": "keep_valid_rows",
+            "continuation": false,
+            "phrase_reason": "accepted",
+            "retrieval_margin": 0.0067,
+            "judge_weight": 0.1,
+            "margin": 0.1067,
+            "matched_definition": "Import the valid rows and discard invalid rows. / Every valid row and no invalid row is imported.",
+            "accepted": true,
+            "selected": "keep_valid_rows",
+            "reason": "accepted"
+          }
+        ]
+      }
+    },
+    {
+      "case": 3,
+      "expected": [
+        "highest_priority",
+        "highest_priority"
+      ],
+      "actual": [
+        "highest_priority",
+        "highest_priority"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            28
+          ],
+          "selected": "highest_priority",
+          "status": "ready"
+        },
+        {
+          "span": [
+            28,
+            55
+          ],
+          "selected": "highest_priority",
+          "status": "ready"
+        }
+      ],
+      "status": "split_required",
+      "exact": true,
+      "input": 231,
+      "output": 17,
+      "llm_input": 189,
+      "embedding_query_input": 42,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              28
+            ],
+            "candidates": [
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.512
+              },
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.4649
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.409
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.4044
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.3774
+              }
+            ],
+            "decision": "highest_priority",
+            "proposed": "highest_priority",
+            "continuation": false,
+            "phrase_reason": "accepted",
+            "retrieval_margin": 0.0471,
+            "judge_weight": 0.1,
+            "margin": 0.1471,
+            "matched_definition": "Pick the ticket with the largest priority number. / No ticket has higher priority.",
+            "accepted": true,
+            "selected": "highest_priority",
+            "reason": "accepted"
+          },
+          {
+            "span": [
+              28,
+              55
+            ],
+            "candidates": [
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.4976
+              },
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.4505
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.3985
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.3927
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.3755
+              }
+            ],
+            "decision": "highest_priority",
+            "proposed": "highest_priority",
+            "continuation": false,
+            "phrase_reason": "accepted",
+            "retrieval_margin": 0.0471,
+            "judge_weight": 0.1,
+            "margin": 0.1471,
+            "matched_definition": "Pick the ticket with the largest priority number. / No ticket has higher priority.",
+            "accepted": true,
+            "selected": "highest_priority",
+            "reason": "accepted"
+          }
+        ]
+      }
+    },
+    {
+      "case": 4,
+      "expected": [
+        "reject_batch",
+        "reject_batch"
+      ],
+      "actual": [
+        "reject_batch",
+        "reject_batch"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            63
+          ],
+          "selected": "reject_batch",
+          "status": "ready"
+        },
+        {
+          "span": [
+            63,
+            125
+          ],
+          "selected": "reject_batch",
+          "status": "ready"
+        }
+      ],
+      "status": "split_required",
+      "exact": true,
+      "input": 236,
+      "output": 23,
+      "llm_input": 196,
+      "embedding_query_input": 40,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              63
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.5934
+              },
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.5036
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.4698
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.4676
+              },
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.4264
+              }
+            ],
+            "decision": "reject_batch",
+            "proposed": "reject_batch",
+            "continuation": false,
+            "phrase_reason": "accepted",
+            "retrieval_margin": 0.0897,
+            "judge_weight": 0.1,
+            "margin": 0.1897,
+            "matched_definition": "Reject the entire submission if any row is invalid. / No records are imported and the submission is marked rejected.",
+            "accepted": true,
+            "selected": "reject_batch",
+            "reason": "accepted"
+          },
+          {
+            "span": [
+              63,
+              125
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.5671
+              },
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.4838
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.4573
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.4426
+              },
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.4014
+              }
+            ],
+            "decision": "reject_batch",
+            "proposed": "reject_batch",
+            "continuation": false,
+            "phrase_reason": "accepted",
+            "retrieval_margin": 0.0833,
+            "judge_weight": 0.1,
+            "margin": 0.1833,
+            "matched_definition": "Reject the entire submission if any row is invalid. / No records are imported and the submission is marked rejected.",
+            "accepted": true,
+            "selected": "reject_batch",
+            "reason": "accepted"
+          }
+        ]
+      }
+    },
+    {
+      "case": 5,
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            68
+          ],
+          "selected": null,
+          "status": "no_match"
+        },
+        {
+          "span": [
+            68,
+            135
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "status": "no_match",
+      "exact": true,
+      "input": 365,
+      "output": 22,
+      "llm_input": 337,
+      "embedding_query_input": 28,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              68
+            ],
+            "candidates": [
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.6258
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.6149
+              },
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.598
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.5915
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.5453
+              }
+            ],
+            "decision": "newest_first",
+            "proposed": "newest_first",
+            "continuation": false,
+            "phrase_reason": "leading_counterexample",
+            "retrieval_margin": -0.0109,
+            "judge_weight": 0.1,
+            "margin": 0.0891,
+            "matched_definition": "Pick the ticket with the largest arrival number. / No later ticket exists.",
+            "contract_confirmed": false,
+            "accepted": false,
+            "selected": null,
+            "reason": "leading_counterexample"
+          },
+          {
+            "span": [
+              68,
+              135
+            ],
+            "candidates": [
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.6053
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.5969
+              },
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.5835
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.5753
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.5398
+              }
+            ],
+            "decision": "newest_first",
+            "proposed": "newest_first",
+            "continuation": false,
+            "phrase_reason": "leading_counterexample",
+            "retrieval_margin": -0.0084,
+            "judge_weight": 0.1,
+            "margin": 0.0916,
+            "matched_definition": "Pick the ticket with the largest arrival number. / No later ticket exists.",
+            "contract_confirmed": false,
+            "accepted": false,
+            "selected": null,
+            "reason": "leading_counterexample"
+          }
+        ]
+      }
+    },
+    {
+      "case": 6,
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            31
+          ],
+          "selected": null,
+          "status": "no_match"
+        },
+        {
+          "span": [
+            31,
+            61
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "status": "no_match",
+      "exact": true,
+      "input": 225,
+      "output": 10,
+      "llm_input": 187,
+      "embedding_query_input": 38,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              31
+            ],
+            "candidates": [
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.4884
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.4352
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.3998
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.3915
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.3651
+              }
+            ],
+            "decision": "?",
+            "proposed": "?",
+            "continuation": false,
+            "phrase_reason": "unsupported_or_unresolved",
+            "retrieval_margin": null,
+            "judge_weight": 0.1,
+            "margin": null,
+            "matched_definition": "Other or unclear",
+            "accepted": false,
+            "selected": null,
+            "reason": "unsupported_or_unresolved"
+          },
+          {
+            "span": [
+              31,
+              61
+            ],
+            "candidates": [
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.4989
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.4546
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.4113
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.4058
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.3853
+              }
+            ],
+            "decision": "?",
+            "proposed": "?",
+            "continuation": false,
+            "phrase_reason": "unsupported_or_unresolved",
+            "retrieval_margin": null,
+            "judge_weight": 0.1,
+            "margin": null,
+            "matched_definition": "Other or unclear",
+            "accepted": false,
+            "selected": null,
+            "reason": "unsupported_or_unresolved"
+          }
+        ]
+      }
+    },
+    {
+      "case": 7,
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            62
+          ],
+          "selected": null,
+          "status": "no_match"
+        },
+        {
+          "span": [
+            62,
+            123
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "status": "no_match",
+      "exact": true,
+      "input": 172,
+      "output": 10,
+      "llm_input": 142,
+      "embedding_query_input": 30,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              62
+            ],
+            "candidates": [
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.4895
+              },
+              {
+                "operation": "highest_customer_value",
+                "executable": false,
+                "score": 0.46
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.4567
+              },
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.4345
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.4274
+              }
+            ],
+            "decision": "?",
+            "proposed": "?",
+            "continuation": false,
+            "phrase_reason": "unsupported_or_unresolved",
+            "retrieval_margin": null,
+            "judge_weight": 0.1,
+            "margin": null,
+            "matched_definition": "Other or unclear",
+            "accepted": false,
+            "selected": null,
+            "reason": "unsupported_or_unresolved"
+          },
+          {
+            "span": [
+              62,
+              123
+            ],
+            "candidates": [
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.4927
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.4663
+              },
+              {
+                "operation": "highest_customer_value",
+                "executable": false,
+                "score": 0.4521
+              },
+              {
+                "operation": "rank_by_another_attribute",
+                "executable": false,
+                "score": 0.4335
+              },
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.4311
+              }
+            ],
+            "decision": "?",
+            "proposed": "?",
+            "continuation": false,
+            "phrase_reason": "unsupported_or_unresolved",
+            "retrieval_margin": null,
+            "judge_weight": 0.1,
+            "margin": null,
+            "matched_definition": "Other or unclear",
+            "accepted": false,
+            "selected": null,
+            "reason": "unsupported_or_unresolved"
+          }
+        ]
+      }
+    },
+    {
+      "case": 8,
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            67
+          ],
+          "selected": null,
+          "status": "no_match"
+        },
+        {
+          "span": [
+            67,
+            133
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "status": "no_match",
+      "exact": true,
+      "input": 219,
+      "output": 13,
+      "llm_input": 185,
+      "embedding_query_input": 34,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              67
+            ],
+            "candidates": [
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.4019
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.3897
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.3771
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.3693
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.3475
+              }
+            ],
+            "decision": "?",
+            "proposed": "?",
+            "continuation": false,
+            "phrase_reason": "unsupported_or_unresolved",
+            "retrieval_margin": null,
+            "judge_weight": 0.1,
+            "margin": null,
+            "matched_definition": "Other or unclear",
+            "accepted": false,
+            "selected": null,
+            "reason": "unsupported_or_unresolved"
+          },
+          {
+            "span": [
+              67,
+              133
+            ],
+            "candidates": [
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.421
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.4085
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.4024
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.386
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.3568
+              }
+            ],
+            "decision": "?",
+            "proposed": "?",
+            "continuation": false,
+            "phrase_reason": "unsupported_or_unresolved",
+            "retrieval_margin": null,
+            "judge_weight": 0.1,
+            "margin": null,
+            "matched_definition": "Other or unclear",
+            "accepted": false,
+            "selected": null,
+            "reason": "unsupported_or_unresolved"
+          }
+        ]
+      }
+    }
+  ],
+  "input": 2167,
+  "output": 152
+}

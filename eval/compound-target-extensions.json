@@ -1,0 +1,9 @@
+{
+  "protocol":"Additional unseen checks for changed operations, partial support and a single compound target. Fix expected ranges before running either arm. Require a separate decision per named target.",
+  "cases":[
+    ["batch","For load 71 keep only rows that passed validation and discard the rest. For load 83 reject the whole load if one row is invalid.",["keep_valid_rows","reject_batch"]],
+    ["queue","In bin M take the earliest arrival. In bin V take the envelope with the greatest width and also print its label.",["oldest_first",null,null]],
+    ["batch","For file 91 import the valid entries and discard the rest.",["keep_valid_rows"]]
+  ],
+  "task_boundaries":{"1":["For load 83"],"2":["In bin V","and also print"],"3":[]}
+}

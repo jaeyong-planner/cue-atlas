@@ -1,0 +1,14 @@
+{
+  "protocol": "Fixed before implementation and hidden from the reviewer. Exact original spans, status, and Cue for each named target. Includes repeated, reversed, triple, mixed and unsupported requests. Same catalog in both arms.",
+  "cases": [
+    ["batch","For manifest 29 accept the entries that passed inspection and discard the invalid ones. For manifest 16 accept the entries that passed inspection and discard the invalid ones.",["keep_valid_rows","keep_valid_rows"]],
+    ["batch","En remesa 8 devuelve el envío entero si falla una sola fila. En remesa 3 devuelve el envío entero si falla una sola fila.",["reject_batch","reject_batch"]],
+    ["queue","대기함 H에서 가장 먼저 들어온 신청 건을 꺼내. 대기함 E에서 가장 먼저 들어온 신청 건을 꺼내. 대기함 R에서 가장 먼저 들어온 신청 건을 꺼내.",["oldest_first","oldest_first","oldest_first"]],
+    ["queue","Dans le casier Z choisis la demande reçue en dernier. Dans le casier F choisis la demande reçue en dernier.",["newest_first","newest_first"]],
+    ["queue","For chute L retrieve the envelope bearing the largest postage fee. For chute C retrieve the envelope bearing the largest postage fee.",[null,null]],
+    ["batch","검수함 3에서 홀수 번호의 행만 반입해. 검수함 5에서 홀수 번호의 행만 반입해.",[null,null]],
+    ["queue","In channel K take the most urgent incident. In channel N take the incident with the longest title.",["highest_priority",null]],
+    ["batch","For lot J reject the complete load on any invalid record. For lot U hold the entire load for a supervisor's decision.",["reject_batch","quarantine_batch"]]
+  ],
+  "task_boundaries":{"1":["For manifest 16"],"2":["En remesa 3"],"3":["대기함 E","대기함 R"],"4":["Dans le casier F"],"5":["For chute C"],"6":["검수함 5"],"7":["In channel N"],"8":["For lot U"]}
+}

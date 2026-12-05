@@ -119,6 +119,20 @@ def parallel_scopes(request, spans):
     return named_targets(request, spans) is not None
 
 
+def changed_target_starts(request, spans):
+    """Preserve a change of named target even when intervening clauses have no ID."""
+    previous = None
+    starts = set()
+    for position, span in enumerate(spans):
+        scope = SCOPE.match(_literal(request, span))
+        if scope is None:
+            continue
+        if previous is not None and previous != scope["target"]:
+            starts.add(position)
+        previous = scope["target"]
+    return starts
+
+
 def group_parts(text, spans, selections, retrieval=None):
     groups = []
     for part, (key, refines) in zip(spans, selections, strict=True):

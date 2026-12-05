@@ -1,7 +1,20 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CueAtlas · Task 분리와 재정렬 검증</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5f2;color:#192d25;font:16px/1.65 system-ui,sans-serif}main{max-width:1010px;margin:auto;background:white;padding:clamp(18px,5vw,56px)}h1,h2{line-height:1.3}h1{font-size:clamp(28px,4.5vw,42px)}h2{margin-top:2em;font-size:23px}.lead{border-left:4px solid #326b47;padding:12px 18px;background:#edf5ee}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #dce4dc;vertical-align:top}th{background:#edf3ed}code{overflow-wrap:anywhere}a{color:#165c3e}summary{cursor:pointer}small{color:#506354}</style>
 <main><small>2026년 12월 5일 · CueAtlas · 실험용 비공개 PR</small><h1>요청을 Task로 나눈 뒤 각 Cue의 인계를 판정하기</h1>
-<section id="grok-review"><h2>그록 리뷰 후 검증 결과</h2>
+<section id="original-clauses"><h2>그록 후속 검수 · 대상별 원문 인계</h2>
+<p class="lead">이전 검수에서 놓친 영어·스페인어 인계는 두 번 모두 복구했다. 별도 8건의 최종 반복에서는 홀수 번호 행을 고르는 미지원 요청이 유효 행 반입으로 잘못 확정됐다. 운영 배포는 보류한다.</p>
+<p>모델은 각 대상의 원문, 후보 동작과 완료 기준을 한 번에 받고 대상마다 해당 구절의 검색 후보에서 답한다. 짧은 효과 요약에 빠져 있던 대상 제한도 원래 지시에서 읽을 수 있다. 미지원 사례는 공통 보류 응답으로 표시해 개별 반례 중 무엇을 골랐는지는 특정할 수 없다. 새 대상이 시작되는 지점을 지나 앞 작업이 계속됐다고 답하면 원문 구절별 라벨을 다시 요청한다.</p>
+<div class="scroll"><table><thead><tr><th>로컬 합성 시험</th><th>이전 정답 / 토큰</th><th>보강 정답 / 토큰</th><th>반복 정답 / 토큰</th></tr></thead><tbody>
+<tr><td>이전에 인계를 놓친 문장 포함 8건</td><td>6/8 · 2,484</td><td>8/8 · 2,319</td><td>8/8 · 2,319</td></tr>
+<tr><td>작업 범위와 미지원 판단 8건</td><td>5/8 · 3,051</td><td>8/8 · 2,852</td><td>7/8 · 2,879</td></tr>
+<tr><td>복합 요청 4건</td><td>3/4 · 1,934</td><td>3/4 · 1,881</td><td>3/4 · 1,881</td></tr>
+<tr><td>변경된 작업·부분 지원·단일 대상 추가 시험 3건</td><td>3/3 · 1,496</td><td>3/3 · 1,393</td><td>3/3 · 1,393</td></tr>
+<tr><td>서랍 B 전용 규칙 · 순서와 요약 유무 조합 4건</td><td>2/4 · 534</td><td>4/4 · 450</td><td>—</td></tr>
+</tbody></table></div>
+<p>기준 버전은 <code>906b559</code>다. 새 8건의 정답은 첫 수정 전에 고정했다. 중간 반복에서 두 명세서를 하나의 작업으로 합친 오류를 발견해 대상 경계를 수정했으므로 표의 최종 8건은 회귀 시험으로 해석한다. 추가 3건은 마지막 경계 수정 후 처음 실행했다. 토큰에는 각 실행의 색인·질의 임베딩과 모델 입력·출력, 추가 판정 호출을 포함했다. 외부 코드 리뷰 비용은 로컬 인계 토큰과 별도다.</p>
+<p>기존 다음 단계 시험은 18/18을 유지했다. 기존 9건 시험은 9/9에서 8/9가 됐다. 두 온실에서 긴급도가 가장 높은 요청을 고르라는 지시를 둘 다 보류했다. 복합 4건에서 남은 오류는 각 명세서의 불합격 행을 버리라는 뒷구절을 독립 미지원 작업으로 분리한 것이다. <a href="review/original-clauses-grok.ko.md">그록 인계 및 검수 기록</a> · <a href="../eval/results/original-clauses/fresh-repeat.json">8건 반복 결과</a> · <a href="../eval/results/original-clauses/compound-repeat.json">복합 요청 판정</a> · <a href="../eval/results/original-clauses/changed-repeat.json">추가 3건 판정</a></p>
+</section>
+<section id="grok-review"><h2>이전 그록 리뷰 후 검증 결과</h2>
 <p class="lead">무게와 품목 수를 긴급도로 추천하던 오류를 줄였다. 독립 확인 시험에서는 미지원 대상 8개를 모두 보류했지만 지원 대상 8개 중 2개도 보류했다. 운영 배포는 보류한다.</p>
 <p>대상 이름만 바뀌는 반복 요청에서는 공통 문구를 한 번 보내고 각 대상에 맞는 작업 정의를 받는다. 저장된 작업의 효과와 함께 이미 검증한 미지원 사례의 뜻도 선택지에 넣었다. 모델이 빠뜨린 대상에 이웃의 Cue를 채우던 경로를 제거했다. 후보 순위 밖이거나 점수가 0.30 미만인 독립 구절은 모델이 한 번 더 동의해도 실행 가능으로 바뀌지 않는다. 구절별 기록에는 후보 점수, 최초 제안, 선택한 정의와 최종 판정이 남는다.</p>
 <div class="scroll"><table><thead><tr><th>합성 요청 묶음</th><th>요청 전체 정답</th><th>모델 보고 토큰</th><th>수정 전후 기록</th></tr></thead><tbody>
