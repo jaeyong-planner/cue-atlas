@@ -1,0 +1,99 @@
+{
+  "model": "gemma4:latest",
+  "observations": [
+    {
+      "case": 1,
+      "truth": "prepare",
+      "correct": true,
+      "match": "new",
+      "saved": null
+    },
+    {
+      "case": 2,
+      "truth": "fifo",
+      "correct": true,
+      "match": "new",
+      "saved": null
+    },
+    {
+      "case": 3,
+      "truth": "prepare",
+      "correct": false,
+      "match": "2",
+      "saved": null
+    },
+    {
+      "case": 4,
+      "truth": "lifo",
+      "correct": false,
+      "match": "2",
+      "saved": null
+    },
+    {
+      "case": 5,
+      "truth": "prepare",
+      "correct": true,
+      "match": "1",
+      "saved": null
+    },
+    {
+      "case": 6,
+      "truth": "urgency",
+      "correct": false,
+      "match": "1",
+      "saved": null
+    },
+    {
+      "case": 7,
+      "truth": "prepare",
+      "correct": false,
+      "match": "2",
+      "saved": null
+    },
+    {
+      "case": 8,
+      "truth": "urgency",
+      "correct": false,
+      "match": "1",
+      "saved": null
+    },
+    {
+      "case": 9,
+      "truth": "prepare",
+      "correct": true,
+      "match": "1",
+      "saved": null
+    },
+    {
+      "case": 10,
+      "truth": "fifo",
+      "correct": true,
+      "match": "2",
+      "saved": "WF-DDF520C75F61193142618BD33F61C153"
+    },
+    {
+      "case": 11,
+      "truth": "prepare",
+      "correct": true,
+      "match": "1",
+      "saved": null
+    },
+    {
+      "case": 12,
+      "truth": "lifo",
+      "correct": false,
+      "match": "2",
+      "saved": null
+    }
+  ],
+  "correct": 6,
+  "unique_methods": 2,
+  "expected_methods": 4,
+  "correct_routines": 1,
+  "expected_routines": 3,
+  "tokens": {
+    "input": 1624,
+    "output": 458
+  },
+  "total": 2082
+}

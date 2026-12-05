@@ -1,0 +1,173 @@
+{
+  "fixture": "task-span-plans.json",
+  "model": "gemma4:26b",
+  "exact": 4,
+  "total": 12,
+  "rows": [
+    {
+      "case": 1,
+      "expected": [
+        "keep_valid_rows",
+        null
+      ],
+      "actual": [
+        null
+      ],
+      "status": "no_match",
+      "exact": false,
+      "input": 114,
+      "output": 25
+    },
+    {
+      "case": 2,
+      "expected": [
+        "keep_valid_rows",
+        null
+      ],
+      "actual": [
+        null
+      ],
+      "status": "no_match",
+      "exact": false,
+      "input": 119,
+      "output": 27
+    },
+    {
+      "case": 3,
+      "expected": [
+        "keep_valid_rows"
+      ],
+      "actual": [
+        "keep_valid_rows"
+      ],
+      "status": "ready",
+      "exact": true,
+      "input": 114,
+      "output": 28
+    },
+    {
+      "case": 4,
+      "expected": [
+        "reject_batch"
+      ],
+      "actual": [
+        "reject_batch"
+      ],
+      "status": "ready",
+      "exact": true,
+      "input": 114,
+      "output": 28
+    },
+    {
+      "case": 5,
+      "expected": [
+        "keep_valid_rows"
+      ],
+      "actual": [
+        "keep_valid_rows"
+      ],
+      "status": "ready",
+      "exact": true,
+      "input": 117,
+      "output": 28
+    },
+    {
+      "case": 6,
+      "expected": [
+        "oldest_first",
+        "oldest_first"
+      ],
+      "actual": [
+        "oldest_first"
+      ],
+      "status": "ready",
+      "exact": false,
+      "input": 116,
+      "output": 26
+    },
+    {
+      "case": 7,
+      "expected": [
+        "newest_first",
+        "highest_priority"
+      ],
+      "actual": [
+        "newest_first"
+      ],
+      "status": "ready",
+      "exact": false,
+      "input": 119,
+      "output": 31
+    },
+    {
+      "case": 8,
+      "expected": [
+        null
+      ],
+      "actual": [
+        "newest_first"
+      ],
+      "status": "ready",
+      "exact": false,
+      "input": 113,
+      "output": 26
+    },
+    {
+      "case": 9,
+      "expected": [
+        "quarantine_batch",
+        null
+      ],
+      "actual": [
+        "quarantine_batch"
+      ],
+      "status": "ready",
+      "exact": false,
+      "input": 119,
+      "output": 26
+    },
+    {
+      "case": 10,
+      "expected": [
+        "reject_batch",
+        null
+      ],
+      "actual": [
+        "quarantine_batch"
+      ],
+      "status": "ready",
+      "exact": false,
+      "input": 122,
+      "output": 26
+    },
+    {
+      "case": 11,
+      "expected": [
+        "oldest_first",
+        null
+      ],
+      "actual": [
+        "oldest_first"
+      ],
+      "status": "ready",
+      "exact": false,
+      "input": 123,
+      "output": 27
+    },
+    {
+      "case": 12,
+      "expected": [
+        "reject_batch"
+      ],
+      "actual": [
+        "reject_batch"
+      ],
+      "status": "ready",
+      "exact": true,
+      "input": 122,
+      "output": 26
+    }
+  ],
+  "input": 1412,
+  "output": 324
+}

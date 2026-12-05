@@ -9,18 +9,26 @@ from mcp.server.fastmcp import FastMCP
 
 from .atlas import Atlas, VersionGate
 from .learning import Learning
-from .model import Cue, Route, Step
+from .model import BehaviorReceipt, Cue, DecisionEffect, Route, Step
 from .runs import Runs
+from .semantic import choose_local
 
 
 def create_server(
-    atlas: Atlas, allow_writes: bool = False, sources: Path | None = None
+    atlas: Atlas,
+    allow_writes: bool = False,
+    sources: Path | None = None,
+    local_model: str | None = None,
+    local_port: int = 11434,
+    embedding_model: str | None = None,
 ) -> FastMCP:
+    if embedding_model and not local_model:
+        raise ValueError("an embedding model requires a local judgment model")
     server = FastMCP("Cue Atlas")
 
     runs = Runs(atlas, sources)
 
-    learning = Learning(atlas)
+    learning = Learning(atlas, require_behavior=local_model is not None)
 
     @server.tool()
     def work_context(
@@ -32,6 +40,33 @@ def create_server(
     ) -> dict[str, Any]:
         """Read observations and revision notices. Resumes the pending outcome from the trace. Pass required_outcome for a read-only override."""
         return learning.show(work, offset, limit, required_outcome, expected_revision)
+
+    @server.tool()
+    def work_handoff(
+        work: str,
+        required_outcome: str | None = None,
+        workflow_query: str | None = None,
+        request: str | None = None,
+    ) -> dict[str, Any]:
+        """Read just the next method, its Cue and criterion, or an explicit decision state."""
+        if request is not None:
+            if (
+                not local_model
+                or required_outcome is not None
+                or workflow_query is not None
+            ):
+                raise ValueError(
+                    "use request alone with a launcher-configured local model"
+                )
+            return learning.request_handoff(
+                work,
+                request,
+                lambda q, m: choose_local(
+                    q, m, local_model, local_port, embedding_model=embedding_model
+                ),
+                ranked=bool(embedding_model),
+            )
+        return learning.handoff(work, required_outcome, workflow_query)
 
     @server.tool()
     def observe_step(
@@ -48,8 +83,14 @@ def create_server(
         review_unmatched: bool = False,
         candidate_offset: int = 0,
         review_revision: int | None = None,
+        finish_routine: bool = False,
+        compact_response: bool = False,
+        routine_label: str | None = None,
+        behavior: BehaviorReceipt | None = None,
     ) -> dict[str, Any]:
         """After doing a novel step, extract a reusable instruction and success criterion.
+        Set finish_routine at a verified boundary to store an exact recurring segment
+        automatically. compact_response returns the handoff without the trace.
         Supply an existing Cue key instead of an instruction when appropriate. Record only
         a short observation. Declare outcome on the observed step and required_outcome for the next step.
         Unmatched methods return candidates in every language. Use review_unmatched to include additional candidates even with lexical matches; pass the review_revision to page or confirm. For review_existing, reuse a candidate or refine it with reinforce_cue. Set distinct only for a different method.
@@ -70,6 +111,10 @@ def create_server(
             review_unmatched=review_unmatched,
             candidate_offset=candidate_offset,
             review_revision=review_revision,
+            finish_routine=finish_routine,
+            compact_response=compact_response,
+            routine_label=routine_label,
+            behavior=behavior,
         )
 
     @server.tool()
@@ -79,11 +124,15 @@ def create_server(
         instruction: str,
         evidence: str,
         criterion: str | None = None,
+        behavior: BehaviorReceipt | None = None,
+        decision_effect: DecisionEffect | None = None,
     ) -> dict[str, Any]:
         """Refine a learned step in place with concise reusable text and evidence."""
         if not allow_writes:
             raise ValueError("writes disabled by launcher")
-        return learning.reinforce(cue, expected, instruction, evidence, criterion)
+        return learning.reinforce(
+            cue, expected, instruction, evidence, criterion, behavior, decision_effect
+        )
 
     @server.tool()
     def publish_workflow(
@@ -249,7 +298,15 @@ def main():
     parser.add_argument("--atlas", type=Path, default=Path("atlas"))
     parser.add_argument("--allow-writes", action="store_true")
     parser.add_argument("--sources", type=Path)
+    parser.add_argument("--local-model")
+    parser.add_argument("--embedding-model")
+    parser.add_argument("--local-port", type=int, default=11434)
     args = parser.parse_args()
-    create_server(Atlas(args.atlas), args.allow_writes, args.sources).run(
-        transport="stdio"
-    )
+    create_server(
+        Atlas(args.atlas),
+        args.allow_writes,
+        args.sources,
+        args.local_model,
+        args.local_port,
+        args.embedding_model,
+    ).run(transport="stdio")

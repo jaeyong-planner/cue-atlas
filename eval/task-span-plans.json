@@ -1,0 +1,17 @@
+{
+ "protocol":"Independent evaluation of read-only task plans in the resumed queue or batch catalog. Each ordered row expects one task per distinct deliverable, a null for an unresolved task, and a single ready card only for a fully covered single task. All sources must remain represented. Freeze before implementation.",
+ "task_boundaries":{"1":["Email the acceptance"],"2":["담당자에게"],"6":["From list B"],"7":["Then choose"],"9":["Record a note"],"10":["Ensuite,"],"11":["다른 관점에서"]},
+ "cases":[
+ ["batch","Import the valid rows. Email the acceptance notice.",["keep_valid_rows",null]],
+ ["batch","정상 행만 가져오고 담당자에게 메일을 보내줘.",["keep_valid_rows",null]],
+ ["batch","Use only passing rows; discard the invalid ones.",["keep_valid_rows"]],
+ ["batch","La moindre erreur impose le rejet du fichier entier.",["reject_batch"]],
+ ["batch","정상 행만 반영해. 정상 행만 반영해.",["keep_valid_rows"]],
+ ["queue","From list A select the oldest request. From list B select the oldest request.",["oldest_first","oldest_first"]],
+ ["queue","Choose the most recent arrival from intake A. Then choose the most urgent request from intake B.",["newest_first","highest_priority"]],
+ ["queue","We have yet to choose between the newest request and the oldest.",[null]],
+ ["batch","Hold the entire batch for inspection. Record a note in the customer file.",["quarantine_batch",null]],
+ ["batch","Si une ligne échoue, refuse le lot complet. Ensuite, avertis le fournisseur.",["reject_batch",null]],
+ ["queue","대기 시간이 가장 긴 요청을 배정해. 다른 관점에서, 다음 주 수요를 예측해줘.",["oldest_first",null]],
+ ["batch","Reject the whole lot if any entry fails; do not put it on hold for review.",["reject_batch"]]
+ ]}

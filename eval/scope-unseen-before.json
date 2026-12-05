@@ -1,0 +1,155 @@
+{
+  "fixture": "parallel-target-unseen.json",
+  "model": "gemma4:26b",
+  "embedding_model": "qwen3-embedding:0.6b",
+  "exact": 3,
+  "total": 4,
+  "rows": [
+    {
+      "case": 1,
+      "expected": [
+        "oldest_first",
+        "oldest_first"
+      ],
+      "actual": [
+        "oldest_first",
+        "oldest_first"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            64
+          ],
+          "selected": "oldest_first",
+          "status": "ready"
+        },
+        {
+          "span": [
+            64,
+            127
+          ],
+          "selected": "oldest_first",
+          "status": "ready"
+        }
+      ],
+      "status": "split_required",
+      "exact": true,
+      "input": 640,
+      "output": 58,
+      "llm_input": 378,
+      "embedding_query_input": 36,
+      "embedding_index_input": 226
+    },
+    {
+      "case": 2,
+      "expected": [
+        "reject_batch",
+        "reject_batch"
+      ],
+      "actual": [
+        "reject_batch",
+        null
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            53
+          ],
+          "selected": "reject_batch",
+          "status": "ready"
+        },
+        {
+          "span": [
+            53,
+            105
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "status": "no_match",
+      "exact": false,
+      "input": 232,
+      "output": 17,
+      "llm_input": 205,
+      "embedding_query_input": 27,
+      "embedding_index_input": 0
+    },
+    {
+      "case": 3,
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            54
+          ],
+          "selected": null,
+          "status": "no_match"
+        },
+        {
+          "span": [
+            54,
+            107
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "status": "no_match",
+      "exact": true,
+      "input": 207,
+      "output": 54,
+      "llm_input": 181,
+      "embedding_query_input": 26,
+      "embedding_index_input": 0
+    },
+    {
+      "case": 4,
+      "expected": [
+        "newest_first",
+        "newest_first"
+      ],
+      "actual": [
+        "newest_first",
+        "newest_first"
+      ],
+      "tasks": [
+        {
+          "span": [
+            0,
+            28
+          ],
+          "selected": "newest_first",
+          "status": "ready"
+        },
+        {
+          "span": [
+            28,
+            55
+          ],
+          "selected": "newest_first",
+          "status": "ready"
+        }
+      ],
+      "status": "split_required",
+      "exact": true,
+      "input": 513,
+      "output": 60,
+      "llm_input": 477,
+      "embedding_query_input": 36,
+      "embedding_index_input": 0
+    }
+  ],
+  "input": 1592,
+  "output": 189
+}

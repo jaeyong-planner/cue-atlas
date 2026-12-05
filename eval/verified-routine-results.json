@@ -1,0 +1,7 @@
+{
+  "stored_workflows": 3,
+  "exact_handoffs_and_correct_outputs": 12,
+  "total": 12,
+  "model_calls": 0,
+  "scope": "three preimplemented validators and deterministic ticket selectors"
+}

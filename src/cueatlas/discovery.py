@@ -63,6 +63,8 @@ def card(doc):
     }
     if isinstance(doc, Cue) and doc.learned_criterion:
         row["criterion"] = doc.learned_criterion
+        if doc.behavior_digest:
+            row["behavior_digest"] = doc.behavior_digest
     if isinstance(doc, Cue) and doc.anchor:
         row["source"] = doc.anchor.model_dump()
     elif doc.kind == "route":
@@ -140,6 +142,8 @@ def revision_card(doc, current):
     if doc.kind == "route" and doc.trace:
         step = doc.steps[-1]
         row["observed_label"] = [step.cues[0][2:-2], step.title]
+    if doc.kind == "cue" and doc.verified_workflow_label is not None:
+        row["observed_label"] = [doc.key, doc.verified_workflow_label]
     if doc.kind == "cue" and doc.learned_criterion:
         row["method_fingerprint"] = method_fingerprint(doc.body, doc.learned_criterion)
         row["method_terms"] = method_terms(doc.body)

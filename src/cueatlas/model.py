@@ -58,6 +58,21 @@ class Model(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
 
 
+ProbeValue = Annotated[str, Field(min_length=1, max_length=96), AfterValidator(safe)]
+
+
+class BehaviorReceipt(Model):
+    """Versioned, host-executed contrast cases and their normalized outputs."""
+
+    suite: ProbeValue
+    results: dict[ProbeValue, ProbeValue] = Field(min_length=2, max_length=64)
+
+    def fingerprint(self):
+        from .discovery import digest
+
+        return digest([self.suite, sorted(self.results.items())])
+
+
 class Anchor(Model):
     path: str
     marker: str
@@ -155,8 +170,46 @@ class Document(Model):
         return safe(value)
 
 
+class DecisionEffect(Model):
+    description: Annotated[str, Field(max_length=160), AfterValidator(safe)]
+    alternatives: list[Outcome] = Field(default_factory=list, max_length=6)
+    contrast_descriptions: dict[
+        Outcome, Annotated[str, Field(max_length=160), AfterValidator(safe)]
+    ] = Field(default_factory=dict, max_length=6)
+
+    @model_validator(mode="after")
+    def known_contrasts(self):
+        if not self.contrast_descriptions.keys() <= set(self.alternatives):
+            raise ValueError("a contrast description must name a declared alternative")
+        return self
+
+
 class Cue(Document):
+    behavior_digest: str | None = Field(default=None, pattern=r"^[A-F0-9]{32}$")
+    decision_effect: DecisionEffect | None = None
+    verified_outcome: Outcome | None = None
     learned_criterion: str | None = None
+    verified_workflow_label: str | None = None
+
+    @model_validator(mode="after")
+    def check_workflow_label(self):
+        if self.decision_effect is not None:
+            if (
+                not self.behavior_digest
+                or not self.learned_criterion
+                or not self.key.startswith("ACT-")
+            ):
+                raise ValueError(
+                    "a decision effect requires a behavior-checked learned method"
+                )
+            self.check_labels([self.decision_effect.description])
+        if self.verified_outcome is not None and not self.behavior_digest:
+            raise ValueError("a verified method outcome requires checked behavior")
+        if self.verified_workflow_label is not None:
+            if not re.fullmatch(r"WF-[A-F0-9]{32}", self.key):
+                raise ValueError("a verified workflow label requires a workflow Cue")
+            self.check_labels([self.verified_workflow_label])
+        return self
 
     @field_validator("learned_criterion")
     @classmethod

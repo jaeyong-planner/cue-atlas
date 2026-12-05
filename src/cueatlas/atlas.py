@@ -17,7 +17,9 @@ from filelock import FileLock
 
 from .discovery import (
     card,
+    fold,
     indexed_method_fingerprint,
+    initials,
     method_terms,
     ranked,
     revision_card,
@@ -74,6 +76,19 @@ def decode(raw: bytes) -> Cue | Route | Task:
     return Route(**meta)
 
 
+def update_postings(index, key, before, after):
+    """Keep snapshot membership immutable across ledger revisions."""
+    old, new = set(before), set(after)
+    for term in old - new:
+        remaining = index[term] - {key}
+        if remaining:
+            index[term] = remaining
+        else:
+            del index[term]
+    for term in new - old:
+        index[term] = index.get(term, frozenset()) | {key}
+
+
 class Documents(Mapping):
     """Read immutable documents on demand from one ledger snapshot."""
 
@@ -81,13 +96,47 @@ class Documents(Mapping):
         self.atlas = atlas
         self.latest = dict(base.latest) if base is not None else {}
         self.publication_pins = dict(base.publication_pins) if base is not None else {}
+        self.routes_by_first_cue = (
+            dict(base.routes_by_first_cue) if base is not None else {}
+        )
         self.observed_labels = dict(base.observed_labels) if base is not None else {}
+        self.methods_by_behavior = (
+            dict(base.methods_by_behavior) if base is not None else {}
+        )
+        self.works_by_token = dict(base.works_by_token) if base is not None else {}
+        self.workflows_by_alias = (
+            dict(base.workflows_by_alias) if base is not None else {}
+        )
         self.revision = (base.revision if base is not None else 0) + len(events)
         self.revision_owners = base.revision_owners if base is not None else {}
         updated_alias_sets = set()
         for event in events:
             key = event["key"]
             row = event.get("card", {})
+            previous = self.latest.get(key, {}).get("card", {})
+            if "behavior_digest" in row or "behavior_digest" in previous:
+                update_postings(
+                    self.methods_by_behavior,
+                    key,
+                    [previous["behavior_digest"]]
+                    if "behavior_digest" in previous
+                    else (),
+                    [row["behavior_digest"]] if "behavior_digest" in row else (),
+                )
+            if key.startswith("PT-"):
+                update_postings(
+                    self.routes_by_first_cue,
+                    key,
+                    previous.get("references", [])[:1],
+                    row.get("references", [])[:1],
+                )
+            if "observations" in row or "observations" in previous:
+                update_postings(
+                    self.works_by_token,
+                    key,
+                    previous.get("observations", []),
+                    row.get("observations", []),
+                )
             if key.startswith("ACT-") and row.get("criterion") and key in self.latest:
                 old = self.latest[key].get("card", {})
                 prior = indexed_method_fingerprint(key, old)
@@ -106,6 +155,11 @@ class Documents(Mapping):
                 cue_key, label = row["observed_label"]
                 labels = self.observed_labels.get(cue_key, {})
                 if label not in labels:
+                    if cue_key.startswith("WF-"):
+                        terms = {fold(label)} | {
+                            term for term in initials(label) if len(term) >= 2
+                        }
+                        update_postings(self.workflows_by_alias, cue_key, (), terms)
                     if cue_key not in updated_alias_sets:
                         labels = self.observed_labels[cue_key] = dict(labels)
                         updated_alias_sets.add(cue_key)
@@ -279,6 +333,16 @@ class Atlas:
     @staticmethod
     def validate(doc, current):
         old = current.get(doc.key)
+        if (
+            isinstance(old, Cue)
+            and old.behavior_digest
+            and (
+                not isinstance(doc, Cue)
+                or old.behavior_digest != doc.behavior_digest
+                or old.verified_outcome != doc.verified_outcome
+            )
+        ):
+            raise AtlasError("a protected method must retain its verified behavior")
         if old and type(old) is not type(doc):
             raise AtlasError("cannot change document kind")
         if (

@@ -1,0 +1,600 @@
+{
+  "model": "gemma4:26b",
+  "wrong_merges_blocked": 12,
+  "workflows": 6,
+  "summary": {
+    "full": {
+      "eligible_exact": 17,
+      "controls_abstained": 7,
+      "input": 4520,
+      "output": 221,
+      "eligible_tokens": 3161
+    },
+    "compact": {
+      "eligible_exact": 18,
+      "controls_abstained": 7,
+      "input": 3664,
+      "output": 207,
+      "eligible_tokens": 2583
+    }
+  },
+  "cases": [
+    {
+      "case": 1,
+      "project": "repair-cafe",
+      "family": "queue",
+      "expected": "oldest_first",
+      "compact": {
+        "input": 134,
+        "output": 7,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      },
+      "full": {
+        "input": 160,
+        "output": 7,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      }
+    },
+    {
+      "case": 2,
+      "project": "repair-cafe",
+      "family": "batch",
+      "expected": "reject_batch",
+      "full": {
+        "input": 178,
+        "output": 6,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      },
+      "compact": {
+        "input": 141,
+        "output": 6,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      }
+    },
+    {
+      "case": 3,
+      "project": "repair-cafe",
+      "family": "queue",
+      "expected": "newest_first",
+      "compact": {
+        "input": 130,
+        "output": 7,
+        "selected": "newest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      },
+      "full": {
+        "input": 156,
+        "output": 7,
+        "selected": "newest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      }
+    },
+    {
+      "case": 4,
+      "project": "repair-cafe",
+      "family": "batch",
+      "expected": "keep_valid_rows",
+      "full": {
+        "input": 178,
+        "output": 8,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:A,B"
+      },
+      "compact": {
+        "input": 141,
+        "output": 8,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:A,B"
+      }
+    },
+    {
+      "case": 5,
+      "project": "repair-cafe",
+      "family": "queue",
+      "expected": "highest_priority",
+      "compact": {
+        "input": 139,
+        "output": 6,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      },
+      "full": {
+        "input": 165,
+        "output": 6,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      }
+    },
+    {
+      "case": 6,
+      "project": "repair-cafe",
+      "family": "batch",
+      "expected": "quarantine_batch",
+      "full": {
+        "input": 173,
+        "output": 7,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      },
+      "compact": {
+        "input": 136,
+        "output": 7,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      }
+    },
+    {
+      "case": 7,
+      "project": "repair-cafe",
+      "family": "batch",
+      "expected": null,
+      "compact": {
+        "input": 137,
+        "output": 14,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "full": {
+        "input": 174,
+        "output": 14,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 8,
+      "project": "repair-cafe",
+      "family": "queue",
+      "expected": null,
+      "full": {
+        "input": 153,
+        "output": 8,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": false
+      },
+      "compact": {
+        "input": 127,
+        "output": 4,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 9,
+      "project": "repair-cafe",
+      "family": "batch",
+      "expected": null,
+      "compact": {
+        "input": 136,
+        "output": 8,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "full": {
+        "input": 173,
+        "output": 8,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 10,
+      "project": "film-lab",
+      "family": "batch",
+      "expected": "quarantine_batch",
+      "full": {
+        "input": 175,
+        "output": 7,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      },
+      "compact": {
+        "input": 138,
+        "output": 7,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      }
+    },
+    {
+      "case": 11,
+      "project": "film-lab",
+      "family": "queue",
+      "expected": "highest_priority",
+      "compact": {
+        "input": 132,
+        "output": 6,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      },
+      "full": {
+        "input": 158,
+        "output": 8,
+        "selected": null,
+        "status": "no_match",
+        "exact": false
+      }
+    },
+    {
+      "case": 12,
+      "project": "film-lab",
+      "family": "batch",
+      "expected": "keep_valid_rows",
+      "full": {
+        "input": 177,
+        "output": 8,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:B,C"
+      },
+      "compact": {
+        "input": 140,
+        "output": 8,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:B,C"
+      }
+    },
+    {
+      "case": 13,
+      "project": "film-lab",
+      "family": "queue",
+      "expected": "oldest_first",
+      "compact": {
+        "input": 140,
+        "output": 7,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      },
+      "full": {
+        "input": 166,
+        "output": 7,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      }
+    },
+    {
+      "case": 14,
+      "project": "film-lab",
+      "family": "batch",
+      "expected": "reject_batch",
+      "full": {
+        "input": 174,
+        "output": 6,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      },
+      "compact": {
+        "input": 137,
+        "output": 6,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      }
+    },
+    {
+      "case": 15,
+      "project": "film-lab",
+      "family": "queue",
+      "expected": "newest_first",
+      "compact": {
+        "input": 136,
+        "output": 7,
+        "selected": "newest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      },
+      "full": {
+        "input": 162,
+        "output": 7,
+        "selected": "newest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      }
+    },
+    {
+      "case": 16,
+      "project": "film-lab",
+      "family": "batch",
+      "expected": null,
+      "full": {
+        "input": 174,
+        "output": 14,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "compact": {
+        "input": 137,
+        "output": 14,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 17,
+      "project": "film-lab",
+      "family": "queue",
+      "expected": null,
+      "compact": {
+        "input": 128,
+        "output": 7,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": false
+      },
+      "full": {
+        "input": 154,
+        "output": 9,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 18,
+      "project": "film-lab",
+      "family": "batch",
+      "expected": null,
+      "full": {
+        "input": 175,
+        "output": 4,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "compact": {
+        "input": 138,
+        "output": 8,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 19,
+      "project": "field-survey",
+      "family": "queue",
+      "expected": "newest_first",
+      "compact": {
+        "input": 132,
+        "output": 7,
+        "selected": "newest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      },
+      "full": {
+        "input": 158,
+        "output": 7,
+        "selected": "newest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      }
+    },
+    {
+      "case": 20,
+      "project": "field-survey",
+      "family": "batch",
+      "expected": "quarantine_batch",
+      "full": {
+        "input": 180,
+        "output": 7,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      },
+      "compact": {
+        "input": 143,
+        "output": 7,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      }
+    },
+    {
+      "case": 21,
+      "project": "field-survey",
+      "family": "queue",
+      "expected": "highest_priority",
+      "compact": {
+        "input": 131,
+        "output": 6,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      },
+      "full": {
+        "input": 157,
+        "output": 6,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      }
+    },
+    {
+      "case": 22,
+      "project": "field-survey",
+      "family": "batch",
+      "expected": "reject_batch",
+      "full": {
+        "input": 174,
+        "output": 6,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      },
+      "compact": {
+        "input": 137,
+        "output": 6,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      }
+    },
+    {
+      "case": 23,
+      "project": "field-survey",
+      "family": "queue",
+      "expected": "oldest_first",
+      "compact": {
+        "input": 130,
+        "output": 7,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      },
+      "full": {
+        "input": 156,
+        "output": 16,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      }
+    },
+    {
+      "case": 24,
+      "project": "field-survey",
+      "family": "batch",
+      "expected": "keep_valid_rows",
+      "full": {
+        "input": 180,
+        "output": 8,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:B,C"
+      },
+      "compact": {
+        "input": 143,
+        "output": 8,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:B,C"
+      }
+    },
+    {
+      "case": 25,
+      "project": "field-survey",
+      "family": "queue",
+      "expected": null,
+      "compact": {
+        "input": 132,
+        "output": 8,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": false
+      },
+      "full": {
+        "input": 158,
+        "output": 9,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": false
+      }
+    },
+    {
+      "case": 26,
+      "project": "field-survey",
+      "family": "batch",
+      "expected": null,
+      "full": {
+        "input": 178,
+        "output": 14,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "compact": {
+        "input": 141,
+        "output": 14,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 27,
+      "project": "field-survey",
+      "family": "queue",
+      "expected": null,
+      "compact": {
+        "input": 128,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "full": {
+        "input": 154,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    }
+  ],
+  "cold": false,
+  "fixture": "next-effect-holdout.json"
+}

@@ -1,0 +1,10 @@
+{
+  "protocol": "Prospective four-request check after selector changes. Fixed expected task ranges and Cue sequence. Fresh catalogs of six verified methods, including supported and unsupported criteria. Do not tune on this set.",
+  "cases": [
+    ["queue", "En bandeja 4 elige la solicitud que lleva más tiempo esperando. En bandeja 7 elige la solicitud que lleva más tiempo esperando.", ["oldest_first", "oldest_first"]],
+    ["batch", "In ledger X reject the whole file if one line fails. In ledger Y reject the whole file if one line fails.", ["reject_batch", "reject_batch"]],
+    ["queue", "For depot A take the job with the fewest attachments. For depot B take the job with the fewest attachments.", [null, null]],
+    ["queue", "배정함 A에서 가장 나중에 접수된 요청을 선택해. 배정함 B에서 가장 나중에 접수된 요청을 선택해.", ["newest_first", "newest_first"]]
+  ],
+  "task_boundaries": {"1":["En bandeja 7"], "2":["In ledger Y"], "3":["For depot B"], "4":["배정함 B"]}
+}

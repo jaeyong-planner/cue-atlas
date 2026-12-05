@@ -52,6 +52,53 @@ cueatlas guide "단위 검토"
 
 ## Choose a next step during work
 
+At the end of a verified routine, the host can pass `--finish-routine` to
+`work observe` (MCP `finish_routine`). If at least two consecutive pinned
+steps recur in another work trace, CueAtlas can publish that segment from
+evidence automatically. Known sequences retain their workflow IDs. Conflicting
+same-level methods return a review decision. Work IDs identify traces; hosts
+that require distinct projects must supply that provenance. Pass an optional
+`--routine-label` for a verified reusable name and `--compact-response` for
+the handoff without the work history.
+
+`cueatlas work handoff JOB-3 --required-outcome reject_file` or the MCP
+`work_handoff` tool reads the index for the observed step keys and returns
+the matching workflow, next step, instruction and criterion. Hosts may pass
+`--workflow-query` for a verified name, workflow key or initials. Collisions
+return choices. Unknown names and incompatible outcomes yield no match.
+Pass free-text guesses only after establishing the intended outcome.
+
+The [cross-project evaluation report (Korean)](cross-project-reuse.ko.html)
+includes measured model tokens, first-use errors, witnessed phrase reuse,
+and independently scored ticket choices. Recurring verified labels are indexed
+from the workflow's version history and keep the same workflow ID.
+
+To resolve new wording, run `cueatlas work handoff NEW-JOB --request "Start with the most urgent order" --local-model gemma4:26b`
+with a local Ollama server. An empty target work searches the published workflows and
+returns the selected workflow and its first step. A work in progress searches its
+eligible continuations. Responses include the model's actual input and output usage.
+The decision is read-only. An unsupported request can return `no_match`.
+For MCP, configure `cueatlas-mcp --local-model gemma4:26b` at launch and pass
+`request` to `work_handoff`. An operator can change the loopback port with `--local-port`.
+
+For autonomous observation run `cueatlas --require-behavior work observe ...`
+and pass a host-executed `--behavior` receipt such as
+`{"suite":"queue-v1","results":{"reverse-order":"B","priority-conflict":"C"}}`.
+Use versioned, discriminating cases and normalized test results. The service running
+the tests supplies this evidence. A model guess alone cannot certify a merge.
+In the semantic MCP launch mode, all observation, reinforcement and publication writes
+use this guard. To bring an older method into scope, verify its current behavior and
+supply the receipt to `work reinforce` at its expected version. Re-observe existing
+workflows after the revision. See the [new-wording evaluation (Korean)](unseen-handoff.ko.html).
+
+On a behavior-checked action, `work reinforce` also accepts `--decision-effect`
+with JSON such as `{"description":"Import valid originals and discard invalid rows","alternatives":["repair_then_import"]}`.
+The corresponding MCP argument is `decision_effect`. Supply the current version,
+verified receipt and canonical instruction as for any reinforcement. Recheck the
+published workflow against the new method version. Natural-language requests can contain several tasks. The read-only handoff returns ordered task proposals with source spans, a verified Cue or an unresolved status. Distinct ready tasks return `split_required`; partial coverage returns `no_match` with each proposal. A single fully covered task retains the usual top-level handoff. See the [task and retrieval evaluation (Korean)](task-rerank.ko.html).
+
+To use local vector retrieval, install the embedding model in the same Ollama instance (the evaluation used `ollama pull qwen3-embedding:0.6b`). Pass `--embedding-model qwen3-embedding:0.6b` alongside `--local-model` to `work handoff` or the MCP launcher. The ordinary exhaustive path has no embedding dependency. Single-phrase requests with three or fewer eligible methods use the full menu. For other requests the selector scores both the operation and completion criterion before taking the top candidates. It checks disputed matches against the Cue contract and preserves the original text ranges of independent tasks. Optional `contrast_descriptions` in a verified `decision_effect` describe already-declared alternatives for indexing. See the [protocol](../SPEC.md) and [earlier Claude review](claude-handoff-review.ko.html).
+
 After the first matching observation, `observe_step` and `work_context` return `continuations` from workflows already published in the atlas. For example, two workflows might begin with “check the unit” and then offer “record the unit” or “request a second check.” Each option names the workflow, the consecutive observations it matched, the next Cue and its completion criterion. The host presents the choices or selects one that fits the current task. After performing it, the host calls `observe_step` with that Cue, criterion and new evidence.
 
 Use `cueatlas work show JOB-2 --offset 0 --limit 5` for the same options in the CLI. Longer matches come first. `remaining_steps` includes the proposed next step and `as_of_position` identifies the latest observation used for matching.

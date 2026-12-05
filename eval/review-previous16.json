@@ -1,0 +1,367 @@
+{
+  "model": "gemma4:26b",
+  "wrong_merges_blocked": 12,
+  "workflows": 6,
+  "summary": {
+    "full": {
+      "eligible_exact": 10,
+      "controls_abstained": 4,
+      "input": 2372,
+      "output": 425,
+      "eligible_tokens": 2117
+    },
+    "compact": {
+      "eligible_exact": 11,
+      "controls_abstained": 4,
+      "input": 1868,
+      "output": 418,
+      "eligible_tokens": 1728
+    }
+  },
+  "cases": [
+    {
+      "case": 1,
+      "project": "language-lessons",
+      "family": "queue",
+      "expected": "oldest_first",
+      "compact": {
+        "input": 120,
+        "output": 24,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      },
+      "full": {
+        "input": 146,
+        "output": 27,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      }
+    },
+    {
+      "case": 2,
+      "project": "language-lessons",
+      "family": "queue",
+      "expected": "newest_first",
+      "full": {
+        "input": 136,
+        "output": 27,
+        "selected": "newest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "A"
+      },
+      "compact": {
+        "input": 110,
+        "output": 24,
+        "selected": "newest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "A"
+      }
+    },
+    {
+      "case": 3,
+      "project": "language-lessons",
+      "family": "queue",
+      "expected": "highest_priority",
+      "compact": {
+        "input": 110,
+        "output": 27,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      },
+      "full": {
+        "input": 136,
+        "output": 27,
+        "selected": null,
+        "status": "no_match",
+        "exact": false
+      }
+    },
+    {
+      "case": 4,
+      "project": "language-lessons",
+      "family": "batch",
+      "expected": "reject_batch",
+      "full": {
+        "input": 157,
+        "output": 27,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      },
+      "compact": {
+        "input": 120,
+        "output": 26,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      }
+    },
+    {
+      "case": 5,
+      "project": "language-lessons",
+      "family": "batch",
+      "expected": "keep_valid_rows",
+      "compact": {
+        "input": 123,
+        "output": 27,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:A,C"
+      },
+      "full": {
+        "input": 160,
+        "output": 28,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:A,C"
+      }
+    },
+    {
+      "case": 6,
+      "project": "language-lessons",
+      "family": "batch",
+      "expected": "quarantine_batch",
+      "full": {
+        "input": 155,
+        "output": 26,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      },
+      "compact": {
+        "input": 118,
+        "output": 30,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      }
+    },
+    {
+      "case": 7,
+      "project": "language-lessons",
+      "family": "queue",
+      "expected": null,
+      "compact": {
+        "input": 116,
+        "output": 27,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "full": {
+        "input": 142,
+        "output": 27,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 8,
+      "project": "language-lessons",
+      "family": "batch",
+      "expected": null,
+      "full": {
+        "input": 151,
+        "output": 19,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "compact": {
+        "input": 114,
+        "output": 25,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 9,
+      "project": "theater-bookings",
+      "family": "queue",
+      "expected": "oldest_first",
+      "compact": {
+        "input": 114,
+        "output": 24,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "A"
+      },
+      "full": {
+        "input": 140,
+        "output": 27,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "A"
+      }
+    },
+    {
+      "case": 10,
+      "project": "theater-bookings",
+      "family": "queue",
+      "expected": "newest_first",
+      "full": {
+        "input": 144,
+        "output": 27,
+        "selected": "newest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      },
+      "compact": {
+        "input": 118,
+        "output": 28,
+        "selected": "newest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      }
+    },
+    {
+      "case": 11,
+      "project": "theater-bookings",
+      "family": "queue",
+      "expected": "highest_priority",
+      "compact": {
+        "input": 116,
+        "output": 22,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      },
+      "full": {
+        "input": 142,
+        "output": 26,
+        "selected": null,
+        "status": "no_match",
+        "exact": false
+      }
+    },
+    {
+      "case": 12,
+      "project": "theater-bookings",
+      "family": "batch",
+      "expected": "reject_batch",
+      "full": {
+        "input": 154,
+        "output": 29,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      },
+      "compact": {
+        "input": 117,
+        "output": 29,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": false,
+        "result": "held"
+      }
+    },
+    {
+      "case": 13,
+      "project": "theater-bookings",
+      "family": "batch",
+      "expected": "keep_valid_rows",
+      "compact": {
+        "input": 119,
+        "output": 28,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:A,B"
+      },
+      "full": {
+        "input": 156,
+        "output": 29,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:A,B"
+      }
+    },
+    {
+      "case": 14,
+      "project": "theater-bookings",
+      "family": "batch",
+      "expected": "quarantine_batch",
+      "full": {
+        "input": 165,
+        "output": 26,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      },
+      "compact": {
+        "input": 128,
+        "output": 26,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      }
+    },
+    {
+      "case": 15,
+      "project": "theater-bookings",
+      "family": "queue",
+      "expected": null,
+      "compact": {
+        "input": 111,
+        "output": 25,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "full": {
+        "input": 137,
+        "output": 27,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 16,
+      "project": "theater-bookings",
+      "family": "batch",
+      "expected": null,
+      "full": {
+        "input": 151,
+        "output": 26,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "compact": {
+        "input": 114,
+        "output": 26,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    }
+  ],
+  "cold": false,
+  "fixture": "unseen-continuations.json"
+}

@@ -1,0 +1,65 @@
+{
+  "model": "gemma4:26b",
+  "wrong_merges_blocked": 12,
+  "workflows": 6,
+  "summary": {
+    "full": {
+      "eligible_exact": 1,
+      "controls_abstained": 1,
+      "input": 635,
+      "output": 54,
+      "eligible_tokens": 346
+    },
+    "compact": {
+      "eligible_exact": 1,
+      "controls_abstained": 1,
+      "input": 405,
+      "output": 52,
+      "eligible_tokens": 231
+    }
+  },
+  "cases": [
+    {
+      "case": 1,
+      "project": "language-lessons",
+      "family": "queue",
+      "expected": "highest_priority",
+      "compact": {
+        "input": 203,
+        "output": 28,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true
+      },
+      "full": {
+        "input": 318,
+        "output": 28,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true
+      }
+    },
+    {
+      "case": 2,
+      "project": "costume-archive",
+      "family": "batch",
+      "expected": null,
+      "full": {
+        "input": 317,
+        "output": 26,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "compact": {
+        "input": 202,
+        "output": 24,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    }
+  ],
+  "cold": true,
+  "fixture": "next-effect-regression.json"
+}

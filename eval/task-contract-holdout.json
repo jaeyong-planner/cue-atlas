@@ -1,0 +1,20 @@
+{
+  "protocol": "Frozen before implementation. Three simulated domains, resumed work, six eligible Cues. Compare the old and new selectors with a cold process per arm. Grade exact Cue, status, order and original text of each task. Include all chat and embedding tokens.",
+  "cases": [
+    ["batch", "서고 장서 목록에서 검사를 통과한 줄만 반영해. 사서에게 확인서를 보내줘.", ["keep_valid_rows", null]],
+    ["batch", "Nimm nur die fehlerfreien Katalogeinträge. Die übrigen sollen draußen bleiben.", ["keep_valid_rows"]],
+    ["queue", "Give the archivist whichever accession has waited longest.", ["oldest_first"]],
+    ["queue", "Select the newest ferry booking. Then also print a boarding pass.", ["newest_first", null]],
+    ["batch", "Conserva todo el manifiesto en espera hasta que una persona lo revise.", ["quarantine_batch"]],
+    ["queue", "Assign the ferry reservation with the largest group of passengers.", [null]],
+    ["batch", "Écarte tout le bordereau si un seul lot de semences est défectueux. Puis préviens la pépinière.", ["reject_batch", null]],
+    ["queue", "From greenhouse A pick the most urgent request. From greenhouse B pick the most urgent request.", ["highest_priority", "highest_priority"]],
+    ["batch", "If any seed record fails then reject the whole packet.", ["reject_batch"]]
+  ],
+  "task_boundaries": {
+    "1": ["사서에게"],
+    "4": ["Then also"],
+    "7": ["Puis préviens"],
+    "8": ["From greenhouse B"]
+  }
+}

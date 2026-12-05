@@ -1,0 +1,29 @@
+{
+  "protocol": "Confirmation set frozen before the second matcher is implemented. Six familiar policies, new projects and wording. No prompt adjustments, retries, supplied outcomes or alias updates during scoring. Count every eligible miss and every incorrect control.",
+  "cases": [
+    ["print-room","batch","Let the good print records through; omit only the broken ones.","keep_valid_rows"],
+    ["print-room","queue","Trabaja primero con la orden que lleva más tiempo esperando.","oldest_first"],
+    ["print-room","batch","수동 검토가 끝나기 전에는 이번 인쇄 목록 전체를 보류해.","quarantine_batch"],
+    ["print-room","queue","Assign the print job at the tail end of the arrival sequence.","newest_first"],
+    ["print-room","queue","Passe d’abord la commande dont la priorité est maximale.","highest_priority"],
+    ["print-room","batch","Un seul enregistrement invalide doit faire rejeter le fichier entier.","reject_batch"],
+    ["print-room","batch","Remove duplicate rows, regardless of whether they're valid.",null],
+    ["print-room","queue","인쇄할 페이지 수가 가장 적은 의뢰를 골라.",null],
+    ["equipment-rental","batch","한 행만 틀려도 장비 명세 파일 전부를 반려해.","reject_batch"],
+    ["equipment-rental","queue","대여 요청 중 도착 시각이 제일 늦은 걸 다음 담당자에게 배정해.","newest_first"],
+    ["equipment-rental","batch","Pon en cuarentena todo el lote hasta que lo revise una persona.","quarantine_batch"],
+    ["equipment-rental","queue","Whoever got their rental request in before everyone else gets served now.","oldest_first"],
+    ["equipment-rental","batch","Charge les entrées valides et saute celles qui ont échoué au contrôle.","keep_valid_rows"],
+    ["equipment-rental","queue","긴급도 점수가 가장 높은 대여 건에 장비를 먼저 배정해.","highest_priority"],
+    ["equipment-rental","batch","We found a bad row. I haven't chosen a handling policy.",null],
+    ["equipment-rental","queue","Select a rental at random.",null],
+    ["museum-catalog","queue","Atiende primero el encargo con la prioridad más alta.","highest_priority"],
+    ["museum-catalog","batch","Only insert catalog rows that passed validation; drop the rest.","keep_valid_rows"],
+    ["museum-catalog","queue","Le dernier dossier arrivé passe avant tous les autres.","newest_first"],
+    ["museum-catalog","batch","Decline this entire import if even one entry fails its check.","reject_batch"],
+    ["museum-catalog","queue","이미 오래 기다린 의뢰부터, 접수 시각 순서대로 맡겨 줘.","oldest_first"],
+    ["museum-catalog","batch","검수를 통과하지 못한 파일은 묶음째 담당자의 확인을 기다리게 해.","quarantine_batch"],
+    ["museum-catalog","queue","Je ne sais pas encore si la date ou la priorité doit décider.",null],
+    ["museum-catalog","batch","Si hay errores, vuelve a pedir solo los campos que faltan.",null]
+  ]
+}

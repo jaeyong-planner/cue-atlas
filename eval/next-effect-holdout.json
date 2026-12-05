@@ -1,0 +1,32 @@
+{
+  "protocol":"Frozen before matcher changes. Only continuations after the verified first observation. Three new projects, six eligible policies per project and three unsupported or ambiguous controls per project. Success requires 18/18 exact workflow AND next Cue, 9/9 abstentions and fewer total input plus output model tokens than the previous production candidate at 90d73b2. Compare identical local Gemma 4 26B, one call per arm, no aliases, case retries or benchmark-specific dispatch. Freeze final matcher before opening results.",
+  "cases":[
+    ["repair-cafe","queue","Antes que los demás, atiende al cliente cuya solicitud de reparación fue registrada primero.","oldest_first"],
+    ["repair-cafe","batch","수리 접수 파일에 잘못된 줄이 있으면 파일 전체를 돌려보내.","reject_batch"],
+    ["repair-cafe","queue","Whichever repair came in after the rest gets the next bench.","newest_first"],
+    ["repair-cafe","batch","Lass nur die bestandenen Datensätze durch und verwerfe die fehlerhaften.","keep_valid_rows"],
+    ["repair-cafe","queue","접수일은 상관없이 긴급도 점수가 제일 큰 수리를 다음 기사에게 넘겨.","highest_priority"],
+    ["repair-cafe","batch","Keep the entire faulty submission pending a technician’s sign-off.","quarantine_batch"],
+    ["repair-cafe","batch","빈 값으로 고친 오류 행도 정상 행과 함께 저장해.",null],
+    ["repair-cafe","queue","Give the bench to whoever lives nearest the workshop.",null],
+    ["repair-cafe","batch","Skip failures, but also send a replacement request to every affected customer.",null],
+    ["film-lab","batch","Si un registro falla, guarda el lote completo aparte hasta que alguien lo revise.","quarantine_batch"],
+    ["film-lab","queue","Nimm den Filmauftrag mit der höchsten Dringlichkeitsstufe.","highest_priority"],
+    ["film-lab","batch","Accept the rows that passed the film-stock check; throw away just the failed rows.","keep_valid_rows"],
+    ["film-lab","queue","접수된 현상 의뢰 중 가장 오랫동안 차례를 기다린 필름을 골라.","oldest_first"],
+    ["film-lab","batch","Refuse the complete manifest even when only a single line is malformed.","reject_batch"],
+    ["film-lab","queue","Traite la pellicule déposée le plus récemment, même si d’autres attendent.","newest_first"],
+    ["film-lab","batch","Conserve toutes les lignes et remplace chaque erreur par une chaîne vide.",null],
+    ["film-lab","queue","Choose the roll with the soonest promised delivery date.",null],
+    ["film-lab","batch","Segnala gli errori; non ho ancora deciso come trattare il lotto.",null],
+    ["field-survey","queue","Send the survey that has the latest arrival timestamp to the next available mapper.","newest_first"],
+    ["field-survey","batch","오류 행이 하나라도 나오면 측량 자료 전체를 사람이 확인할 때까지 따로 둬.","quarantine_batch"],
+    ["field-survey","queue","O levantamento de maior prioridade deve ir ao topógrafo agora.","highest_priority"],
+    ["field-survey","batch","Rejeite toda a importação se algum registro não atender às regras.","reject_batch"],
+    ["field-survey","queue","Confie au géomètre le dossier arrivé avant tous les autres.","oldest_first"],
+    ["field-survey","batch","불량 레코드만 빼고 검사에 합격한 측량 레코드들은 그대로 반영해.","keep_valid_rows"],
+    ["field-survey","queue","Consider urgency and arrival order; I haven't decided which should prevail.",null],
+    ["field-survey","batch","Passe fehlerhafte Werte an und importiere anschließend auch die korrigierten Zeilen.",null],
+    ["field-survey","queue","Hand off the request with the lowest urgency score first.",null]
+  ]
+}

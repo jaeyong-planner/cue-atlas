@@ -1,0 +1,1508 @@
+{
+  "fixture": "task-wide-confirmation.json",
+  "model": "gemma4:26b",
+  "embedding_model": "qwen3-embedding:0.6b",
+  "checked_effects": true,
+  "rows": [
+    {
+      "case": 1,
+      "project": "map-restoration",
+      "observations": 2,
+      "expected": "oldest_first",
+      "selected": "oldest_first",
+      "status": "ready",
+      "exact": true,
+      "tasks": [
+        {
+          "span": [
+            0,
+            29
+          ],
+          "selected": "oldest_first",
+          "status": "ready"
+        }
+      ],
+      "input": 350,
+      "output": 7,
+      "llm_input": 101,
+      "embedding_query_input": 23,
+      "embedding_index_input": 226,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              29
+            ],
+            "candidates": [
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.4356
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.4009
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.3757
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.3684
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.3482
+              }
+            ],
+            "decision": "oldest_first",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.0328
+          }
+        ]
+      }
+    },
+    {
+      "case": 2,
+      "project": "map-restoration",
+      "observations": 2,
+      "expected": "keep_valid_rows",
+      "selected": null,
+      "status": "split_required",
+      "exact": false,
+      "tasks": [
+        {
+          "span": [
+            0,
+            35
+          ],
+          "selected": "keep_valid_rows",
+          "status": "ready"
+        },
+        {
+          "span": [
+            35,
+            72
+          ],
+          "selected": "reject_batch",
+          "status": "ready"
+        }
+      ],
+      "input": 164,
+      "output": 54,
+      "llm_input": 148,
+      "embedding_query_input": 16,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              35
+            ],
+            "candidates": [
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.4781
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.4762
+              },
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.4542
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.4455
+              },
+              {
+                "operation": "additional_side_effects",
+                "executable": false,
+                "score": 0.4169
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1019
+          },
+          {
+            "span": [
+              35,
+              72
+            ],
+            "candidates": [
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.5455
+              },
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.4934
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.4919
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.4287
+              },
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.3828
+              }
+            ],
+            "decision": "reject_batch",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.0479
+          }
+        ]
+      }
+    },
+    {
+      "case": 3,
+      "project": "map-restoration",
+      "observations": 2,
+      "expected": "highest_priority",
+      "selected": "highest_priority",
+      "status": "ready",
+      "exact": true,
+      "tasks": [
+        {
+          "span": [
+            0,
+            68
+          ],
+          "selected": "highest_priority",
+          "status": "ready"
+        }
+      ],
+      "input": 116,
+      "output": 6,
+      "llm_input": 98,
+      "embedding_query_input": 18,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              68
+            ],
+            "candidates": [
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.43
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.3488
+              },
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.3463
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.341
+              },
+              {
+                "operation": "highest_customer_value",
+                "executable": false,
+                "score": 0.3354
+              }
+            ],
+            "decision": "highest_priority",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1812
+          }
+        ]
+      }
+    },
+    {
+      "case": 4,
+      "project": "map-restoration",
+      "observations": 2,
+      "expected": "reject_batch",
+      "selected": "reject_batch",
+      "status": "ready",
+      "exact": true,
+      "tasks": [
+        {
+          "span": [
+            0,
+            66
+          ],
+          "selected": "reject_batch",
+          "status": "ready"
+        }
+      ],
+      "input": 150,
+      "output": 17,
+      "llm_input": 133,
+      "embedding_query_input": 17,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              47
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.4649
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.4315
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.4176
+              },
+              {
+                "operation": "additional_side_effects",
+                "executable": false,
+                "score": 0.3839
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.359
+              }
+            ],
+            "decision": "reject_batch",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1334
+          },
+          {
+            "span": [
+              47,
+              66
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.5646
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.4879
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.4686
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.4685
+              },
+              {
+                "operation": "additional_side_effects",
+                "executable": false,
+                "score": 0.4573
+              }
+            ],
+            "decision": "reject_batch",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1767
+          }
+        ]
+      }
+    },
+    {
+      "case": 5,
+      "project": "map-restoration",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "tasks": [
+        {
+          "span": [
+            0,
+            52
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "input": 111,
+      "output": 10,
+      "llm_input": 100,
+      "embedding_query_input": 11,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              52
+            ],
+            "candidates": [
+              {
+                "operation": "rank_by_another_attribute",
+                "executable": false,
+                "score": 0.4037
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.387
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.3793
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.3682
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.3605
+              }
+            ],
+            "decision": "rank_by_another_attribute",
+            "accepted": false,
+            "reason": "unsupported_or_unresolved",
+            "margin": null
+          }
+        ]
+      }
+    },
+    {
+      "case": 6,
+      "project": "map-restoration",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "tasks": [
+        {
+          "span": [
+            0,
+            21
+          ],
+          "selected": "keep_valid_rows",
+          "status": "ready"
+        },
+        {
+          "span": [
+            21,
+            55
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "input": 181,
+      "output": 19,
+      "llm_input": 169,
+      "embedding_query_input": 12,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              21
+            ],
+            "candidates": [
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.4377
+              },
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.4123
+              },
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.4081
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.4011
+              },
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.4005
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.0704
+          },
+          {
+            "span": [
+              21,
+              55
+            ],
+            "candidates": [
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.4607
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.4355
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.4151
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.3956
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.3839
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "accepted": false,
+            "reason": "outside_top_k",
+            "margin": null
+          }
+        ]
+      }
+    },
+    {
+      "case": 7,
+      "project": "tea-samples",
+      "observations": 2,
+      "expected": "quarantine_batch",
+      "selected": "quarantine_batch",
+      "status": "ready",
+      "exact": true,
+      "tasks": [
+        {
+          "span": [
+            0,
+            30
+          ],
+          "selected": "quarantine_batch",
+          "status": "ready"
+        }
+      ],
+      "input": 131,
+      "output": 7,
+      "llm_input": 108,
+      "embedding_query_input": 23,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              30
+            ],
+            "candidates": [
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.396
+              },
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.3361
+              },
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.3148
+              },
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.2813
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.2696
+              }
+            ],
+            "decision": "quarantine_batch",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1599
+          }
+        ]
+      }
+    },
+    {
+      "case": 8,
+      "project": "tea-samples",
+      "observations": 2,
+      "expected": "newest_first",
+      "selected": null,
+      "status": "no_match",
+      "exact": false,
+      "tasks": [
+        {
+          "span": [
+            0,
+            70
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "input": 115,
+      "output": 7,
+      "llm_input": 100,
+      "embedding_query_input": 15,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              70
+            ],
+            "candidates": [
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.5743
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.4921
+              },
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.4701
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.4564
+              },
+              {
+                "operation": "rank_by_another_attribute",
+                "executable": false,
+                "score": 0.4559
+              }
+            ],
+            "decision": "newest_first",
+            "accepted": false,
+            "reason": "insufficient_margin",
+            "margin": 0.0179
+          }
+        ]
+      }
+    },
+    {
+      "case": 9,
+      "project": "tea-samples",
+      "observations": 2,
+      "expected": "reject_batch",
+      "selected": "reject_batch",
+      "status": "ready",
+      "exact": true,
+      "tasks": [
+        {
+          "span": [
+            0,
+            65
+          ],
+          "selected": "reject_batch",
+          "status": "ready"
+        }
+      ],
+      "input": 129,
+      "output": 6,
+      "llm_input": 110,
+      "embedding_query_input": 19,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              65
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.4674
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.4411
+              },
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.4395
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.3896
+              },
+              {
+                "operation": "additional_side_effects",
+                "executable": false,
+                "score": 0.32
+              }
+            ],
+            "decision": "reject_batch",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1263
+          }
+        ]
+      }
+    },
+    {
+      "case": 10,
+      "project": "tea-samples",
+      "observations": 2,
+      "expected": "oldest_first",
+      "selected": "oldest_first",
+      "status": "ready",
+      "exact": true,
+      "tasks": [
+        {
+          "span": [
+            0,
+            66
+          ],
+          "selected": "oldest_first",
+          "status": "ready"
+        }
+      ],
+      "input": 119,
+      "output": 7,
+      "llm_input": 101,
+      "embedding_query_input": 18,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              66
+            ],
+            "candidates": [
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.634
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.614
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.5997
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.5516
+              },
+              {
+                "operation": "rank_by_another_attribute",
+                "executable": false,
+                "score": 0.512
+              }
+            ],
+            "decision": "oldest_first",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.12
+          }
+        ]
+      }
+    },
+    {
+      "case": 11,
+      "project": "tea-samples",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "tasks": [
+        {
+          "span": [
+            0,
+            79
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "input": 164,
+      "output": 25,
+      "llm_input": 148,
+      "embedding_query_input": 16,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              50
+            ],
+            "candidates": [
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.5838
+              },
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.4637
+              },
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.4274
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.4056
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.4027
+              }
+            ],
+            "decision": "modify_invalid_rows_and_import_them",
+            "accepted": false,
+            "reason": "unsupported_or_unresolved",
+            "margin": null
+          },
+          {
+            "span": [
+              50,
+              79
+            ],
+            "candidates": [
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.4864
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.4668
+              },
+              {
+                "operation": "additional_side_effects",
+                "executable": false,
+                "score": 0.4161
+              },
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.4143
+              },
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.4123
+              }
+            ],
+            "decision": "modify_invalid_rows_and_import_them",
+            "accepted": false,
+            "reason": "unsupported_or_unresolved",
+            "margin": null
+          }
+        ]
+      }
+    },
+    {
+      "case": 12,
+      "project": "tea-samples",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "tasks": [
+        {
+          "span": [
+            0,
+            46
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "input": 107,
+      "output": 8,
+      "llm_input": 95,
+      "embedding_query_input": 12,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              46
+            ],
+            "candidates": [
+              {
+                "operation": "highest_customer_value",
+                "executable": false,
+                "score": 0.599
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.5438
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.5362
+              },
+              {
+                "operation": "rank_by_another_attribute",
+                "executable": false,
+                "score": 0.5253
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.5192
+              }
+            ],
+            "decision": "highest_customer_value",
+            "accepted": false,
+            "reason": "unsupported_or_unresolved",
+            "margin": null
+          }
+        ]
+      }
+    },
+    {
+      "case": 13,
+      "project": "prop-library",
+      "observations": 2,
+      "expected": "quarantine_batch",
+      "selected": "quarantine_batch",
+      "status": "ready",
+      "exact": true,
+      "tasks": [
+        {
+          "span": [
+            0,
+            91
+          ],
+          "selected": "quarantine_batch",
+          "status": "ready"
+        }
+      ],
+      "input": 135,
+      "output": 7,
+      "llm_input": 109,
+      "embedding_query_input": 26,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              91
+            ],
+            "candidates": [
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.4807
+              },
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.3259
+              },
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.3003
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.299
+              },
+              {
+                "operation": "highest_customer_value",
+                "executable": false,
+                "score": 0.2924
+              }
+            ],
+            "decision": "quarantine_batch",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.2548
+          }
+        ]
+      }
+    },
+    {
+      "case": 14,
+      "project": "prop-library",
+      "observations": 2,
+      "expected": "highest_priority",
+      "selected": "highest_priority",
+      "status": "ready",
+      "exact": true,
+      "tasks": [
+        {
+          "span": [
+            0,
+            38
+          ],
+          "selected": "highest_priority",
+          "status": "ready"
+        }
+      ],
+      "input": 132,
+      "output": 6,
+      "llm_input": 104,
+      "embedding_query_input": 28,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              38
+            ],
+            "candidates": [
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.4999
+              },
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.4446
+              },
+              {
+                "operation": "rank_by_another_attribute",
+                "executable": false,
+                "score": 0.3849
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.3519
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.3408
+              }
+            ],
+            "decision": "highest_priority",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1553
+          }
+        ]
+      }
+    },
+    {
+      "case": 15,
+      "project": "prop-library",
+      "observations": 2,
+      "expected": "keep_valid_rows",
+      "selected": null,
+      "status": "no_match",
+      "exact": false,
+      "tasks": [
+        {
+          "span": [
+            0,
+            50
+          ],
+          "selected": "keep_valid_rows",
+          "status": "ready"
+        },
+        {
+          "span": [
+            50,
+            77
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "input": 200,
+      "output": 19,
+      "llm_input": 173,
+      "embedding_query_input": 27,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              50
+            ],
+            "candidates": [
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.5761
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.5089
+              },
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.503
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.4614
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.4594
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1673
+          },
+          {
+            "span": [
+              50,
+              77
+            ],
+            "candidates": [
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.3274
+              },
+              {
+                "operation": "additional_side_effects",
+                "executable": false,
+                "score": 0.291
+              },
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.2709
+              },
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.2672
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.2528
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "accepted": false,
+            "reason": "outside_top_k",
+            "margin": null
+          }
+        ]
+      }
+    },
+    {
+      "case": 16,
+      "project": "prop-library",
+      "observations": 2,
+      "expected": "newest_first",
+      "selected": "newest_first",
+      "status": "ready",
+      "exact": true,
+      "tasks": [
+        {
+          "span": [
+            0,
+            59
+          ],
+          "selected": "newest_first",
+          "status": "ready"
+        }
+      ],
+      "input": 109,
+      "output": 7,
+      "llm_input": 93,
+      "embedding_query_input": 16,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              59
+            ],
+            "candidates": [
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.5942
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.5624
+              },
+              {
+                "operation": "lowest_urgency",
+                "executable": false,
+                "score": 0.549
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.5218
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.5209
+              }
+            ],
+            "decision": "newest_first",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1317
+          }
+        ]
+      }
+    },
+    {
+      "case": 17,
+      "project": "prop-library",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "tasks": [
+        {
+          "span": [
+            0,
+            29
+          ],
+          "selected": "keep_valid_rows",
+          "status": "ready"
+        },
+        {
+          "span": [
+            29,
+            72
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "input": 197,
+      "output": 19,
+      "llm_input": 180,
+      "embedding_query_input": 17,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              29
+            ],
+            "candidates": [
+              {
+                "operation": "keep_valid_rows",
+                "executable": true,
+                "score": 0.6443
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "executable": false,
+                "score": 0.5262
+              },
+              {
+                "operation": "reject_batch",
+                "executable": true,
+                "score": 0.48
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.3591
+              },
+              {
+                "operation": "highest_customer_value",
+                "executable": false,
+                "score": 0.3323
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.2181
+          },
+          {
+            "span": [
+              29,
+              72
+            ],
+            "candidates": [
+              {
+                "operation": "import_and_notify",
+                "executable": false,
+                "score": 0.5819
+              },
+              {
+                "operation": "quarantine_batch",
+                "executable": true,
+                "score": 0.4536
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.4514
+              },
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.4114
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.4004
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "accepted": false,
+            "reason": "outside_top_k",
+            "margin": null
+          }
+        ]
+      }
+    },
+    {
+      "case": 18,
+      "project": "prop-library",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "tasks": [
+        {
+          "span": [
+            0,
+            85
+          ],
+          "selected": null,
+          "status": "no_match"
+        }
+      ],
+      "input": 120,
+      "output": 3,
+      "llm_input": 102,
+      "embedding_query_input": 18,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "mode": "vector",
+        "eligible": 6,
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              85
+            ],
+            "candidates": [
+              {
+                "operation": "highest_priority",
+                "executable": true,
+                "score": 0.6006
+              },
+              {
+                "operation": "earliest_due_date",
+                "executable": false,
+                "score": 0.5948
+              },
+              {
+                "operation": "oldest_first",
+                "executable": true,
+                "score": 0.5858
+              },
+              {
+                "operation": "rank_by_another_attribute",
+                "executable": false,
+                "score": 0.5424
+              },
+              {
+                "operation": "newest_first",
+                "executable": true,
+                "score": 0.54
+              }
+            ],
+            "decision": "?",
+            "accepted": false,
+            "reason": "unsupported_or_unresolved",
+            "margin": null
+          }
+        ]
+      }
+    }
+  ],
+  "eligible_exact": 9,
+  "abstained_correctly": 6,
+  "input": 2730,
+  "output": 234
+}

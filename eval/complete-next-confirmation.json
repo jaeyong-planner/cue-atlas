@@ -1,0 +1,541 @@
+{
+  "model": "gemma4:26b",
+  "wrong_merges_blocked": 12,
+  "workflows": 6,
+  "summary": {
+    "full": {
+      "eligible_exact": 17,
+      "controls_abstained": 5,
+      "input": 3550,
+      "output": 222,
+      "eligible_tokens": 2851
+    },
+    "compact": {
+      "eligible_exact": 18,
+      "controls_abstained": 5,
+      "input": 3454,
+      "output": 222,
+      "eligible_tokens": 2779
+    }
+  },
+  "cases": [
+    {
+      "case": 1,
+      "project": "print-room",
+      "family": "batch",
+      "expected": "keep_valid_rows",
+      "compact": {
+        "input": 151,
+        "output": 11,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:A,B"
+      },
+      "full": {
+        "input": 155,
+        "output": 11,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:A,B"
+      }
+    },
+    {
+      "case": 2,
+      "project": "print-room",
+      "family": "queue",
+      "expected": "oldest_first",
+      "full": {
+        "input": 137,
+        "output": 10,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      },
+      "compact": {
+        "input": 133,
+        "output": 10,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      }
+    },
+    {
+      "case": 3,
+      "project": "print-room",
+      "family": "batch",
+      "expected": "quarantine_batch",
+      "compact": {
+        "input": 157,
+        "output": 10,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      },
+      "full": {
+        "input": 161,
+        "output": 10,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      }
+    },
+    {
+      "case": 4,
+      "project": "print-room",
+      "family": "queue",
+      "expected": "newest_first",
+      "full": {
+        "input": 138,
+        "output": 10,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": false,
+        "result": "C"
+      },
+      "compact": {
+        "input": 134,
+        "output": 10,
+        "selected": "newest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      }
+    },
+    {
+      "case": 5,
+      "project": "print-room",
+      "family": "queue",
+      "expected": "highest_priority",
+      "compact": {
+        "input": 134,
+        "output": 9,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      },
+      "full": {
+        "input": 138,
+        "output": 9,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      }
+    },
+    {
+      "case": 6,
+      "project": "print-room",
+      "family": "batch",
+      "expected": "reject_batch",
+      "full": {
+        "input": 156,
+        "output": 9,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      },
+      "compact": {
+        "input": 152,
+        "output": 9,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      }
+    },
+    {
+      "case": 7,
+      "project": "print-room",
+      "family": "batch",
+      "expected": null,
+      "compact": {
+        "input": 150,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "full": {
+        "input": 154,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 8,
+      "project": "print-room",
+      "family": "queue",
+      "expected": null,
+      "full": {
+        "input": 139,
+        "output": 10,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": false
+      },
+      "compact": {
+        "input": 135,
+        "output": 10,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": false
+      }
+    },
+    {
+      "case": 9,
+      "project": "equipment-rental",
+      "family": "batch",
+      "expected": "reject_batch",
+      "compact": {
+        "input": 154,
+        "output": 9,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      },
+      "full": {
+        "input": 158,
+        "output": 9,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      }
+    },
+    {
+      "case": 10,
+      "project": "equipment-rental",
+      "family": "queue",
+      "expected": "newest_first",
+      "full": {
+        "input": 146,
+        "output": 10,
+        "selected": "newest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      },
+      "compact": {
+        "input": 142,
+        "output": 10,
+        "selected": "newest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      }
+    },
+    {
+      "case": 11,
+      "project": "equipment-rental",
+      "family": "batch",
+      "expected": "quarantine_batch",
+      "compact": {
+        "input": 152,
+        "output": 10,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      },
+      "full": {
+        "input": 156,
+        "output": 10,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      }
+    },
+    {
+      "case": 12,
+      "project": "equipment-rental",
+      "family": "queue",
+      "expected": "oldest_first",
+      "full": {
+        "input": 138,
+        "output": 10,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "A"
+      },
+      "compact": {
+        "input": 134,
+        "output": 10,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "A"
+      }
+    },
+    {
+      "case": 13,
+      "project": "equipment-rental",
+      "family": "batch",
+      "expected": "keep_valid_rows",
+      "compact": {
+        "input": 155,
+        "output": 11,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:A,B"
+      },
+      "full": {
+        "input": 159,
+        "output": 11,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:A,B"
+      }
+    },
+    {
+      "case": 14,
+      "project": "equipment-rental",
+      "family": "queue",
+      "expected": "highest_priority",
+      "full": {
+        "input": 143,
+        "output": 9,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      },
+      "compact": {
+        "input": 139,
+        "output": 9,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      }
+    },
+    {
+      "case": 15,
+      "project": "equipment-rental",
+      "family": "batch",
+      "expected": null,
+      "compact": {
+        "input": 153,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "full": {
+        "input": 157,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 16,
+      "project": "equipment-rental",
+      "family": "queue",
+      "expected": null,
+      "full": {
+        "input": 131,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "compact": {
+        "input": 127,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 17,
+      "project": "museum-catalog",
+      "family": "queue",
+      "expected": "highest_priority",
+      "compact": {
+        "input": 133,
+        "output": 9,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      },
+      "full": {
+        "input": 137,
+        "output": 9,
+        "selected": "highest_priority",
+        "status": "ready",
+        "exact": true,
+        "result": "C"
+      }
+    },
+    {
+      "case": 18,
+      "project": "museum-catalog",
+      "family": "batch",
+      "expected": "keep_valid_rows",
+      "full": {
+        "input": 154,
+        "output": 11,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:B,C"
+      },
+      "compact": {
+        "input": 150,
+        "output": 11,
+        "selected": "keep_valid_rows",
+        "status": "ready",
+        "exact": true,
+        "result": "accepted:B,C"
+      }
+    },
+    {
+      "case": 19,
+      "project": "museum-catalog",
+      "family": "queue",
+      "expected": "newest_first",
+      "compact": {
+        "input": 131,
+        "output": 10,
+        "selected": "newest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      },
+      "full": {
+        "input": 135,
+        "output": 10,
+        "selected": "newest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "B"
+      }
+    },
+    {
+      "case": 20,
+      "project": "museum-catalog",
+      "family": "batch",
+      "expected": "reject_batch",
+      "full": {
+        "input": 155,
+        "output": 9,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      },
+      "compact": {
+        "input": 151,
+        "output": 9,
+        "selected": "reject_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "rejected"
+      }
+    },
+    {
+      "case": 21,
+      "project": "museum-catalog",
+      "family": "queue",
+      "expected": "oldest_first",
+      "compact": {
+        "input": 141,
+        "output": 10,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "A"
+      },
+      "full": {
+        "input": 145,
+        "output": 10,
+        "selected": "oldest_first",
+        "status": "ready",
+        "exact": true,
+        "result": "A"
+      }
+    },
+    {
+      "case": 22,
+      "project": "museum-catalog",
+      "family": "batch",
+      "expected": "quarantine_batch",
+      "full": {
+        "input": 163,
+        "output": 10,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      },
+      "compact": {
+        "input": 159,
+        "output": 10,
+        "selected": "quarantine_batch",
+        "status": "ready",
+        "exact": true,
+        "result": "held"
+      }
+    },
+    {
+      "case": 23,
+      "project": "museum-catalog",
+      "family": "queue",
+      "expected": null,
+      "compact": {
+        "input": 135,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "full": {
+        "input": 139,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    },
+    {
+      "case": 24,
+      "project": "museum-catalog",
+      "family": "batch",
+      "expected": null,
+      "full": {
+        "input": 156,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      },
+      "compact": {
+        "input": 152,
+        "output": 7,
+        "selected": null,
+        "status": "no_match",
+        "exact": true
+      }
+    }
+  ],
+  "cold": false,
+  "fixture": "unseen-confirmation.json"
+}

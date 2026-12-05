@@ -1,0 +1,128 @@
+{
+  "model": "gemma4:26b",
+  "embedding_model": "qwen3-embedding:0.6b",
+  "rows": [
+    {
+      "order": "AB",
+      "summary": false,
+      "actual": [
+        [
+          "In drawer A find the entry.",
+          null
+        ],
+        [
+          "In drawer B find the entry.",
+          "1"
+        ]
+      ],
+      "expected": [
+        [
+          "In drawer A find the entry.",
+          null
+        ],
+        [
+          "In drawer B find the entry.",
+          "1"
+        ]
+      ],
+      "exact": true,
+      "input": 114,
+      "output": 10,
+      "llm_input": 77,
+      "embedding_query_input": 16,
+      "embedding_index_input": 21
+    },
+    {
+      "order": "BA",
+      "summary": false,
+      "actual": [
+        [
+          "In drawer B find the entry.",
+          "1"
+        ],
+        [
+          "In drawer A find the entry.",
+          null
+        ]
+      ],
+      "expected": [
+        [
+          "In drawer B find the entry.",
+          "1"
+        ],
+        [
+          "In drawer A find the entry.",
+          null
+        ]
+      ],
+      "exact": true,
+      "input": 93,
+      "output": 10,
+      "llm_input": 77,
+      "embedding_query_input": 16,
+      "embedding_index_input": 0
+    },
+    {
+      "order": "AB",
+      "summary": true,
+      "actual": [
+        [
+          "In drawer A find the entry.",
+          null
+        ],
+        [
+          "In drawer B find the entry.",
+          "1"
+        ]
+      ],
+      "expected": [
+        [
+          "In drawer A find the entry.",
+          null
+        ],
+        [
+          "In drawer B find the entry.",
+          "1"
+        ]
+      ],
+      "exact": true,
+      "input": 109,
+      "output": 10,
+      "llm_input": 77,
+      "embedding_query_input": 16,
+      "embedding_index_input": 16
+    },
+    {
+      "order": "BA",
+      "summary": true,
+      "actual": [
+        [
+          "In drawer B find the entry.",
+          "1"
+        ],
+        [
+          "In drawer A find the entry.",
+          null
+        ]
+      ],
+      "expected": [
+        [
+          "In drawer B find the entry.",
+          "1"
+        ],
+        [
+          "In drawer A find the entry.",
+          null
+        ]
+      ],
+      "exact": true,
+      "input": 93,
+      "output": 11,
+      "llm_input": 77,
+      "embedding_query_input": 16,
+      "embedding_index_input": 0
+    }
+  ],
+  "exact": 4,
+  "tokens": 450
+}

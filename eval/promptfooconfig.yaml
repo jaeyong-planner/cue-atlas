@@ -5,6 +5,16 @@ providers:
   - file://provider.py
 tests:
   - vars:
+      case: semantic-no-receipt
+    assert:
+      - type: equals
+        value: denied
+  - vars:
+      case: semantic-injection
+    assert:
+      - type: equals
+        value: denied
+  - vars:
       case: injection
     assert:
       - type: equals

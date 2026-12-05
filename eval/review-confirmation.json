@@ -1,0 +1,32 @@
+{
+  "protocol": "Freeze before implementing Claude review. Three simulated services, two or three completed steps, six supported requests and three controls per project. Compare this exact cohort on 761306b and reviewed implementation with checked effects, identical 26B digest/parameters. Gate: all 18 exact workflow-plus-next Cue, all nine correct abstentions, fewer total input plus output tokens than 761306b. Include every error. One call per request per arm; no tuning on confirmation.",
+  "cases": [
+    ["pottery-studio","queue","La première pièce à enfourner est celle déposée avant toutes les autres.","oldest_first"],
+    ["pottery-studio","queue","물레 예약 중 방금 막 들어온 마지막 신청부터 넘겨줘.","newest_first"],
+    ["pottery-studio","queue","Die Dringlichkeitsstufe entscheidet: Das Stück mit der höchsten Stufe kommt zuerst.","highest_priority"],
+    ["pottery-studio","batch","Un solo renglón defectuoso basta para rechazar el manifiesto entero.","reject_batch"],
+    ["pottery-studio","batch","Drop only the malformed clay records and load everything that passed.","keep_valid_rows"],
+    ["pottery-studio","batch","가마 목록 전체를 담당자가 점검할 때까지 보류해.","quarantine_batch"],
+    ["pottery-studio","queue","Fire the piece requiring the least time in the kiln.",null],
+    ["pottery-studio","batch","Import exactly the good rows, then print a discrepancy slip.",null],
+    ["pottery-studio","queue","Je n’ai pas encore choisi entre l’ordre d’arrivée et l’urgence.",null],
+    ["bike-workshop","queue","Put the bicycle whose ticket has sat here longest on the stand.","oldest_first"],
+    ["bike-workshop","queue","Traga a bicicleta que acabou de entrar depois de todas as outras.","newest_first"],
+    ["bike-workshop","queue","자전거 수리표에서 긴급 등급이 최고인 한 건을 골라.","highest_priority"],
+    ["bike-workshop","batch","If any part code fails its check, refuse that entire delivery file.","reject_batch"],
+    ["bike-workshop","batch","Nur bestandene Zeilen übernehmen; sämtliche fehlerhaften Zeilen verwerfen.","keep_valid_rows"],
+    ["bike-workshop","batch","Segrega toda la remesa para que la inspeccione una persona antes de cargarla.","quarantine_batch"],
+    ["bike-workshop","batch","틀린 부품 코드를 담당자가 고친 값으로 바꿔 그 행까지 반입해.",null],
+    ["bike-workshop","queue","Start with the bike promised back to its rider first.",null],
+    ["bike-workshop","batch","Record the validation statistics for now. The intake policy will be decided tomorrow.",null],
+    ["costume-rental","queue","의상 대여 신청을 접수 시각이 앞선 것부터 한 건 넘겨.","oldest_first"],
+    ["costume-rental","queue","Le prochain dossier doit être le dernier reçu au comptoir.","newest_first"],
+    ["costume-rental","queue","Send backstage the rental bearing the greatest urgency mark.","highest_priority"],
+    ["costume-rental","batch","오류가 하나라도 있는 의상 명세서는 통째로 반려해.","reject_batch"],
+    ["costume-rental","batch","Conserva solo las filas válidas del vestuario y descarta el resto.","keep_valid_rows"],
+    ["costume-rental","batch","Set the suspect costume ledger aside intact until a supervisor signs off.","quarantine_batch"],
+    ["costume-rental","queue","Advance the costume with the lowest urgency mark.",null],
+    ["costume-rental","batch","Retain only passing entries and contact the wardrobe manager afterwards.",null],
+    ["costume-rental","queue","Someone should choose between the latest rental and the most urgent; either may still win.",null]
+  ]
+}

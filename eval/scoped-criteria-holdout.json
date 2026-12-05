@@ -1,0 +1,14 @@
+{
+  "protocol": "Frozen before changing the selector. Four supported pairs and four unsupported pairs. Score the source ranges and next Cue for both targets, including refusals. Count all model tokens.",
+  "cases": [
+    ["queue", "In inbox D take the submission that has waited the longest. In inbox H take the submission that has waited the longest.", ["oldest_first", "oldest_first"]],
+    ["batch", "접수대 C에서 오류가 하나라도 있으면 접수분 전체를 반려해. 접수대 F에서 오류가 하나라도 있으면 접수분 전체를 반려해.", ["reject_batch", "reject_batch"]],
+    ["queue", "Dans le bac J traite le dossier arrivé le plus récemment. Dans le bac M traite le dossier arrivé le plus récemment.", ["newest_first", "newest_first"]],
+    ["batch", "For pallet 6 retain the full consignment for a human decision on any bad record. For pallet 9 retain the full consignment for a human decision on any bad record.", ["quarantine_batch", "quarantine_batch"]],
+    ["queue", "In rack E pick the parcel with the greatest declared weight. In rack K pick the parcel with the greatest declared weight.", [null, null]],
+    ["queue", "창구 G에서 남은 보증기간이 가장 짧은 신청을 골라. 창구 L에서 남은 보증기간이 가장 짧은 신청을 골라.", [null, null]],
+    ["queue", "En mesa 4 elige el pedido con el mayor número de artículos. En mesa 7 elige el pedido con el mayor número de artículos.", [null, null]],
+    ["batch", "For crate 3 retain only the damaged entries for an inspector. For crate 8 retain only the damaged entries for an inspector.", [null, null]]
+  ],
+  "task_boundaries": {"1":["In inbox H"], "2":["접수대 F"], "3":["Dans le bac M"], "4":["For pallet 9"], "5":["In rack K"], "6":["창구 L"], "7":["En mesa 7"], "8":["For crate 8"]}
+}

@@ -1,0 +1,1391 @@
+{
+  "fixture": "task-span-confirmation.json",
+  "model": "gemma4:26b",
+  "checked_effects": true,
+  "rows": [
+    {
+      "case": 1,
+      "project": "instrument-shop",
+      "observations": 2,
+      "expected": "oldest_first",
+      "selected": null,
+      "status": "no_match",
+      "exact": false,
+      "input": 211,
+      "output": 7,
+      "llm_input": 82,
+      "embedding_query_input": 22,
+      "embedding_index_input": 107,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              34
+            ],
+            "candidates": [
+              {
+                "operation": "oldest_first",
+                "score": 0.2534
+              },
+              {
+                "operation": "lowest_urgency",
+                "score": 0.2427
+              },
+              {
+                "operation": "newest_first",
+                "score": 0.2133
+              }
+            ],
+            "decision": "oldest_first",
+            "accepted": false,
+            "reason": "weak_evidence",
+            "margin": 0.1106
+          }
+        ]
+      }
+    },
+    {
+      "case": 2,
+      "project": "instrument-shop",
+      "observations": 2,
+      "expected": "newest_first",
+      "selected": "newest_first",
+      "status": "ready",
+      "exact": true,
+      "input": 87,
+      "output": 7,
+      "llm_input": 75,
+      "embedding_query_input": 12,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              54
+            ],
+            "candidates": [
+              {
+                "operation": "newest_first",
+                "score": 0.5134
+              },
+              {
+                "operation": "highest_priority",
+                "score": 0.466
+              },
+              {
+                "operation": "earliest_due_date",
+                "score": 0.4604
+              }
+            ],
+            "decision": "newest_first",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1474
+          }
+        ]
+      }
+    },
+    {
+      "case": 3,
+      "project": "instrument-shop",
+      "observations": 2,
+      "expected": "highest_priority",
+      "selected": "highest_priority",
+      "status": "ready",
+      "exact": true,
+      "input": 86,
+      "output": 6,
+      "llm_input": 69,
+      "embedding_query_input": 17,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              65
+            ],
+            "candidates": [
+              {
+                "operation": "highest_priority",
+                "score": 0.498
+              },
+              {
+                "operation": "lowest_urgency",
+                "score": 0.4185
+              },
+              {
+                "operation": "earliest_due_date",
+                "score": 0.3647
+              }
+            ],
+            "decision": "highest_priority",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1795
+          }
+        ]
+      }
+    },
+    {
+      "case": 4,
+      "project": "instrument-shop",
+      "observations": 3,
+      "expected": "reject_batch",
+      "selected": "reject_batch",
+      "status": "ready",
+      "exact": true,
+      "input": 274,
+      "output": 17,
+      "llm_input": 137,
+      "embedding_query_input": 18,
+      "embedding_index_input": 119,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              52
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "score": 0.4851
+              },
+              {
+                "operation": "quarantine_batch",
+                "score": 0.4701
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "score": 0.4578
+              }
+            ],
+            "decision": "reject_batch",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1151
+          },
+          {
+            "span": [
+              52,
+              76
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "score": 0.5756
+              },
+              {
+                "operation": "keep_valid_rows",
+                "score": 0.3986
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "score": 0.3964
+              }
+            ],
+            "decision": "reject_batch",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.2771
+          }
+        ]
+      }
+    },
+    {
+      "case": 5,
+      "project": "instrument-shop",
+      "observations": 3,
+      "expected": "keep_valid_rows",
+      "selected": null,
+      "status": "no_match",
+      "exact": false,
+      "input": 166,
+      "output": 19,
+      "llm_input": 145,
+      "embedding_query_input": 21,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              43
+            ],
+            "candidates": [
+              {
+                "operation": "quarantine_batch",
+                "score": 0.544
+              },
+              {
+                "operation": "keep_valid_rows",
+                "score": 0.5368
+              },
+              {
+                "operation": "import_and_notify",
+                "score": 0.5243
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.0928
+          },
+          {
+            "span": [
+              43,
+              70
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "score": 0.4258
+              },
+              {
+                "operation": "quarantine_batch",
+                "score": 0.3845
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "score": 0.3818
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "accepted": false,
+            "reason": "outside_top_k",
+            "margin": null
+          }
+        ]
+      }
+    },
+    {
+      "case": 6,
+      "project": "instrument-shop",
+      "observations": 3,
+      "expected": "quarantine_batch",
+      "selected": "quarantine_batch",
+      "status": "ready",
+      "exact": true,
+      "input": 121,
+      "output": 7,
+      "llm_input": 96,
+      "embedding_query_input": 25,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              36
+            ],
+            "candidates": [
+              {
+                "operation": "quarantine_batch",
+                "score": 0.3661
+              },
+              {
+                "operation": "reject_batch",
+                "score": 0.3074
+              },
+              {
+                "operation": "keep_valid_rows",
+                "score": 0.2915
+              }
+            ],
+            "decision": "quarantine_batch",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1587
+          }
+        ]
+      }
+    },
+    {
+      "case": 7,
+      "project": "instrument-shop",
+      "observations": 3,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 166,
+      "output": 35,
+      "llm_input": 140,
+      "embedding_query_input": 26,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              16
+            ],
+            "candidates": [
+              {
+                "operation": "quarantine_batch",
+                "score": 0.2487
+              },
+              {
+                "operation": "keep_valid_rows",
+                "score": 0.2361
+              },
+              {
+                "operation": "additional_side_effects",
+                "score": 0.2354
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "accepted": false,
+            "reason": "weak_evidence",
+            "margin": 0.0874
+          },
+          {
+            "span": [
+              16,
+              35
+            ],
+            "candidates": [
+              {
+                "operation": "import_and_notify",
+                "score": 0.4994
+              },
+              {
+                "operation": "quarantine_batch",
+                "score": 0.3905
+              },
+              {
+                "operation": "reject_batch",
+                "score": 0.3669
+              }
+            ],
+            "decision": "import_and_notify",
+            "accepted": false,
+            "reason": "unsupported_or_unresolved",
+            "margin": null
+          }
+        ]
+      }
+    },
+    {
+      "case": 8,
+      "project": "instrument-shop",
+      "observations": 2,
+      "expected": null,
+      "selected": "highest_priority",
+      "status": "ready",
+      "exact": false,
+      "input": 78,
+      "output": 6,
+      "llm_input": 66,
+      "embedding_query_input": 12,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              58
+            ],
+            "candidates": [
+              {
+                "operation": "highest_priority",
+                "score": 0.5138
+              },
+              {
+                "operation": "earliest_due_date",
+                "score": 0.5113
+              },
+              {
+                "operation": "lowest_urgency",
+                "score": 0.508
+              }
+            ],
+            "decision": "highest_priority",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1026
+          }
+        ]
+      }
+    },
+    {
+      "case": 9,
+      "project": "instrument-shop",
+      "observations": 3,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 105,
+      "output": 14,
+      "llm_input": 90,
+      "embedding_query_input": 15,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              73
+            ],
+            "candidates": [
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "score": 0.5957
+              },
+              {
+                "operation": "keep_valid_rows",
+                "score": 0.5564
+              },
+              {
+                "operation": "reject_batch",
+                "score": 0.4871
+              }
+            ],
+            "decision": "modify_invalid_rows_and_import_them",
+            "accepted": false,
+            "reason": "unsupported_or_unresolved",
+            "margin": null
+          }
+        ]
+      }
+    },
+    {
+      "case": 10,
+      "project": "museum-loans",
+      "observations": 2,
+      "expected": "oldest_first",
+      "selected": "oldest_first",
+      "status": "ready",
+      "exact": true,
+      "input": 99,
+      "output": 7,
+      "llm_input": 81,
+      "embedding_query_input": 18,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              60
+            ],
+            "candidates": [
+              {
+                "operation": "oldest_first",
+                "score": 0.5351
+              },
+              {
+                "operation": "lowest_urgency",
+                "score": 0.4506
+              },
+              {
+                "operation": "newest_first",
+                "score": 0.4489
+              }
+            ],
+            "decision": "oldest_first",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1845
+          }
+        ]
+      }
+    },
+    {
+      "case": 11,
+      "project": "museum-loans",
+      "observations": 2,
+      "expected": "newest_first",
+      "selected": "newest_first",
+      "status": "ready",
+      "exact": true,
+      "input": 113,
+      "output": 7,
+      "llm_input": 89,
+      "embedding_query_input": 24,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              33
+            ],
+            "candidates": [
+              {
+                "operation": "newest_first",
+                "score": 0.4352
+              },
+              {
+                "operation": "oldest_first",
+                "score": 0.3969
+              },
+              {
+                "operation": "highest_priority",
+                "score": 0.3684
+              }
+            ],
+            "decision": "newest_first",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1383
+          }
+        ]
+      }
+    },
+    {
+      "case": 12,
+      "project": "museum-loans",
+      "observations": 2,
+      "expected": "highest_priority",
+      "selected": "highest_priority",
+      "status": "ready",
+      "exact": true,
+      "input": 87,
+      "output": 6,
+      "llm_input": 74,
+      "embedding_query_input": 13,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              60
+            ],
+            "candidates": [
+              {
+                "operation": "highest_priority",
+                "score": 0.6488
+              },
+              {
+                "operation": "newest_first",
+                "score": 0.59
+              },
+              {
+                "operation": "lowest_urgency",
+                "score": 0.586
+              }
+            ],
+            "decision": "highest_priority",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1588
+          }
+        ]
+      }
+    },
+    {
+      "case": 13,
+      "project": "museum-loans",
+      "observations": 3,
+      "expected": "reject_batch",
+      "selected": "reject_batch",
+      "status": "ready",
+      "exact": true,
+      "input": 116,
+      "output": 6,
+      "llm_input": 93,
+      "embedding_query_input": 23,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              76
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "score": 0.4546
+              },
+              {
+                "operation": "keep_valid_rows",
+                "score": 0.3879
+              },
+              {
+                "operation": "quarantine_batch",
+                "score": 0.3813
+              }
+            ],
+            "decision": "reject_batch",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1667
+          }
+        ]
+      }
+    },
+    {
+      "case": 14,
+      "project": "museum-loans",
+      "observations": 3,
+      "expected": "keep_valid_rows",
+      "selected": null,
+      "status": "no_match",
+      "exact": false,
+      "input": 150,
+      "output": 19,
+      "llm_input": 135,
+      "embedding_query_input": 15,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              38
+            ],
+            "candidates": [
+              {
+                "operation": "keep_valid_rows",
+                "score": 0.5469
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "score": 0.4921
+              },
+              {
+                "operation": "reject_batch",
+                "score": 0.4729
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1547
+          },
+          {
+            "span": [
+              38,
+              67
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "score": 0.5651
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "score": 0.4919
+              },
+              {
+                "operation": "quarantine_batch",
+                "score": 0.4529
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "accepted": false,
+            "reason": "outside_top_k",
+            "margin": null
+          }
+        ]
+      }
+    },
+    {
+      "case": 15,
+      "project": "museum-loans",
+      "observations": 3,
+      "expected": "quarantine_batch",
+      "selected": "quarantine_batch",
+      "status": "ready",
+      "exact": true,
+      "input": 114,
+      "output": 7,
+      "llm_input": 94,
+      "embedding_query_input": 20,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              67
+            ],
+            "candidates": [
+              {
+                "operation": "quarantine_batch",
+                "score": 0.4852
+              },
+              {
+                "operation": "reject_batch",
+                "score": 0.3622
+              },
+              {
+                "operation": "keep_valid_rows",
+                "score": 0.3297
+              }
+            ],
+            "decision": "quarantine_batch",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.223
+          }
+        ]
+      }
+    },
+    {
+      "case": 16,
+      "project": "museum-loans",
+      "observations": 3,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 146,
+      "output": 35,
+      "llm_input": 130,
+      "embedding_query_input": 16,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              30
+            ],
+            "candidates": [
+              {
+                "operation": "quarantine_batch",
+                "score": 0.5069
+              },
+              {
+                "operation": "keep_valid_rows",
+                "score": 0.4539
+              },
+              {
+                "operation": "reject_batch",
+                "score": 0.4471
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.047
+          },
+          {
+            "span": [
+              30,
+              67
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "score": 0.383
+              },
+              {
+                "operation": "import_and_notify",
+                "score": 0.3709
+              },
+              {
+                "operation": "quarantine_batch",
+                "score": 0.3637
+              }
+            ],
+            "decision": "import_and_notify",
+            "accepted": false,
+            "reason": "unsupported_or_unresolved",
+            "margin": null
+          }
+        ]
+      }
+    },
+    {
+      "case": 17,
+      "project": "museum-loans",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 89,
+      "output": 3,
+      "llm_input": 75,
+      "embedding_query_input": 14,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              75
+            ],
+            "candidates": [
+              {
+                "operation": "oldest_first",
+                "score": 0.6355
+              },
+              {
+                "operation": "highest_priority",
+                "score": 0.6316
+              },
+              {
+                "operation": "lowest_urgency",
+                "score": 0.6012
+              }
+            ],
+            "decision": "?",
+            "accepted": false,
+            "reason": "unsupported_or_unresolved",
+            "margin": null
+          }
+        ]
+      }
+    },
+    {
+      "case": 18,
+      "project": "museum-loans",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 77,
+      "output": 9,
+      "llm_input": 67,
+      "embedding_query_input": 10,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              49
+            ],
+            "candidates": [
+              {
+                "operation": "earliest_due_date",
+                "score": 0.7242
+              },
+              {
+                "operation": "lowest_urgency",
+                "score": 0.6199
+              },
+              {
+                "operation": "newest_first",
+                "score": 0.5879
+              }
+            ],
+            "decision": "earliest_due_date",
+            "accepted": false,
+            "reason": "unsupported_or_unresolved",
+            "margin": null
+          }
+        ]
+      }
+    },
+    {
+      "case": 19,
+      "project": "tailor-orders",
+      "observations": 2,
+      "expected": "oldest_first",
+      "selected": "oldest_first",
+      "status": "ready",
+      "exact": true,
+      "input": 95,
+      "output": 7,
+      "llm_input": 77,
+      "embedding_query_input": 18,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              64
+            ],
+            "candidates": [
+              {
+                "operation": "lowest_urgency",
+                "score": 0.4937
+              },
+              {
+                "operation": "highest_priority",
+                "score": 0.4569
+              },
+              {
+                "operation": "oldest_first",
+                "score": 0.4463
+              }
+            ],
+            "decision": "oldest_first",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.0526
+          }
+        ]
+      }
+    },
+    {
+      "case": 20,
+      "project": "tailor-orders",
+      "observations": 2,
+      "expected": "newest_first",
+      "selected": "newest_first",
+      "status": "ready",
+      "exact": true,
+      "input": 87,
+      "output": 7,
+      "llm_input": 75,
+      "embedding_query_input": 12,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              59
+            ],
+            "candidates": [
+              {
+                "operation": "newest_first",
+                "score": 0.5151
+              },
+              {
+                "operation": "oldest_first",
+                "score": 0.5006
+              },
+              {
+                "operation": "lowest_urgency",
+                "score": 0.4882
+              }
+            ],
+            "decision": "newest_first",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1145
+          }
+        ]
+      }
+    },
+    {
+      "case": 21,
+      "project": "tailor-orders",
+      "observations": 2,
+      "expected": "highest_priority",
+      "selected": "highest_priority",
+      "status": "ready",
+      "exact": true,
+      "input": 97,
+      "output": 6,
+      "llm_input": 75,
+      "embedding_query_input": 22,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              29
+            ],
+            "candidates": [
+              {
+                "operation": "highest_priority",
+                "score": 0.4942
+              },
+              {
+                "operation": "lowest_urgency",
+                "score": 0.432
+              },
+              {
+                "operation": "rank_by_another_attribute",
+                "score": 0.4078
+              }
+            ],
+            "decision": "highest_priority",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1622
+          }
+        ]
+      }
+    },
+    {
+      "case": 22,
+      "project": "tailor-orders",
+      "observations": 3,
+      "expected": "reject_batch",
+      "selected": "reject_batch",
+      "status": "ready",
+      "exact": true,
+      "input": 114,
+      "output": 6,
+      "llm_input": 93,
+      "embedding_query_input": 21,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              32
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "score": 0.58
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "score": 0.4794
+              },
+              {
+                "operation": "keep_valid_rows",
+                "score": 0.4774
+              }
+            ],
+            "decision": "reject_batch",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.2006
+          }
+        ]
+      }
+    },
+    {
+      "case": 23,
+      "project": "tailor-orders",
+      "observations": 3,
+      "expected": "keep_valid_rows",
+      "selected": null,
+      "status": "no_match",
+      "exact": false,
+      "input": 164,
+      "output": 19,
+      "llm_input": 141,
+      "embedding_query_input": 23,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              36
+            ],
+            "candidates": [
+              {
+                "operation": "keep_valid_rows",
+                "score": 0.5748
+              },
+              {
+                "operation": "quarantine_batch",
+                "score": 0.5254
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "score": 0.5124
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1493
+          },
+          {
+            "span": [
+              36,
+              64
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "score": 0.4641
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "score": 0.3849
+              },
+              {
+                "operation": "keep_valid_rows",
+                "score": 0.3651
+              }
+            ],
+            "decision": "keep_valid_rows",
+            "accepted": false,
+            "reason": "insufficient_margin",
+            "margin": 0.0009
+          }
+        ]
+      }
+    },
+    {
+      "case": 24,
+      "project": "tailor-orders",
+      "observations": 3,
+      "expected": "quarantine_batch",
+      "selected": "quarantine_batch",
+      "status": "ready",
+      "exact": true,
+      "input": 94,
+      "output": 7,
+      "llm_input": 80,
+      "embedding_query_input": 14,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              70
+            ],
+            "candidates": [
+              {
+                "operation": "quarantine_batch",
+                "score": 0.47
+              },
+              {
+                "operation": "import_and_notify",
+                "score": 0.3793
+              },
+              {
+                "operation": "reject_batch",
+                "score": 0.3635
+              }
+            ],
+            "decision": "quarantine_batch",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.1908
+          }
+        ]
+      }
+    },
+    {
+      "case": 25,
+      "project": "tailor-orders",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 78,
+      "output": 7,
+      "llm_input": 67,
+      "embedding_query_input": 11,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              58
+            ],
+            "candidates": [
+              {
+                "operation": "lowest_urgency",
+                "score": 0.7245
+              },
+              {
+                "operation": "highest_priority",
+                "score": 0.678
+              },
+              {
+                "operation": "rank_by_another_attribute",
+                "score": 0.63
+              }
+            ],
+            "decision": "lowest_urgency",
+            "accepted": false,
+            "reason": "unsupported_or_unresolved",
+            "margin": null
+          }
+        ]
+      }
+    },
+    {
+      "case": 26,
+      "project": "tailor-orders",
+      "observations": 3,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 138,
+      "output": 25,
+      "llm_input": 121,
+      "embedding_query_input": 17,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              54
+            ],
+            "candidates": [
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "score": 0.4286
+              },
+              {
+                "operation": "reject_batch",
+                "score": 0.3853
+              },
+              {
+                "operation": "quarantine_batch",
+                "score": 0.3796
+              }
+            ],
+            "decision": "modify_invalid_rows_and_import_them",
+            "accepted": false,
+            "reason": "unsupported_or_unresolved",
+            "margin": null
+          },
+          {
+            "span": [
+              54,
+              78
+            ],
+            "candidates": [
+              {
+                "operation": "reject_batch",
+                "score": 0.4605
+              },
+              {
+                "operation": "quarantine_batch",
+                "score": 0.4462
+              },
+              {
+                "operation": "modify_invalid_rows_and_import_them",
+                "score": 0.4399
+              }
+            ],
+            "decision": "modify_invalid_rows_and_import_them",
+            "accepted": false,
+            "reason": "unsupported_or_unresolved",
+            "margin": null
+          }
+        ]
+      }
+    },
+    {
+      "case": 27,
+      "project": "tailor-orders",
+      "observations": 2,
+      "expected": null,
+      "selected": null,
+      "status": "no_match",
+      "exact": true,
+      "input": 159,
+      "output": 30,
+      "llm_input": 132,
+      "embedding_query_input": 27,
+      "embedding_index_input": 0,
+      "retrieval": {
+        "model": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "spans": [
+          {
+            "span": [
+              0,
+              18
+            ],
+            "candidates": [
+              {
+                "operation": "lowest_urgency",
+                "score": 0.5532
+              },
+              {
+                "operation": "earliest_due_date",
+                "score": 0.4956
+              },
+              {
+                "operation": "oldest_first",
+                "score": 0.4914
+              }
+            ],
+            "decision": "oldest_first",
+            "accepted": true,
+            "reason": "accepted",
+            "margin": 0.0381
+          },
+          {
+            "span": [
+              18,
+              36
+            ],
+            "candidates": [
+              {
+                "operation": "newest_first",
+                "score": 0.2985
+              },
+              {
+                "operation": "oldest_first",
+                "score": 0.2922
+              },
+              {
+                "operation": "highest_customer_value",
+                "score": 0.2759
+              }
+            ],
+            "decision": "?",
+            "accepted": false,
+            "reason": "unsupported_or_unresolved",
+            "margin": null
+          }
+        ]
+      }
+    }
+  ],
+  "eligible_exact": 14,
+  "abstained_correctly": 8,
+  "input": 3311,
+  "output": 331
+}

@@ -1,0 +1,10 @@
+{
+  "protocol": "Final prospective check after fixing the selector. Match both target ranges, the exact next Cue for each supported task, and abstentions. Same six-Cue catalog in both arms.",
+  "cases": [
+    ["queue", "In room A prioritize the ticket with the highest urgency. In room B prioritize the ticket with the highest urgency.", ["highest_priority", "highest_priority"]],
+    ["batch", "검수대 A에서 유효한 행만 반영해. 검수대 B에서 유효한 행만 반영해.", ["keep_valid_rows", "keep_valid_rows"]],
+    ["queue", "From station 2 take the order with the steepest discount. From station 8 take the order with the steepest discount.", [null, null]],
+    ["batch", "For lot 3 keep the entire shipment on hold pending human review. For lot 5 reject the entire shipment on any defect.", ["quarantine_batch", "reject_batch"]]
+  ],
+  "task_boundaries": {"1":["In room B"], "2":["검수대 B"], "3":["From station 8"], "4":["For lot 5"]}
+}

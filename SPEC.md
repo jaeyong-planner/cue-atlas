@@ -79,3 +79,59 @@ On a new method fingerprint, an empty inventory creates the first method. Otherw
 Replaying learned Cue revisions indexes their retired instruction/criterion fingerprints. On a new observation, a current exact match takes priority. If only historical owners match, `review_existing` includes `reason=previous_method_revision` and puts those owners first, even when the caller suggests `distinct`. The candidate reports the current version and criterion. Confirm with the current key and review revision after checking the method; describe a materially different method with its own instruction or criterion. An identical retry of an old work position checks the version pinned at that position.
 
 Discovery ranks all distinct confirmed titles in observation order, including titles beyond the former 40-alias indexing limit. Search matches exact text, initials, prefixes and substrings using the same ranking as other labels. Results with more than 40 merged labels expose a preview of the first 40, the full `label_total`, and the `matched_label` when the matching alias is outside the preview. Duplicate observed titles count once. The canonical document label limit remains 40. Both indexes rebuild locally from committed events without migrating the ledger.
+## Cross-project handoff
+
+The optional `finish_routine` observation flag identifies a host-verified end
+of a routine. Two or more consecutive pinned steps shared with a different work
+trace can be published through the normal version gate. The ordered Cue
+versions, completion criteria and declared outcomes determine identity. A
+related workflow can require review. A work ID identifies one trace; project
+identity and behavioral evidence are host inputs.
+
+An optional `routine_label` attaches a witnessed name to the stable workflow.
+Its Cue revision stores `verified_workflow_label`; replay indexes that event's
+`observed_label` alongside earlier witnessed names. The display label list
+remains bounded. Older readers that reject unknown document fields need an
+upgrade before opening an atlas containing the new optional field.
+
+`work_handoff` reads one snapshot. A unique current match returns `ready`,
+the workflow, next step, instruction and criterion. A known goal restricts
+the result to its declared outcome. A workflow query matches confirmed names,
+keys and supported initials. A collision, stale revision or unknown workflow
+returns a choice, review request or no match. The compact menu previews five
+entries; the paginated work context exposes the full candidate set.
+
+### New wording and protected method observations
+
+An optional natural-language `request` on `work_handoff` uses the launcher's
+local semantic model. Requests and candidate data go to the configured loopback
+port. Exhaustive discovery compares up to 50 eligible published linear workflows. Configured vector retrieval may page beyond 50 against the same snapshot.
+The compact cold menu groups identical initial sequences of instruction and
+criterion pairs. A known prefix narrows the candidate set. A protected action
+can carry a versioned `decision_effect` containing a description and contrasting
+outcome names. A unique description may represent that method during selection
+when the pinned criterion matches the method. Other candidates use their full
+action and test. A returned handoff carries the canonical instruction and test.
+A unique outcome is its model-facing label; repeated or untagged outcomes receive distinct local labels. The optional `contrast_descriptions` map gives meanings to declared counterexamples. A method or criterion edit clears the short effect unless it is supplied again with checked evidence. The model’s answer must be a current label, a contrast, or an explicit abstention. Missing usage or malformed output is an error.
+
+Read-only semantic handoff splits the request into consecutive source spans. Boundaries use sentence punctuation and common conjunctions; quotes, abbreviation handling and the supported conjunctions are defined in `task_plan.py`. This is a bounded language heuristic. The local judge groups contiguous spans by deliverable and target and labels each group. Its end positions must partition the entire request in order. Array offsets in `source_spans` count Unicode code points in the original input, with inclusive starts and exclusive ends. A repeated literal or a supported restatement can share a task. A different target may reuse the same Cue as a distinct task. Results are proposals, with order denoting source order. They do not create work IDs, establish scheduling dependencies, or execute actions.
+
+On complete agreement for a single task, return the canonical handoff. For multiple resolved tasks return `split_required`. On partial coverage return `no_match` and include each task’s status in `tasks`. The source spans remain visible on unsupported tasks. An invalid partition or model response is a provider error. A revision change during inference requires review.
+
+When two or more phrases repeat an operation on explicitly distinct named targets, the selector assigns each target its own source span and decision. A model proposal covering multiple explicit targets requires an applicability check for each target. It recognizes matching scope prefixes with distinct identifiers, including quoted names. Each phrase keeps its source span and its own eligibility checks. An unresolved label can recover a peer's Cue only when that Cue leads the local ranking, passes the numerical gate and a separate contract check confirms that specific target. A two-phrase request with an explicit additional duty, or a coordinating conjunction that switches from an executable leader to a counterexample, can be classified directly in two isolated parts.
+
+With a configured loopback embedding model, rank multi-phrase requests and catalogs larger than three methods. Single-phrase requests against smaller catalogs use the full menu. Cache only catalog text vectors by endpoint, model digest and catalog content. Score every eligible operation and contrast using 0.65 × operation cosine + 0.35 × completion-criterion cosine before keeping three executable candidates and two contrasts per phrase. Short references to remaining items borrow 25% of the preceding phrase vector. For multi-phrase requests, up to six eligible operations whose combined action and criterion texts fit in 1,500 UTF-8 bytes can all be shown to the judge.
+
+The direct numerical gate requires raw score ≥ 0.30 and margin ≥ 0.02 after a 0.10 judge vote. A leading counterexample triggers further scrutiny. A disputed standalone selection may pass a separate exact-contract check. When a proposed continuation loses its own gate, the preceding task must already be accepted. An identical restatement can inherit that decision. Otherwise a leading executable candidate or an explicit reference to remaining items permits joint scoring. Both the joint gate and the same-target contract check must pass. Every proposed merge on the vector path checks the target and deliverable, including merges for phrases that pass the raw gate. An additive phrase initially grouped with its predecessor is classified again in isolation against its own candidate menu. An invalid task partition may be retried once with one independent label per phrase. Adjacent model groups may be joined after a same-target check when both point to the preceding Cue or that Cue leads the next phrase's ranking. All calls are local and read-only. The trace distinguishes direct acceptance, contextual acceptance, and independent contract confirmation. It includes raw and adjusted phrase margins. Usage includes chat input/output and embedding query/index counts, including verification calls. A fresh CLI process starts with a cold index.
+
+Reading a decision never registers a label, observation or workflow.
+
+A protected method Cue stores `behavior_digest` over a versioned probe suite
+and sorted case/output pairs. The host must execute these probes independently.
+Two or more named cases are required. Reuse checks pinned evidence, including
+on retries. Missing, conflicting or non-discriminating registered evidence
+returns review before writing. A method revision retains its protected behavior.
+Guarded publication checks the original step pins, including work created
+before the guard. Older clients that reject unknown fields must be upgraded
+before opening an atlas containing protected Cues. Passing finite probes
+establishes equivalence only to the extent the host's suite distinguishes methods.
