@@ -8,40 +8,63 @@ AI 에이전트가 반복 작업의 절차를 저장하고, 다음 단계에 필
 
 **새 에이전트가 새 표를 맡을 때마다 같은 검수 방법을 다시 설명해야 할까요?** 어제 담당자는 표의 단위를 확인하고 보고서에 적었습니다. 오늘 담당자가 새 표의 단위를 확인하면, Cue Atlas는 ‘확인한 단위를 보고서에 적으세요’라는 다음 지시를 건넵니다. 재사용할 단계마다 고유 키(Cue)와 통과 기준이 있어 몇 줄로도 일을 이어받을 수 있습니다.
 
-[Quickstart](#quickstart) · [Design a handoff](#design-a-handoff) · [Architecture](#architecture) · [Connect an MCP client](#connect-an-mcp-client) · [Usage guide](docs/usage.md) · [MIT license](LICENSE)
+[Install the CLI](#install) · [Try your first handoff](#quickstart) · [Design a handoff](#design-a-handoff) · [Architecture](#architecture) · [Connect an MCP client](#connect-an-mcp-client) · [Usage guide](docs/usage.md) · [MIT license](LICENSE)
 
-[빠른 시작](#quickstart) · [인계 절차 설계](#design-a-handoff) · [아키텍처](#architecture) · [MCP 클라이언트 연결](#connect-an-mcp-client) · [상세 사용법(영문)](docs/usage.md) · [MIT 라이선스](LICENSE)
+[CLI 설치](#install) · [첫 인계 실습](#quickstart) · [인계 절차 설계](#design-a-handoff) · [아키텍처](#architecture) · [MCP 클라이언트 연결](#connect-an-mcp-client) · [상세 사용법(영문)](docs/usage.md) · [MIT 라이선스](LICENSE)
 
 ## Install
 
-**설치**
+**처음 설치하기**
 
-You need Git and Python 3.12 or later. The CLI and MCP server are included in the same package. From a terminal, clone the repository and create a virtual environment.
+The CLI is the program you run by typing `cueatlas` in a terminal. To try it on your computer, you need Git, Python 3.12 or newer, and an internet connection for installation. The first exercise runs locally without an AI account or API key. Follow the block for your operating system, one line at a time. [Get Git](https://git-scm.com/downloads) · [Get Python](https://www.python.org/downloads/)
 
-Git과 Python 3.12 이상이 필요합니다. 명령줄 도구(CLI)와 MCP 서버는 같은 패키지에 들어 있습니다. 터미널에서 저장소를 내려받고 가상 환경을 만드세요.
+CLI는 터미널에 `cueatlas`라고 입력해 쓰는 프로그램입니다. 설치할 때는 Git과 Python 3.12 이상, 인터넷 연결이 필요합니다. 첫 실습은 AI 계정이나 API 키 없이 내 컴퓨터에서 할 수 있습니다. 아래에서 내 운영체제에 맞는 명령만 한 줄씩 실행하세요. [Git 다운로드](https://git-scm.com/downloads) · [Python 다운로드](https://www.python.org/downloads/)
 
-```sh
+### Windows (PowerShell)
+
+Open **PowerShell** from the Start menu. Check the first two commands print version numbers and Python is at least 3.12. The remaining commands download the project, install the CLI in its own folder, and make it available in this window.
+
+시작 메뉴에서 **PowerShell**을 여세요. 처음 두 줄에서 Git 버전과 Python 3.12 이상이 표시되는지 확인하세요. 나머지 줄은 프로젝트를 내려받고 전용 폴더에 CLI를 설치한 뒤, 이 창에서 `cueatlas` 명령을 쓸 수 있게 합니다.
+
+```powershell
+git --version
+py -3 --version
 git clone https://github.com/jaeyong-planner/cue-atlas.git
 cd cue-atlas
-python -m venv .venv
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install .
+$env:Path = "$PWD\.venv\Scripts;$env:Path"
+cueatlas --help
 ```
 
-Activate it with `source .venv/bin/activate` on macOS or Linux, or `.\.venv\Scripts\Activate.ps1` in Windows PowerShell. Then install from the checkout.
+### macOS or Linux
 
-macOS와 Linux에서는 `source .venv/bin/activate`, Windows PowerShell에서는 `.\.venv\Scripts\Activate.ps1`로 가상 환경을 활성화하세요. 이어서 저장소 폴더에서 다음 명령을 실행하세요.
+Open **Terminal**. Check the first two commands print version numbers and Python is at least 3.12. Then download and install the project.
+
+**터미널**을 여세요. 처음 두 줄에서 Git 버전과 Python 3.12 이상이 표시되는지 확인한 뒤, 이어지는 명령으로 프로젝트를 내려받고 설치하세요.
 
 ```sh
+git --version
+python3 --version
+git clone https://github.com/jaeyong-planner/cue-atlas.git
+cd cue-atlas
+python3 -m venv .venv
+. .venv/bin/activate
 python -m pip install .
 cueatlas --help
 ```
 
+**Ready?** If you see `usage: cueatlas` and a list of commands, installation worked. Stay in this window for the exercise. If Git or Python is missing, install it using the links above and reopen your terminal. In a later session, open the downloaded `cue-atlas` folder in a terminal and repeat just the line before `cueatlas --help` on Windows, or `. .venv/bin/activate` on macOS or Linux.
+
+**설치 확인.** `usage: cueatlas`와 명령 목록이 보이면 성공입니다. 같은 창에서 아래 실습을 이어가세요. Git이나 Python 명령을 찾을 수 없으면 위 링크에서 설치한 뒤 터미널을 다시 여세요. 다음 날 다시 쓸 때는 내려받은 `cue-atlas` 폴더에서 터미널을 열고, Windows에서는 위의 `$env:Path` 줄만, macOS나 Linux에서는 `. .venv/bin/activate`만 다시 실행하면 됩니다.
+
 ## Quickstart
 
-**빠른 시작**
+**첫 인계 실습**
 
-Run these commands from the repository root with a fresh atlas. The example uses two jobs and needs no API key or model download.
+Imagine two people checking different spreadsheets. The first person saves a two-step checklist. The second person finishes step one and asks what to do next. Copy the example as written into the same terminal, starting in the freshly cloned folder. The sample observations stand in for spreadsheet work you have already done.
 
-저장소 루트에서 새 아틀라스로 시작하세요. 아래 두 작업은 API 키나 모델 다운로드 없이 실행할 수 있습니다.
+서로 다른 표를 검수하는 두 사람을 떠올려 보세요. 첫 사람은 ‘단위 확인 → 결과 기록’이라는 순서를 저장합니다. 두 번째 사람은 자기 표에서 단위 확인을 마친 뒤 ‘이제 뭘 하지?’라고 묻습니다. 방금 내려받은 폴더에서 아래 예제를 그대로 실행하세요. 예제에 넣은 문장은 실제 사용자가 표를 확인한 뒤 남기는 기록에 해당합니다.
 
 **1. Teach the first job.** Record two observations from a unit check, including the evidence for each one. Publish the verified sequence as a workflow.
 
@@ -63,9 +86,13 @@ cueatlas work observe JOB-2 --position 1 --title "Check units" --instruction "Co
 cueatlas work show JOB-2
 ```
 
-Look at `continuations.options[0]` in the JSON response. The workflow is **Unit review**, one step has matched, and the next step is **Record result**. Its completion criterion is **The result names the unit.** The response also contains the Cue key a new session can resolve. The host performs the check and records its evidence.
+**What success looks like.** In the last command’s output, look for `next_step`. Its `title` should be **Record result**. The second person now knows to write the unit in the report. The `criterion` field tells them how to check they are done.
 
-JSON 응답의 `continuations.options[0]`을 보세요. `Unit review` 절차의 첫 단계가 일치해 다음 단계로 `Record result`(결과 기록)가 나옵니다. 통과 기준은 ‘결과에 단위를 명시한다’입니다. 새 세션은 함께 반환된 Cue 키로 지시를 조회할 수 있습니다. 실제 확인과 근거 기록은 작업을 수행하는 쪽에서 맡습니다.
+**실습 성공 확인.** 마지막 명령의 출력에서 `next_step`을 찾으세요. 그 안의 `title`에 **Record result**(결과 기록)가 나오면 성공입니다. 두 번째 사람은 이제 보고서에 단위를 적으면 됩니다. 옆의 `criterion`에는 이 단계를 마쳤다고 판단하는 기준이 들어 있습니다.
+
+**Try your own task.** Give it a new work ID in place of `JOB-1`. In each `work observe` command, write what to do under `--instruction`, what counts as done under `--criterion`, and what you actually saw under `--evidence`. You can write all three in Korean or English.
+
+**내 작업에 적용하기.** `JOB-1` 자리에 새 작업 이름을 넣으세요. `work observe`에서 ‘할 일’은 `--instruction`, ‘끝났다고 볼 기준’은 `--criterion`, ‘실제로 확인한 결과’는 `--evidence`에 적습니다. 세 항목 모두 한국어나 영어로 작성할 수 있습니다.
 
 By default these commands write to `./atlas/`. To work across sessions or projects, point each client at the same directory with `cueatlas --atlas PATH COMMAND`.
 
