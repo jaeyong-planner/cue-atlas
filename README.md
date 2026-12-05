@@ -8,9 +8,41 @@ AI 에이전트가 반복 작업의 절차를 저장하고, 다음 단계에 필
 
 **새 에이전트가 새 표를 맡을 때마다 같은 검수 방법을 다시 설명해야 할까요?** 어제 담당자는 표의 단위를 확인하고 보고서에 적었습니다. 오늘 담당자가 새 표의 단위를 확인하면, Cue Atlas는 ‘확인한 단위를 보고서에 적으세요’라는 다음 지시를 건넵니다. 재사용할 단계마다 고유 키(Cue)와 통과 기준이 있어 몇 줄로도 일을 이어받을 수 있습니다.
 
-[Install the CLI](#install) · [Try your first handoff](#quickstart) · [Design a handoff](#design-a-handoff) · [Architecture](#architecture) · [Connect an MCP client](#connect-an-mcp-client) · [Usage guide](docs/usage.md) · [MIT license](LICENSE)
+[Start by chatting with a coding AI](#start-by-chatting-with-a-coding-ai) · [Install the CLI](#install) · [Try your first handoff](#quickstart) · [Design a handoff](#design-a-handoff) · [Architecture](#architecture) · [Connect an MCP client](#connect-an-mcp-client) · [Usage guide](docs/usage.md) · [MIT license](LICENSE)
 
-[CLI 설치](#install) · [첫 인계 실습](#quickstart) · [인계 절차 설계](#design-a-handoff) · [아키텍처](#architecture) · [MCP 클라이언트 연결](#connect-an-mcp-client) · [상세 사용법(영문)](docs/usage.md) · [MIT 라이선스](LICENSE)
+[코딩 AI와 대화로 시작하기](#start-by-chatting-with-a-coding-ai) · [CLI 설치](#install) · [첫 인계 실습](#quickstart) · [인계 절차 설계](#design-a-handoff) · [아키텍처](#architecture) · [MCP 클라이언트 연결](#connect-an-mcp-client) · [상세 사용법(영문)](docs/usage.md) · [MIT 라이선스](LICENSE)
+
+## Start by chatting with a coding AI
+
+**터미널 없이 코딩 AI와 대화로 시작하기**
+
+Open your project folder in a coding AI that can run local tools. You describe the change and decide what success looks like. The AI runs Cue Atlas and checks the result. Copy the prompts below into the chat. If your chat only accepts text, ask it to draft the task and its success criterion, then paste that draft into a coding AI with access to the project.
+
+프로젝트 폴더를 열고 도구를 실행할 수 있는 코딩 AI를 사용하세요. 사용자는 **무엇을 바꾸고, 어떻게 되면 성공인지** 말하면 됩니다. 설치와 명령 실행, 결과 확인은 AI에 맡기세요. 아래 문장을 대화창에 복사하면 됩니다. 글만 주고받는 채팅을 쓰고 있다면 거기서 작업과 완료 기준을 정리한 뒤, 그 내용을 프로젝트에 연결된 코딩 AI에 붙여 넣으세요.
+
+**1. Let the AI set it up once.** Run this prompt in your project.
+
+**1. 처음 한 번, AI에 준비를 맡기세요.** 프로젝트를 열고 다음과 같이 요청하세요.
+
+> Set up Cue Atlas for this project using https://github.com/jaeyong-planner/cue-atlas. If it is already connected, use the existing atlas. Otherwise install it and create a local atlas for this project. Check that you can read it, and tell me where it is saved so I can use it in my next chat.
+
+> https://github.com/jaeyong-planner/cue-atlas 를 보고 이 프로젝트에서 Cue Atlas를 쓸 수 있게 준비해 줘. 이미 연결돼 있으면 기존 기록을 사용하고, 처음이면 설치한 뒤 이 프로젝트용 저장 폴더를 만들어 줘. 실제로 읽을 수 있는지 확인하고, 다음 대화에서도 찾을 수 있게 저장 위치를 알려 줘.
+
+**2. Ask for a real change.** Replace the example with a feature or bug from your own project.
+
+**2. 원하는 변경을 평소처럼 말하세요.** 아래 예시를 내 프로젝트의 기능이나 버그로 바꿔도 됩니다.
+
+> In my to-do app, clicking Add with an empty title creates a blank item. Fix it so an empty title adds nothing and “Buy milk” still adds one item. Check Cue Atlas for a matching procedure first. Record the steps you actually verify and what you observed. If this sequence is reusable, save it in the atlas. Give me the atlas location and work ID in one line I can paste into another chat.
+
+> 할 일 앱에서 제목을 비우고 ‘추가’를 누르면 빈 항목이 생겨. 빈 제목이면 아무것도 추가되지 않고, ‘우유 사기’를 입력하면 한 건이 추가되게 고쳐 줘. 먼저 Cue Atlas에서 쓸 수 있는 절차가 있는지 찾아봐. 실제로 확인한 단계와 결과를 기록하고, 다시 쓸 수 있는 순서라면 저장해 줘. 마지막에 다음 대화에 붙여 넣을 수 있도록 저장 위치와 작업 ID를 한 줄로 알려 줘.
+
+**3. Pick up in a new chat.** Open the same project folder. Paste the handoff line from step 2, then send this request. For a *different* bug, ask for a new work ID so its results stay separate.
+
+**3. 새 대화에서 이어받으세요.** 같은 프로젝트 폴더를 열고 2단계에서 받은 한 줄을 붙여 넣은 뒤 아래처럼 요청하세요. *다른* 버그를 맡긴다면 그 결과를 따로 기록하도록 새 작업 ID를 요청하세요.
+
+> Open that work ID in the saved atlas. Tell me the last recorded step. If there is a matching next step, tell me what to do and how to check it. If none is saved, say so. Label any new suggestion as your own.
+
+> 방금 붙여 넣은 위치와 작업 ID로 기록을 열어 줘. 마지막으로 기록한 단계가 뭐였어? 이어서 할 단계가 저장돼 있으면 할 일과 완료 기준을 알려 줘. 맞는 다음 단계가 없으면 없다고 말해 줘. 새로 제안하는 일은 네 제안이라고 표시해 줘.
 
 ## Install
 
