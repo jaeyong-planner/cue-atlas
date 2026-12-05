@@ -2,86 +2,110 @@
 
 A token-lean reference atlas and pattern-first workflow protocol for AI agents
 
-Keep short keys and summaries in context. Find a Route for a recurring task, then Resolve the Cues its current step needs. Each change goes through the Version Gate and retains the earlier text and evidence.
+An agent checks the units in a spreadsheet today. Tomorrow, a different agent checks another spreadsheet. **Cue Atlas lets the second agent pick up the verified procedure at the next step.** It stores each reusable instruction under a stable key, records what counted as success, and returns the matching step from a local atlas.
 
-## How a work observation is handled
+[Quickstart](#quickstart) · [Architecture](#architecture) · [Connect an MCP client](#connect-an-mcp-client) · [Usage guide](docs/usage.md) · [MIT license](LICENSE)
 
-The CLI and the stdio MCP server both call `Learning.observe`. Three rules define the path from an observation to a saved step.
+## Install
 
-1. **Select the method.** The instruction and completion criterion identify the method. One exact current match reuses its Cue ID. Ambiguous or historical matches return candidates for review. Confirmed translations become searchable names on the same ID.
-2. **Record the observation.** Learning makes the selection inside a Version Gate transaction. The gate checks expected versions and commits the Cue and work trace together under one lock. Candidate review returns before any write.
-3. **Resume the work.** The trace records the selected Cue and version. A retry checks that pinned version. A new observation considers the current definitions.
+You need Git and Python 3.12 or later. The CLI and MCP server are included in the same package. From a terminal, clone the repository and create a virtual environment.
 
-## Task workflows
+```sh
+git clone https://github.com/jaeyong-planner/cue-atlas.git
+cd cue-atlas
+python -m venv .venv
+```
 
-Find a Task by its message reference, stable key, translated title, Hangul initials or English word initials. Assemble prerequisite Tasks and reusable Routes in order. At a decision step, the host receives the available paths, the recommended option and its reason. A saved checkpoint carries the selected path and evidence into a new session.
+Activate it with `source .venv/bin/activate` on macOS or Linux, or `.\.venv\Scripts\Activate.ps1` in Windows PowerShell. Then install from the checkout.
 
-[English and Korean walkthrough / 한국어·영어 작업 예제](docs/task-workflows.md)
+```sh
+python -m pip install .
+cueatlas --help
+```
 
-## Install and try it
+## Quickstart
 
-Requires Python 3.12 or newer. From the cloned repository in an activated virtual environment, run:
+Run these commands from the repository root with a fresh atlas. The example uses two jobs and needs no API key or model download.
 
-```console
-python -m pip install -e ".[test]"
+**1. Teach the first job.** Record two observations from a unit check, including the evidence for each one. Publish the verified sequence as a workflow.
+
+```sh
 cueatlas init
-cueatlas add CHECK --summary "Check table headings" --from examples/check.txt --evidence "Checked the sample table"
-cueatlas route add REVIEW --summary "Review a table" --from examples/review.json --evidence "Verified the step order"
-cueatlas index
-cueatlas route match table
-cueatlas route run REVIEW --budget 160
-cueatlas resolve "[[CHECK]]" --budget 30
-cueatlas lint
+cueatlas work observe JOB-1 --position 1 --title "Check units" --instruction "Compare the column unit with the source." --criterion "Both units match." --evidence "Confirmed both columns use kilograms."
+cueatlas work observe JOB-1 --distinct --position 2 --title "Record result" --instruction "Write down the verified unit." --criterion "The result names the unit." --evidence "Recorded kilograms in the report."
+cueatlas work publish JOB-1 --expected 2 --title "Unit review" --label "Unit review" --evidence "Checked the two-step sequence."
+```
+
+**2. Resume the procedure on a second job.** The first observation has the same instruction and completion criterion, so Cue Atlas can reuse its Cue and look up what followed it.
+
+```sh
+cueatlas work observe JOB-2 --position 1 --title "Check units" --instruction "Compare the column unit with the source." --criterion "Both units match." --evidence "Confirmed both columns use grams."
+cueatlas work show JOB-2
+```
+
+Look at `continuations.options[0]` in the JSON response. The workflow is **Unit review**, one step has matched, and the next step is **Record result**. Its completion criterion is **The result names the unit.** The response also contains the Cue key a new session can resolve. The host performs the check and records its evidence.
+
+By default these commands write to `./atlas/`. To work across sessions or projects, point each client at the same directory with `cueatlas --atlas PATH COMMAND`.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    CLI["cueatlas CLI"] --> Core["Shared Python core"]
+    MCP["cueatlas-mcp · stdio"] --> Core
+    Core --> Discovery["Find tasks and resolve Cues"]
+    Core --> Learning["Record observations and publish workflows"]
+    Core --> Runs["Start and resume runs"]
+    Learning --> Gate["Version Gate"]
+    Gate --> Ledger["Local ledger and immutable revisions"]
+    Discovery --> Ledger
+    Runs --> Ledger
+    Runs --> Checkpoints["Run checkpoints"]
+```
+
+| Concept | What it does |
+| --- | --- |
+| **Cue** | Gives one instruction a stable key such as `[[CHECK]]`. A host can read its summary first and resolve the body when needed. |
+| **Route** | Orders the steps and the Cues each step requires. A route can declare choices, recommendations and retry paths. |
+| **Task** | Connects routes to a goal, prerequisite tasks, localized names and message references. |
+| **Version Gate** | Checks the expected revision, records evidence and commits the update under a writer lock. Earlier revisions remain readable. |
+| **Run** | Pins a plan and records progress so another session can resume at the current step. |
+
+Discovery supports exact keys, aliases, English word initials and Hangul initials. The bilingual access-review example finds the same task using `MSG-17`, `AR` or `ㄱㅎㄱㅌ`, then resumes a checkpoint with a recommended choice. [Walkthrough and sample commands](docs/task-workflows.md)
+
+Resolution budgets are measured in UTF-8 bytes. A host can request a small summary or a larger instruction body. Model token savings depend on the host prompt and workload. [Protocol and storage format](SPEC.md) · [Validation and measurements](VALIDATION.md)
+
+## Connect an MCP client
+
+Configure your MCP client to launch a local stdio process. Set the executable to the installed `cueatlas-mcp` and pass `--atlas` followed by the absolute path to the atlas created above. For clients that accept an `mcpServers` configuration, replace both paths in this example.
+
+```json
+{
+  "mcpServers": {
+    "cue-atlas": {
+      "command": "/absolute/path/to/.venv/bin/cueatlas-mcp",
+      "args": ["--atlas", "/absolute/path/to/atlas"]
+    }
+  }
+}
+```
+
+On Windows, the executable is `.venv\Scripts\cueatlas-mcp.exe`. The server starts read-only. A client can call `work_context` with `{"work":"JOB-2"}` to retrieve the continuation from the quickstart. Add `--allow-writes` to the launch arguments when the host should record observations or checkpoints.
+
+## Project status
+
+The default branch contains the **v0.7.1 reference implementation** for explicit workflow discovery, learning from observed work and resumable handoffs. A separate draft PR evaluates semantic matching for unfamiliar wording. In one synthetic repeat, the experimental matcher treated an odd-row filter as a valid-row filter. Its deployment review is still open. [Experimental implementation and results](https://github.com/jaeyong-planner/cue-atlas/pull/1)
+
+## Development
+
+Install the test dependencies from the checkout, then run the unit tests and linter.
+
+```sh
+python -m pip install -e ".[test]"
 python -m pytest -q
 python -m ruff check src tests
 ```
 
-The 30-unit example returns the key and summary. The 160-unit step includes the body. Edit a copy of the sample and submit a revision with `cueatlas gate CHECK --expected 1 --evidence "Checked revised headings" --from examples/check.txt`. Repeating a stale request returns a version conflict. Run the commands from the cloned repository. To use a separate atlas directory, prefix commands with `cueatlas --atlas PATH COMMAND`.
+## License
 
-## Learn from the first job
-
-An initialized atlas can be empty. When `task_context` returns `no_match`, the host LLM can perform the work and call `observe_step` after a meaningful action. It supplies an opaque work ID, the next position, a general instruction, its success criterion and a short account of what it observed. Cue Atlas assigns the step a stable Cue. A second session can recover the position with `work_context`.
-
-```sh
-cueatlas init
-cueatlas work observe JOB-1 --position 1 --title "Check units" --instruction "Compare the column unit with the source." --criterion "Both units match." --evidence "Checked the sample table."
-cueatlas work observe JOB-1 --distinct --position 2 --title "Record result" --instruction "Write down the verified unit." --criterion "The result names the unit." --evidence "Recorded the sample result."
-cueatlas work publish JOB-1 --expected 2 --title "Unit review" --label "단위 검토" --evidence "These two steps can be repeated."
-cueatlas guide "단위 검토"
-```
-
-`publish_workflow` returns a workflow Cue, an ordered Route, and the Task key accepted by `start_run`. Pass the raw or bracketed workflow Cue directly to `task_context`, `cueatlas guide` or `start_run`. To record a known step in another language, use its existing Cue key in `observe_step` or `work observe --cue KEY`. A learned Cue supplies its saved criterion. If another work ID contains the same consecutive steps, observation suggests the longest shared sequence ending at the current step. Publish just that segment with `--first N --last M`. One useful case is enough to publish. Repetition is additional evidence.
-
-## Choose a next step during work
-
-After the first matching observation, `observe_step` and `work_context` return `continuations` from workflows already published in the atlas. For example, two workflows might begin with “check the unit” and then offer “record the unit” or “request a second check.” Each option names the workflow, the consecutive observations it matched, the next Cue and its completion criterion. The host presents the choices or selects one that fits the current task. After performing it, the host calls `observe_step` with that Cue, criterion and new evidence.
-
-Use `cueatlas work show JOB-2 --offset 0 --limit 5` for the same options in the CLI. Longer matches come first. `remaining_steps` includes the proposed next step and `as_of_position` identifies the latest observation used for matching.
-
-### Require a specific next outcome
-
-When a host knows the required result, record its project-defined ID as `required_outcome` on an observation. Subsequent reads of that work, including from other sessions, reuse the pending requirement. Recording the matching `outcome` consumes it. An unrelated observation keeps it pending, and a newly declared requirement supersedes it. A constraint passed only to a read previews a different result for that request. For example, a log importer may require `preserve_valid_rows` while a checklist validator requires `reject_file`. Record a verified step with `work observe ... --outcome preserve_valid_rows` before publishing. Query another work with `work show JOB --required-outcome preserve_valid_rows`, or supply that requirement when observing its preceding step. The stdio tools accept the same fields, `outcome` and `required_outcome`. IDs use lowercase ASCII letters, digits and underscores and start with a letter.
-
-When a work has no requirement and at least one eligible next step declares an outcome, `choose_outcome` returns the known outcome IDs and paged exploratory options. Actionable options stay empty until a result is specified. A work with only untagged candidates keeps the legacy exploratory response. Only a published next step carrying the exact required ID is eligible. An empty required set returns `no_match`; the host can perform and verify the new method. The response identifies the effective constraint. IDs describe host-verified outcomes and do not infer intent from free text. For subsequent pages, pass the returned `revision` as `--expected-revision`. To label an existing untagged workflow in place, re-observe the sequence with the outcome and publish with its original `--target` and `--expected-route`.
-
-## Strengthen a method you already know
-
-A step Cue represents one method. A workflow Cue represents an ordered sequence of methods. When an observation resembles an existing step or a proposed workflow resembles an existing workflow, Cue Atlas can return `review_existing` before writing anything. Compare its level, purpose and completion criterion. Exact known instructions and criteria reuse the step automatically. The host decides whether different wording expresses the same method, including translations. Submitting a retired instruction and criterion in a fresh work returns `review_existing` with reason `previous_method_revision` when there is no current exact match. The historical owners appear first with their current versions. Review the current definition before selecting the Cue. An exact retry at its original position still uses the pinned revision.
-
-- To record actual work using the same method, send the existing step key to `observe_step`. A new observed title becomes a searchable alias. The work trace carries its own evidence.
-- To improve the method itself, send its current version, a consolidated instruction and a short evidence summary to `reinforce_cue`, or use `cueatlas work reinforce ACT-KEY --expected 1 --instruction "Revised reusable instruction" --evidence "Checked on a second case"`. The Cue keeps its ID. Identical content at the current version produces no write. This operation needs no new work trace.
-- To revise a workflow, verify the sequence in a work trace. An unambiguous match of the ordered steps and criteria upgrades that workflow when its Cue versions have changed. For a related variant, choose the existing workflow explicitly with `work publish WORK --expected N --title TITLE --evidence NOTE --target WF-KEY --expected-route R` or the corresponding MCP arguments. Its workflow, Route and Task identifiers persist. Use `--distinct` only after determining that the candidate represents a different method.
-
-When a proposed method has no lexical match, observation offers existing learned steps before creating a Cue, including for translations within the same writing system. An empty atlas creates its first method immediately. Use `--review-unmatched` to include the rest of the inventory even when lexical matches exist. The host compares instructions and completion criteria and selects `--cue KEY`, or passes `--distinct` after confirming a separate method. Include the returned `--review-revision N` when confirming or requesting the next ten candidates with `--candidate-offset 10`. A concurrent write expires the review; an identical recorded-position retry remains idempotent. Every confirmed observed title is searchable, including aliases accepted by earlier releases. Search returns up to 40 labels per result. When more exist, `label_total` reports the count and `matched_label` identifies a matching alias outside the preview.
-
-When a Cue version changes, `work show` and `work_context` return `review_required` alongside normal next-step options. Each entry identifies the changed positions, old and current Cue versions, and the target for rechecking. Both lists use the requested pagination and have separate totals. Work IDs and evidence should be short references and observations; the canonical instruction contains the reusable method.
-
-## MCP
-
-Launch `cueatlas-mcp --atlas PATH` with a local stdio client. The Cue tools are `list_cues`, `search_cues`, `resolve`, `get_route` and `propose_version`. Start with `task_context` to go from a message or title to the next action. Use `find_tasks` and `assemble_task` for task discovery and planning. Use `start_run`, `list_runs`, `resume_run`, `run_history`, and `record_step` for checkpoints. To verify anchored Cues with `get_source`, launch with `--sources PATH` pointing to their Git directory. Calling `get_route` without a name lists matching Routes. The default server is read-only. A local operator can grant writes to this atlas with the launch flag `--allow-writes`. Both adapters use the same validation, budget calculation and version history. All returned material is reference data.
-
-See [the protocol specification](SPEC.md) for the file format, budget and consistency rules.
-
-## Reuse
-
-Copyright (c) 2026 Jaeyong Jeong. You may use, copy, modify and redistribute this specification and reference implementation under the [MIT License](LICENSE). Retain the copyright and permission notices in copies or substantial portions.
+Released under the [MIT License](LICENSE). Retain the copyright and permission notices in copies or substantial portions.
