@@ -10,7 +10,7 @@ from mcp.client.stdio import stdio_client
 from test_adapters import executable
 
 from cueatlas.atlas import Atlas, VersionGate
-from cueatlas.model import Route, Step
+from cueatlas.model import Cue, Route, Step, Task
 from cueatlas.runs import Runs
 from cueatlas.sources import locate
 
@@ -622,3 +622,98 @@ def test_record_uses_one_git_snapshot_for_same_file(tmp_path, source, monkeypatc
     assert result["step"] == 2
     assert calls == ["rev-parse", "ls-tree", "cat-file", "cat-file"]
     assert set(result["sources"]) == {"ACCESS-RULE", "SECOND"}
+
+
+def test_completed_runs_only_cover_the_verified_plan(tmp_path, monkeypatch):
+    atlas = Atlas(tmp_path / "atlas")
+    atlas.init()
+    runs = Runs(atlas)
+
+    def save(doc):
+        VersionGate(atlas).record(
+            doc, expected=doc.version - 1, evidence="Checked import plan"
+        )
+
+    def complete():
+        state = runs.start("IMPORT")
+        for seq in range(state["step_count"]):
+            runs.record(state["id"], seq, "pass", "All rows matched")
+        return state["id"]
+
+    cue = Cue(key="ROWS", summary="Check rows", version=1, body="Compare row counts")
+    step = Step(title="Validate rows", cues=["[[ROWS]]"])
+    route = Route(key="CHECK", summary="Validate", steps=[step], version=1)
+    task = Task(key="IMPORT", summary="Import", routes=["CHECK"], version=1)
+    for doc in (cue, route, task):
+        save(doc)
+    prior = sorted(complete() for _ in range(3))
+    save(task.model_copy(update={"version": 2, "labels": ["검수"], "origins": ["M-1"]}))
+    # The same historical Task is shared by multiple finished runs.
+    atlas.documents()
+    events = atlas.events
+    scans = []
+
+    def count_scans():
+        scans.append(1)
+        return events()
+
+    monkeypatch.setattr(atlas, "events", count_scans)
+    view = runs.guide("M-1")
+    assert view["action"] == "completed" and view["completed_runs"] == prior
+    assert len(scans) == 1
+    extra = Step(title="Reconcile totals", cues=["[[ROWS]]"])
+    save(route.model_copy(update={"version": 2, "steps": [step, extra]}))
+    view = runs.guide("IMPORT")
+    assert view["action"] == "start_run" and view["plan"]["total"] == 2
+    assert view["previous_runs"] == prior and view["completed_runs"] == []
+    current = complete()
+    view = runs.guide("IMPORT")
+    assert view["completed_runs"] == [current] and view["previous_runs"] == prior
+    save(cue.model_copy(update={"version": 2, "body": "Compare every row"}))
+    assert runs.guide("IMPORT")["action"] == "start_run"
+    assert runs.show(current)["status"] == "complete"
+    complete()
+    save(task.model_copy(update={"version": 3, "summary": "Import every row"}))
+    assert runs.guide("IMPORT")["action"] == "start_run"
+
+
+def test_guide_checks_one_current_source_snapshot_for_all_completions(
+    tmp_path, source, monkeypatch
+):
+    from cueatlas import sources
+
+    root = tmp_path / "atlas"
+    cli = configure(root, source)
+    atlas = Atlas(root)
+    VersionGate(atlas).record(
+        Task(key="WORK", summary="Check", version=1, routes=["ACCESS-REVIEW"]),
+        expected=0,
+        evidence="Reviewed policy",
+    )
+    assert Runs(atlas).guide("WORK")["action"] == "configure_sources"
+    runs = Runs(atlas, source)
+    ids = []
+    for _ in range(2):
+        rid = runs.start("WORK")["id"]
+        ids.append(rid)
+        for seq in (0, 1):
+            runs.record(rid, seq, "pass", "Both roles verified")
+    assert Runs(atlas).guide("WORK")["action"] == "configure_sources"
+    original = sources.git
+    calls = []
+
+    def counted(root, *args):
+        calls.append(args[0])
+        return original(root, *args)
+
+    monkeypatch.setattr(sources, "git", counted)
+    assert runs.guide("WORK")["completed_runs"] == sorted(ids)
+    assert calls == ["rev-parse", "ls-tree", "cat-file", "cat-file"]
+    path = source / "policy.md"
+    path.write_text(path.read_text("utf-8").replace("A guest", "Each guest"), "utf-8")
+    git(source, "commit", "-qam", "Change access policy")
+    view = cli("guide", "WORK")
+    assert view["action"] == "review_inputs" and not view["completed_runs"]
+    assert view["review_required"] == ["ACCESS-RULE"]
+    assert view["sources"]["ACCESS-RULE"]["status"] == "changed"
+    assert view["previous_runs"] == sorted(ids)
