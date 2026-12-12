@@ -4,6 +4,8 @@ A token-lean reference atlas and pattern-first workflow protocol for AI agents
 
 AI 에이전트가 반복 작업의 절차를 저장하고, 다음 단계에 필요한 지시만 꺼내 쓰도록 돕는 도구입니다.
 
+**Original developer** · Jaeyong Jeong ([jaeyong-planner](https://github.com/jaeyong-planner))
+
 **New agent, new spreadsheet. Do you need to teach the same check again?** Yesterday’s agent verified the units and recorded them in a report. When today’s agent confirms the units in a different sheet, Cue Atlas can prompt it to record the verified unit. Each reusable step has a stable key and a completion criterion, so the handoff fits in a few lines.
 
 **새 에이전트가 새 표를 맡을 때마다 같은 검수 방법을 다시 설명해야 할까요?** 어제 담당자는 표의 단위를 확인하고 보고서에 적었습니다. 오늘 담당자가 새 표의 단위를 확인하면, Cue Atlas는 ‘확인한 단위를 보고서에 적으세요’라는 다음 지시를 건넵니다. 재사용할 단계마다 고유 키(Cue)와 통과 기준이 있어 몇 줄로도 일을 이어받을 수 있습니다.
