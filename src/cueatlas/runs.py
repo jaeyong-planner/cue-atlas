@@ -13,6 +13,11 @@ from .sources import inspect_many
 from .tasks import assemble
 
 
+def _same_task(old, new):
+    excluded = {"labels", "origins", "version"}
+    return old.model_dump(exclude=excluded) == new.model_dump(exclude=excluded)
+
+
 class Runs:
     def __init__(self, atlas, sources=None):
         self.atlas = atlas
@@ -42,16 +47,18 @@ class Runs:
             "events": rows[offset : offset + limit],
         }
 
-    def listing(self):
-        result = []
+    def _states(self):
         for path in sorted(self.atlas.path("runs").glob("*.json")):
             if not re.fullmatch("[0-9a-f]{32}", path.stem):
                 continue
-            state = self.load(path.stem)
-            result.append(
-                {k: state[k] for k in ("id", "route", "step", "status", "seq")}
-            )
-        return result
+            yield self.load(path.stem)
+
+    @staticmethod
+    def _summary(state):
+        return {k: state[k] for k in ("id", "route", "step", "status", "seq")}
+
+    def listing(self):
+        return [self._summary(state) for state in self._states()]
 
     def workflow_target(self, query, documents=None):
         name = query.strip().upper().removeprefix("[[").removesuffix("]]")
@@ -84,8 +91,14 @@ class Runs:
                 **({} if hits else {"next_tool": "observe_step"}),
             }
         key = hits[0]["key"]
-        runs = [r for r in self.listing() if r["route"] == key]
-        active = [r for r in runs if r["status"] not in {"complete", "closed"}]
+        active, completed = [], {}
+        for state in self._states():
+            if state["route"] != key or state["status"] == "closed":
+                continue
+            if state["status"] == "complete":
+                completed[state["id"]] = state["versions"]
+            else:
+                active.append(self._summary(state))
         if len(active) > 1:
             return {"action": "select_run", "key": key, "runs": active}
         if active:
@@ -108,13 +121,59 @@ class Runs:
             if any(item["status"] == "unverified" for item in run["sources"].values()):
                 action = "configure_sources"
             return {"action": action, "key": key, "run": run}
-        completed = [r["id"] for r in runs if r["status"] == "complete"]
-        return {
-            "action": "completed" if completed else "start_run",
-            "key": key,
-            "completed_runs": completed,
-            "plan": self.atlas.plan(key, 0, 1),
-        }
+        return self._guide_plan(key, completed)
+
+    def _guide_plan(self, key, completed):
+        """A historical completion only covers the inputs it actually checked."""
+        current = self.atlas.documents()
+        plan = self.atlas.plan(key, 0, 1, documents=current)
+        versions = plan["versions"]
+        # Check each current source once, including when no run exists yet.
+        anchors = {}
+        for name in versions:
+            card = current.latest[name].get("card")
+            if card is not None and "source" not in card:
+                continue
+            doc = current[name]
+            if isinstance(doc, Cue) and doc.anchor:
+                anchors[name] = doc.anchor
+        sources = inspect_many(self.sources, anchors)
+        changed = sorted(k for k, s in sources.items() if s["status"] != "current")
+        result = {"key": key, "plan": plan, "completed_runs": []}
+        if changed:
+            result.update(
+                action="configure_sources" if self.sources is None else "review_inputs",
+                review_required=changed,
+                sources=sources,
+            )
+        else:
+            matches = self._matching_runs(current, versions, completed)
+            result.update(
+                action="completed" if matches else "start_run", completed_runs=matches
+            )
+        previous = completed.keys() - set(result["completed_runs"])
+        if previous:
+            result["previous_runs"] = sorted(previous)
+        return result
+
+    def _matching_runs(self, current, versions, completed):
+        # Batch metadata-only Task comparisons across all runs in one ledger scan.
+        candidates = {}
+        pending = set()
+        for run_id, pins in completed.items():
+            if pins.keys() != versions.keys():
+                continue
+            changed = {(k, v) for k, v in pins.items() if versions[k] != v}
+            if all(isinstance(current[k], Task) for k, _ in changed):
+                candidates[run_id] = changed
+                pending.update(changed)
+        if pending:
+            for event in self.atlas.events():
+                key = event["key"]
+                pin = (key, event["version"])
+                if pin in pending and _same_task(self.atlas.read(event), current[key]):
+                    pending.remove(pin)
+        return [rid for rid, changed in candidates.items() if not changed & pending]
 
     def start(self, key):
         with FileLock(self.atlas.path(".write.lock"), timeout=10):
@@ -165,12 +224,8 @@ class Runs:
             if event["version"] == version:
                 continue
             old = pinned[key]
-            if isinstance(old, Task):
-                new = self.atlas.read(event)
-                if old.model_dump(
-                    exclude={"labels", "origins", "version"}
-                ) == new.model_dump(exclude={"labels", "origins", "version"}):
-                    continue
+            if isinstance(old, Task) and _same_task(old, self.atlas.read(event)):
+                continue
             changed.add(key)
         changed.update(k for k, item in anchors.items() if item["status"] != "current")
         return pinned, steps, anchors, sorted(changed)

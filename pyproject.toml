@@ -5,6 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cue-atlas"
 version = "0.7.1"
+authors = [{ name = "Jaeyong Jeong" }]
 description = "A token-lean reference atlas and pattern-first workflow protocol for AI agents"
 readme = "README.md"
 license = "MIT"
@@ -13,6 +14,9 @@ dependencies = ["filelock>=4.2.1,<5", "mcp>=1.26,<2", "pydantic>=2.11,<3"]
 
 [project.optional-dependencies]
 test = ["pytest>=9.0.3,<10", "ruff>=0.12,<1"]
+
+[project.urls]
+Repository = "https://github.com/jaeyong-planner/cue-atlas"
 
 [project.scripts]
 cueatlas = "cueatlas.cli:main"

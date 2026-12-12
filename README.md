@@ -205,6 +205,14 @@ On Windows, the executable is `.venv\Scripts\cueatlas-mcp.exe`. The server start
 
 Windows 실행 파일은 `.venv\Scripts\cueatlas-mcp.exe`입니다. 서버는 읽기 전용으로 시작합니다. 클라이언트에서 `work_context`에 `{"work":"JOB-2"}`를 전달하면 빠른 시작 예제의 다음 단계가 반환됩니다. 관찰 결과나 진행 지점도 저장하려면 서버 실행 인수에 `--allow-writes`를 추가하세요.
 
+## Checking earlier runs
+
+**이전 완료 기록 확인**
+
+When `guide` returns `completed`, the run still matches the current workflow and source anchors. After instructions or steps change, look for `start_run`. If Git sources are unavailable or changed, follow `configure_sources` or `review_inputs` first. Earlier completions remain in `previous_runs`.
+
+`guide`는 현재 절차와 원문이 일치하는 실행만 `completed`로 안내합니다. 지시나 단계가 바뀌면 `start_run`, Git 원문 경로가 없으면 `configure_sources`, 원문이 바뀌면 `review_inputs`를 안내합니다. 이전 완료 기록은 `previous_runs`에서 확인할 수 있습니다.
+
 ## Project status
 
 **프로젝트 상태**

@@ -168,10 +168,10 @@ class Atlas:
         view.cache = {}  # Verify selected document bytes independently on every request.
         return view
 
-    def plan(self, key, offset=0, limit=20):
+    def plan(self, key, offset=0, limit=20, *, documents=None):
         if offset < 0 or not 1 <= limit <= 100:
             raise AtlasError("use offset >= 0 and limit between 1 and 100")
-        plan = assemble(self.documents(), key)
+        plan = assemble(self.documents() if documents is None else documents, key)
         steps = plan["steps"]
         return {
             "key": key,
